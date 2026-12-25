@@ -60,12 +60,13 @@ function shuffled(n){
  return order
 }
 function initRun(endless){
- run={endless,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
+ run={endless,perks:[],prepared:1,draft:null,events:[],earned:0,film:null,films:[],round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
   unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
  if(endless)makeAssault(1,0)
  else for(let r=1;r<=5;r++)makeAssault(r,(r-1)*assaultSeconds[stage.wave-1])
 }
 function makeAssault(r,from){
+ planIncidents(r,from)
  const w=stage,span=assaultSeconds[w.wave-1],base=run.endless?(r-1)%5+1:r
  let boss=run.endless?(r%5?0:61+((r/5-1)%12)):r===5&&w.boss?60+w.wave/5:0
  // Preserve the first encounter, alternate formations and compress the middle of each pack.
@@ -100,13 +101,14 @@ function makeAssault(r,from){
   queue.push(entry);at+=entry.gap*factor
  }
 }
-function bossScale(wave){return wave===60?1.64:wave===55?1.84:2.42-.16*wave/60}
+function bossScale(wave){return (wave===60?1.64:wave===55?1.84:2.42-.16*wave/60)*(1.05+.40*sat((46-wave)/32))}
 function strength(r,boss){
  const late=stage.wave/60
  if(boss)return bossScale(stage.wave)*(1.12**Math.max(0,r-5))
  const curve=[1,1.4,1.78,2.16,2.55]
  const local=curve[Math.min(r,5)-1]+(r>1?.27*Math.sin(Math.PI*late):0)
- return (local+(r>1?(r-1)*.075*late:0))*1.12**max(0,r-5)
+ const pressure=stage.wave===1?1:1+(r-1)*(.054+.06*sat((49-stage.wave)/34))
+ return pressure*(local+(r>1?(r-1)*.075*late:0))*1.12**max(0,r-5)
 }
 function beginEntry(q){
  if(run.round!==q.round){
@@ -161,6 +163,11 @@ function reward(e){
 function damageBonus(e,id,dot,origin){
  const g=run.gear,strong=e.boss||e.elite
  let mult=isHero(id)&&!(e.id===22&&dot)?affinity(id,e):1
+ if(isTower(id))mult*=1+.02*training.levels[2]+(perk(0)?.07:0)
+ if(isHero(id))mult*=1+.03*training.levels[0]+(perk(1)?.18:0)
+ if(strong&&perk(5))mult*=1.14
+ if(perk(7)&&(e.slow>0||e.stun>0||e.freeze>0))mult*=1.16
+ if(perk(9)&&e.d>=.7*roadOf(e).length)mult*=1.24
  if(run.gift===8)mult*=1.08
  if(strong&&run.gift===7)mult*=1.22
  if(g===2&&e.wet>0)mult*=1.18
@@ -185,7 +192,7 @@ function infuse(e,element){
  let [name,,,a,b,power]=reactions[i]
  run.combo++
  const targets=i===3||i===1?[e]:[e,...friends(e,98).slice(0,4)]
- const value=power*(1+stage.wave/100)*(run.gift===6?1.65:1)*(run.gear===6?1.4:1)
+ const value=power*(1+.06*training.levels[5]+(perk(11)?.7:0))*(1+stage.wave/100)*(run.gift===6?1.65:1)*(run.gear===6?1.4:1)
  spectacle(name,e,a,b,100)
  sound.cue('k'+b,e.x,.46,1.22)
  for(let f of targets){
@@ -218,7 +225,7 @@ function ultimate(u){
   for(let a of towerList()){a.stun=a.ink=0;emit(id,a,a,.62,'clean')}
  }
  spectacle(ultimates[heroIndex(id)][0],center,id,id,165)
- emit(id,u,center,1.95);sound.skill(id,u.x,center.x)
+ emit(id,u,center,1.95);beginCinematic(u,center)
  for(let f of points){
   if(id===73)debuff(f,'stun',3)
   if(id===74){soak(f,9);debuff(f,'slow',7);if(!f.boss)startRush(f,-120,.5)}
@@ -231,6 +238,6 @@ function ultimate(u){
  hud();return true
 }
 function heroCharge(u,dt){
- u.ult=max(0,(u.ult||0)-dt*(run.gift===4?1.2:1))
+ u.ult=max(0,(u.ult||0)-dt*ultRate())
  if(u.rank===2&&u.auto&&u.ult<=0&&(foes.filter(live).length>=3||foes.some(e=>e.boss&&live(e))||spawned===queue.length))ultimate(u)
 }

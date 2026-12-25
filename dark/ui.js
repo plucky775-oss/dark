@@ -59,6 +59,10 @@ function choose(id){
  $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
  $('notes').innerHTML='<b>'+skill+'<small>'+cd+'</small></b>'+desc
  if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'<small>45초</small></b>'+ultimates[heroIndex(id)][1]+'</div>'
+ if(id>=61&&id<=72){
+  const [title,move]=forms[id-61]
+  $('notes').innerHTML+='<div class="ultNote"><b>2단계 · '+title+'<small>체력 50%</small></b>'+move+' · '+formDetails[id-61]+'</div>'
+ }
  if(id>=61&&id<=72)$('notes').innerHTML+='<div class="ultNote">전설 장비 · '+relics[id-61].join(' · ')+'</div>'
  $('ranks').hidden=!isTower(id)
  if(isTower(id)){
@@ -84,7 +88,7 @@ function choose(id){
  controls()
 }
 function catalog(g,id){
- if(g!=0&&mode==4)mode=0;group=g;let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
+ if(g!==group&&(mode===4||mode===5))mode=0;group=g;let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
  for(let j of groupIds(g)){
  let b=button('',()=>choose(j),'card'),s=document.createElement('span');b.dataset.id=j;s.textContent=info(j)[0];b.append(pic(j),s);grid.append(b)
  }
@@ -92,6 +96,7 @@ function catalog(g,id){
 }
 function controls(){
  let btns=['자동','대기',group==3?'조준':'이동',group==3?'발사':group===0?'스킬':'고유 능력'].map((s,i)=>button(s,()=>{sound.stop();mode=i;time=0;paused=false;if(growing){growing=false;choose(selected)}else controls()},mode===i?'sel':''))
+ if(group===0||group===2)btns.push(button(group===0?'필살기':'2단계 변신',()=>{sound.stop();mode=5;time=0;paused=false;controls()},mode===5?'sel':''))
  if(group==0)btns.push(button('원화',()=>{sound.stop();mode=4;controls()},mode==4?'sel':''))
  if(mode===4){$('controls').replaceChildren(...btns);return}
  let sep=document.createElement('div');sep.className='sep'
@@ -139,6 +144,30 @@ function drawScene(dt){
   c.fillStyle='#0b0f21bb';c.fillRect(0,0,1000,667)
   if(id===99)c.drawImage(sheets.aurel,166.5,0,667,667)
   else c.drawImage(sheets.heroes,512*(n%3),512*(n/3|0),512,512,166.5,0,667,667)
+  return
+ }
+ if(mode===5){
+  const boss=id<=72,index=boss?id-61:heroIndex(id),p=time%4.7
+  const [name,spell,color]=boss?forms[index]:[ultimates[index][0],heroes[index][0],hcols[index]]
+  const zoom=reducedMotion()?0:.12*sin(PI*sat(p/2.6))**2
+  const trigger=p<.6?p*.66:.4+(p-.6)*.61
+  if(p>=.24&&p-dt<.24){
+   if(boss)sound.creature(id,480)
+   else sound.invocation(id,480)
+  }
+  const x=boss?501:413
+  if(boss){
+   begin(x,508,0,3.73)
+   ascendedArt({id,x:0,y:0},time,p);end()
+  }
+  unit(id,x,516,(boss?monsterScale(id)*.93:4.45)*(1+zoom),time,phase,0,trigger,1,-.35,3)
+  if(p>.64&&p<2.56){
+   const q=(p-.64)/1.92
+   spellArt({id,scale:boss?2.15:3.35,x:boss?x:706,y:463,sx:x,sy:320,life:1-q,span:1,type:''},true)
+  }
+  begin(970,45);c.textAlign='right';c.fillStyle=color;c.font='bold 22px sans-serif'
+  c.fillText(boss?'Ⅱ  '+spell:spell+'   /   궁극기',0,0)
+  c.fillStyle=cream;c.font='bold 32px sans-serif';c.fillText(name,0,39);end()
   return
  }
  let motion=mode==0?(clock<1.1?1:clock<3.6?2:3):mode

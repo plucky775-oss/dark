@@ -69,8 +69,9 @@ function heal(e,f,fraction){
  if(actual>0)emit(e.id,e,f,.91,'heal')
 }
 function lock(e,u,seconds){
+ if(u?.satellite)u=allies.find(a=>a.core===u)
  if(!u||!allies.includes(u))return
- u.stun=max(u.stun,seconds);u.bound=e.id
+ u.stun=max(u.stun,seconds*(perk(10)?.65:1));u.bound=e.id
  emit(e.id,e,u,1,'lock')
 }
 function perish(e,suicide=false){
@@ -82,6 +83,7 @@ function perish(e,suicide=false){
   return
  }
  e.gone=true;e.hp=0;refund(e)
+ if(e.treasure){coins+=65;sound.cue('coins',e.x);message('보물 고블린 처치 · +65 G');effect(e,gold,65)}
  if(!e.extra&&!suicide){
   reward(e)
   if(e.boss)sound.creature(i,e.x)
@@ -208,6 +210,10 @@ function damage(e,amount,id,origin=null,flags={}){
  if(i===35&&hit&&isTower(origin?.id)&&++e.count%5===0){lock(e,origin,2);e.anim=0}
  if(i===46&&e.first){e.first=e.flying=false;proc(e)}
  e.hp-=amount;e.hit=.16
+ if(e.boss&&!e.ascended&&e.hp<=e.max*.5){
+  e.hp=max(1,e.hp)
+  ascend(e)
+ }
  if(hit&&e.hp>0&&amount>0)infuse(e,elements[id])
  if(e.gone)return false
  if(i===40&&e.first&&e.hp<=e.max*.5)rewind(e)
@@ -356,6 +362,7 @@ function release(e){
  if(charge)startRush(e,192,.68,0,true)
 }
 function bossStep(e,dt){
+ if(e.ascended&&(e.pulse-=dt)<=0)wrath(e)
  let i=e.id
  if(ids(i,62,67,70)){
   let on=i===62?e.t%12<6:i===67?e.t%13<5:e.t%12<4
@@ -406,7 +413,12 @@ function heroCast(u,at){
   if(id===78&&damage(f,60,id,u,{direct:false}))debuff(f,'freeze',f.wet>0?3.5:2.5)
  }
 }
-function range(u){return isHero(u.id)?144:towers[u.id-79][4]*48*(run.gift===1?1.12:1)*(run.gear===3?1.08:1)*(u.ink>0?.7:1)}
+function range(u){
+ const scale=perk(4)?1.07:1
+ if(isHero(u.id))return 144*scale
+ const reach=max(towers[u.id-79][4],u.core?towers[u.core.id-79][4]:0)
+ return reach*48*scale*(run.gift===1?1.12:1)*(run.gear===3?1.08:1)*(u.ink>0?.7:1)
+}
 function aim(u,near){
  if(near.includes(mark))return mark
  if(isTower(u.id)){
@@ -419,7 +431,7 @@ function aim(u,near){
 }
 function allyStep(u,dt){
  u.t+=dt;u.anim+=dt*(isTower(u.id)?1/animDuration(u.id-79):1.3)
- u.burst=max(0,(u.burst||0)-dt);u.stun-=dt;u.move-=dt;u.ink-=dt;u.skill-=dt;u.cd-=dt
+ u.burst=max(0,(u.burst||0)-dt);u.stun-=dt;u.move-=dt;u.ink-=dt;u.skill=max(0,u.skill-dt*chargeRate());u.cd-=dt
  if(u.dest){
   let d=gap(u,u.dest),s=min(d,158*dt)
   if(d<1){Object.assign(u,u.dest);u.dest=null}
@@ -431,7 +443,8 @@ function allyStep(u,dt){
  if(id===77&&u.auto&&u.skill<=0&&towerList().some(a=>a.stun>0))heroCast(u,u)
  let near=foes.filter(e=>e.hp>0&&!untargetable(e)&&nearBy(u,e,range(u))).sort(ordered)
  let e=aim(u,near)
- if(!e)return
+ if(u.core)extraVolley(u,e,near,dt)
+ if(!e||e.hp<=0)return
  let theta=atan2(e.y-(e.boss?35:19)-(u.y+(hero?-33:pivot(id-79,u.lvl)*turretSize(u))),e.x-u.x),delta=theta-u.ang
  u.ang+=atan2(sin(delta),cos(delta))*(1-exp(-dt*17));u.face=e.x<u.x?-1:1
  if(!hero){
@@ -523,7 +536,9 @@ function enemyStep(e,dt){
  if(abs(fx-x)>1)e.face=fx<x?-1:1
  e.x=x;e.y=y
  if(e.d>=roadOf(e).length){
-  sound.cue('alert',e.x,.74);refund(e);hp=max(0,hp-e.stats.damage);e.hp=0
+  if(!e.treasure)sound.cue('alert',e.x,.74)
+  else message('보물 고블린이 달아났습니다.')
+  refund(e);hp=max(0,hp-e.stats.damage);e.hp=0
   if(mark===e)mark=null
   effect(e,'#ff5d42',66);hud()
  }

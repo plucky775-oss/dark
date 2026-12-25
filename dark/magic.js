@@ -16,7 +16,7 @@ const hues={leaf:'#94f977',speed:'#ffde7a',guard:'#ffee85',bloom:'#d789fc',vine:
  magma:'#ff5319',gear:'#ffcf63',blast:'#ff873c',shield:'#95c7ff',bolt:'#c587ff',cloud:'#7d9eff',sting:'#c06aff',
  hive:'#ffba38',bell:'#f4cb5e',clock:'#ffc05e',wind:'#73ffc8',kite:'#64eabf',cut:'#7bffa2',feather:'#fff0c0',
  sun:'#ffdf6c',ice:'#94e5ff',snow:'#c7faff',claw:'#c3dcff',moon:'#cb97ff',coin:'#ffdf59',shadow:'#d897ff',void:'#ba71fc'}
-function magicColor(id){return id>=73?hcols[heroIndex(id)]:id>60?soul(id):hues[motifs[id]]}
+function magicColor(id){return isTower(id)?tcols[id-79]:id>=73?hcols[heroIndex(id)]:id>60?soul(id):hues[motifs[id]]}
 function traced(x,y,xx,yy,t,col,r=2){
  let z=sin(t)*11
  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(.5*(x+xx)+z,.5*(y+yy)-26,xx,yy)
@@ -339,7 +339,7 @@ function foundationArt(){
  if(castHero&&cursor){
   let {point,distance}=groundAt(cursor)
   let r=({73:26,75:72,77:120})[castHero.id]||96
-  let col=distance<=62&&nearBy(point,castHero,146)?magicColor(castHero.id):'#ee5454'
+  let col=distance<=62&&nearBy(point,castHero,range(castHero)+2)?magicColor(castHero.id):'#ee5454'
   el(point.x,point.y,r,r,col+'27',col,2)
   traced(castHero.x,castHero.y-20,point.x,point.y,fieldTime,col)
  }

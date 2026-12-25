@@ -38,7 +38,7 @@ function castStart(u){
  if(complete()||state==='ready')return message('전투가 시작되면 사용할 수 있습니다.')
  if(castHero===u){castHero=null;cursor=null;shop();return}
  if(u.dest)return message('영웅이 이동 중입니다.')
- if(u.skill>0)return message(Math.ceil(u.skill)+'초 후에 다시 사용할 수 있습니다.')
+ if(u.skill>0)return message(Math.ceil(u.skill/chargeRate())+'초 후에 다시 사용할 수 있습니다.')
  clearMode();u.auto=false;castHero=focus=u;choice=0;shop()
 }
 function castAt(p){
@@ -108,8 +108,9 @@ function updateMeters(){
  let boss=foes.find(e=>e.boss&&live(e))
  $('king').hidden=!boss
  if(boss){
-  $('kingName').textContent=waves[(boss.id-60)*5-1].boss.name
-  $('kingState').textContent=bossLabel(boss)
+  $('king').classList.toggle('formTwo',!!boss.ascended)
+  $('kingName').textContent=boss.ascended?'Ⅱ · '+forms[boss.id-61][0]:waves[(boss.id-60)*5-1].boss.name
+  $('kingState').textContent=boss.ascended&&clock-boss.pulsed<2?forms[boss.id-61][1]:bossLabel(boss)
   $('kingHp').textContent=Math.ceil(boss.hp)+' / '+boss.max+(boss.shield>0?' +'+Math.ceil(boss.shield):'')
   $('kingBar').style.width=100*sat(boss.hp/boss.max)+'%'
  }
@@ -117,22 +118,23 @@ function updateMeters(){
  $('reserve').hidden=!held
  if(held)$('reserve').textContent='잠금 '+held+' G'
  $('marked').hidden=!mark
- if(mark)$('marked').textContent='조준　'+info(mark.id)[0]+'　×'
+ if(mark)$('marked').textContent='조준　'+(mark.treasure?'보물 고블린':info(mark.id)[0])+'　×'
  for(let u of allies)if(isHero(u.id)){
   let cast=$('spell'+u.id)
   if(!cast)continue
-  cast.querySelector('small').textContent=castHero===u?'취소':u.skill>0?Math.ceil(u.skill)+'초':u.auto?'준비':'시전'
+  cast.querySelector('small').textContent=castHero===u?'취소':u.skill>0?Math.ceil(u.skill/chargeRate())+'초':u.auto?'준비':'시전'
   cast.querySelector('i').style.width=100*sat(1-u.skill/(heroes[heroIndex(u.id)][4]*(run.gear===8?.82:1)))+'%'
   let ult=$('ult'+u.id),evolved=u.rank===2,need=u.rank?55:20
   ult.classList.toggle('lit',evolved&&u.ult<=0)
   ult.querySelector('strong').textContent=evolved?ultimates[heroIndex(u.id)][0]:u.rank?'최종 진화':'1차 진화'
-  ult.querySelector('small').textContent=evolved?(u.ult>0?Math.ceil(u.ult/(run.gift===4?1.2:1))+'초':u.auto?'자동':'발동'):u.xp+' / '+need+' XP'
+  ult.querySelector('small').textContent=evolved?(u.ult>0?Math.ceil(u.ult/ultRate())+'초':u.auto?'자동':'발동'):u.xp+' / '+need+' XP'
   ult.querySelector('i').style.width=100*sat(evolved?1-u.ult/45:u.xp/need)+'%'
  }
 }
 function screenPoint(e){
- let r=board.getBoundingClientRect()
- return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height}
+ const r=board.getBoundingClientRect(),camera=viewCamera()
+ const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*540/r.height
+ return {x:(x-camera.dx)/camera.scale,y:(y-camera.dy)/camera.scale}
 }
 $('cancelPlace').onclick=stopBuilding
 $('confirmPlace').onclick=confirmPlacement

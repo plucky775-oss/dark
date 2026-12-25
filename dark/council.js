@@ -19,9 +19,38 @@ function crest(k,col){
  ]
  return '<svg viewBox="0 0 44 44" aria-hidden="true" style="color:'+col+'"><path d="M22 1L41 12V32L22 43L3 32V12Z" fill="currentColor" opacity=".11"/><path d="M22 1L41 12V32L22 43L3 32V12Z" fill="none" stroke="currentColor" opacity=".62"/><path d="'+icons[k]+'" transform="translate(6 6)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 }
+function openDraft(draft){
+ openCouncil('draft',draft)
+}
+function showForge(u,container){
+ const ok=u.lvl>=2&&candidates(u).length>0
+ const b=button('✦ 전설 합성　'+(ok?forgeCost+' G':'장치 두 대 Lv.2 이상'),()=>openCouncil('forge',u),'forgeShortcut')
+ b.disabled=complete()
+ container.append(b)
+}
+function pairLabel(u){
+ return info(u.id)[0]+' Lv.'+u.lvl+' · '+(u.y<180?'북':u.y>360?'남':'')+(u.x<320?'서쪽':u.x>640?'동쪽':u.y>=180&&u.y<=360?'중앙':'쪽')
+}
+function towerCard(box,u,title,desc,action){
+ const b=button('',action)
+ const el=document.createElement('span')
+ el.innerHTML='<strong>'+title+'</strong><small>'+desc+'</small>'
+ b.append(pic(u.id),el);box.append(b)
+ const preview=document.createElement('canvas')
+ preview.width=180;preview.height=102
+ const ctx=preview.getContext('2d')
+ ctx.drawImage(board,0,0,180,102)
+ ctx.beginPath();ctx.arc(u.x*180/960,u.y*102/540-4,6,0,TAU)
+ ctx.lineWidth=3;ctx.strokeStyle='#fff080';ctx.stroke()
+ b.append(preview)
+ return b
+}
 function openCouncil(tab,start=false){
  const box=$('choices'),footer=$('after')
+ if(run.draft&&tab!=='draft')return
+ $('dismiss').hidden=tab==='draft'
  box.replaceChildren();footer.replaceChildren()
+ book.scrollTop=0
  box.className=tab
  function card(i,title,desc,status,callback,locked=false){
   let b=button('',callback)
@@ -31,7 +60,99 @@ function openCouncil(tab,start=false){
   return b
  }
  $('kicker').textContent=(run.endless?'∞ 무한 방어':String(stage.wave).padStart(2,'0')+'판')+'　·　'+stage.map
- if(tab==='gift'){
+ if(tab==='draft'){
+  const draft=start
+  box.className='gift draft'
+  $('cTitle').textContent=draft.round+'차 공세 · 강화 선택'
+  $('lead').textContent='전투가 멈췄습니다. 한 가지를 고르면 즉시 다음 공세가 시작됩니다.'
+  for(const i of draft.offers){
+   const [name,detail,icon]=perks[i]
+   const b=card(icon,name,detail,ids(i,2,3)?'즉시 받기':'이번 전투에 적용',()=>{
+    if(takePerk(draft,i)){book.close();shop();message(name+' 적용')}
+   })
+   b.dataset.perk=i
+  }
+  const ev=run.events.find(v=>v.round===draft.round)
+  footer.textContent=(ev?'이번 공세 · '+incidents[ev.i][0]+'　':'')+(run.perks.length?'보유 강화 · '+run.perks.map(i=>perks[i][0]).join(' / '):'전투가 끝나면 공세 강화가 초기화됩니다.')
+ }else if(tab==='bonuses'){
+  $('cTitle').textContent='공세 강화'
+  $('lead').textContent='1차 공세는 특수 능력을 선택해 시작합니다. 이후 매 공세 직전에 세 가지 중 하나를 고르세요.'
+  const list=run.perks.length?run.perks:perks.map((_,i)=>i)
+  box.className='codex'
+  for(const i of list){
+   const [title,detail,k]=perks[i],row=document.createElement('div')
+   row.innerHTML=crest(k,crestColors[k])+'<span><strong>'+title+'</strong><small>'+detail+'</small></span>'
+   box.append(row)
+  }
+  footer.textContent=run.perks.length?'이번 판에 선택한 강화입니다.':'선택할 수 있는 강화 목록입니다. 영웅을 배치하면 영웅 전용 강화도 등장합니다.'
+ }else if(tab==='training'){
+  const ready=state==='ready'
+  $('cTitle').textContent='영구 특성　✦ '+freePoints()+'점'
+  $('lead').textContent='전장별 최고 별 1개당 1점, 각 전장에서 2차 공세 이후 처음 패배하면 1점을 더 받습니다. 전투 전에 무료로 다시 배분할 수 있습니다.'
+  for(let i=0;i<traits.length;i++){
+   const [name,detail,step,k]=traits[i],n=training.levels[i],price=costAt(n),unit=i===4?' G':'%'
+   const b=card(k,name+'　'+n+' / 5',detail+' +'+step*n+unit+(n<5?'  →  +'+step*(n+1)+unit:''),n>=5?'최고 단계':'✦ '+price+'점',()=>{
+    if(study(i)){openCouncil('training');$('choices').children[i].focus()}
+   },!ready||n>=5||freePoints()<price)
+   b.dataset.trait=i
+   b.classList.toggle('chosen',!!n)
+  }
+  if(saveIssue)footer.textContent='저장 공간을 확인하세요. 현재 특성을 저장하지 못했습니다.'
+  else if(!ready)footer.textContent='다음 전투 준비 화면에서 특성을 변경할 수 있습니다.'
+  else{
+   const reset=button('특성 초기화 · 전액 반환',()=>{study(-1);openCouncil('training')})
+   reset.disabled=!training.levels.some(Boolean)
+   footer.append(reset)
+  }
+ }else if(tab==='forge'){
+  const target=start&&isTower(start.id)&&!start.core&&start.lvl>=2?start:null
+  $('cTitle').textContent=target?'두 번째 장치 선택':'전설 합성'
+  const list=candidates(target)
+  const valid=target?list.length:list.length>=2
+  $('lead').textContent=(target?pairLabel(target)+' 자리에 합성합니다. ': '기준 장치를 고르세요. ')+
+   '2레벨 이상 장치 두 대와 80 G가 필요합니다. 두 무기가 더 긴 사거리를 공유하고 각자 발사합니다.'
+  if(valid){
+   for(const u of list){
+    const design=target?designs[forgeType(target,u)]:null
+    towerCard(box,u,pairLabel(u),design?design[0]+' · '+design[1]:'이 위치를 유지합니다.',()=>{
+     if(target)openCouncil('confirmForge',[target,u])
+     else openCouncil('forge',u)
+    })
+   }
+  }else{
+   for(const [i,[name,desc,color]] of designs.entries()){
+    const row=document.createElement('div')
+    row.innerHTML=crest([5,7,10][i],color)+'<span><strong>'+name+'</strong><small>'+['기계식 + 기계식','기계식 + 마법','마법 + 마법'][i]+' · '+desc+'</small></span>'
+    box.append(row)
+   }
+  }
+  footer.textContent=valid?'보유 골드 · '+coins+' G　마지막 단계에서 결과를 확인할 수 있습니다.':'합성 가능한 장치가 부족합니다. 두 장치를 2레벨까지 강화한 뒤 다시 열어 주세요.'
+ }else if(tab==='confirmForge'){
+  const [a,b]=start,[name,desc,color]=designs[forgeType(a,b)]
+  $('cTitle').textContent='전설 · '+name
+  $('lead').textContent=desc+' 두 장치의 강화 단계가 유지됩니다. 합성한 장치는 다시 분리할 수 없습니다.'
+  towerCard(box,a,pairLabel(a),'이 자리에 새 전설 장치가 생깁니다.',()=>openCouncil('forge'))
+  towerCard(box,b,pairLabel(b),'기준 장치로 옮겨지고 이 자리는 비워집니다.',()=>openCouncil('forge',a))
+  const ok=button(coins<forgeCost?(forgeCost-coins)+' G 부족':'합성 확정 · 80 G',()=>{
+   if(fuse(a,b)){book.close();message(name+' 완성!')}
+  },'prime')
+  ok.disabled=complete()||coins<forgeCost
+  ok.id='confirmForge'
+  footer.append(button('다시 선택',()=>openCouncil('forge')),ok)
+ }else if(tab==='events'){
+  $('cTitle').textContent='돌발 사건과 보스 변신'
+  $('lead').textContent='매 전투의 1·2·4차 공세에 사건이 한 번씩 일어납니다. 6초 전 경고를 보고 대비하세요.'
+  for(const [i,[title,desc,color]] of incidents.entries()){
+   const row=document.createElement('div')
+   row.innerHTML=crest([6,9,4][i],color)+'<span><strong>'+title+'</strong><small>'+desc+'</small></span>'
+   box.append(row)
+  }
+  footer.textContent='보스는 체력이 절반으로 줄면 변신하고 9초마다 추가 기술을 사용합니다.'
+  if(run.incomingBoss){
+   const [title,spell]=forms[run.incomingBoss.id-61]
+   footer.append(document.createElement('br'),title+' · '+spell+'　'+formDetails[run.incomingBoss.id-61])
+  }
+ }else if(tab==='gift'){
   $('cTitle').textContent=run.gift<0?'특수 능력을 하나 고르세요':'이번 전투의 특수 능력'
   $('lead').textContent=run.gift<0?'무작위로 뽑힌 세 가지 중 하나를 고르면 이번 판이 끝날 때까지 유지됩니다.':'새 전투를 준비할 때 다시 선택할 수 있습니다.'
   for(let i of run.gift<0?run.options:[run.gift]){
@@ -74,6 +195,11 @@ function openCouncil(tab,start=false){
  }
  if(!book.open){sound.stop();book.showModal();book.scrollTop=0}
 }
+book.addEventListener('cancel',e=>{if(run?.draft)e.preventDefault()})
+$('training').onclick=()=>openCouncil('training')
+$('bonuses').onclick=()=>openCouncil('bonuses')
+$('forge').onclick=()=>openCouncil('forge')
+$('eventBook').onclick=()=>openCouncil('events')
 $('dismiss').onclick=()=>book.close()
 $('blessing').onclick=()=>openCouncil('gift')
 $('relic').onclick=()=>openCouncil('relic')
@@ -84,6 +210,11 @@ function updateTime(){
  if($('elapsed').textContent!==t)$('elapsed').textContent=t
 }
 function battleInfo(){
+ $('training').textContent='특성 ✦ '+freePoints()
+ $('training').classList.toggle('bright',freePoints()>0&&state==='ready')
+ $('bonuses').textContent='공세 강화 '+run.perks.length
+ $('forge').disabled=complete()
+ $('forge').classList.toggle('available',!complete()&&candidates(null).length>=2&&coins>=forgeCost)
  $('infinity').disabled=!clears[60]
  $('infinity').textContent=run.endless?'일반 전장으로':'∞ 무한 모드'
  $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'60판 승리 후 열립니다'
@@ -164,6 +295,7 @@ function presentResult(won,stars){
    tile.append(pic(id),label);prizes.append(tile)
   }
  }
+ $('growth').textContent=saveIssue||run.unsaved?'저장 설정을 확인하세요.':(run.earned?'특성 포인트 +'+run.earned+'　·　':'')+'사용 가능 ✦ '+freePoints()+'점'
  const count=clearCount()
  if(run.loot>=0){
   const loot=document.createElement('div')

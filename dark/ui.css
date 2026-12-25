@@ -315,6 +315,45 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 .routeInfo strong{display:block;color:#ffb2e8;font-size:12px;margin-top:3px}
 @media(max-width:1100px){.waveLabel{gap:6px}#fronts{font-size:11px}}
 
+/* Battle strategy and permanent upgrades */
+.strategy{display:flex;gap:6px;padding:9px 12px;border-top:1px solid #323b51;background:#12192b}
+.strategy button,#battle #shop .forgeShortcut,#after button:not(.prime){background:linear-gradient(150deg,#262f46,#171f32);color:#c9d5ee;border:1px solid #44526d;font-size:13px;padding:8px 10px;border-radius:7px}
+.strategy button{flex:1}
+.strategy button:first-child,#battle #shop .forgeShortcut{background:linear-gradient(145deg,#402c35,#241e2f);color:#ffdb95;border-color:#8e6752}
+#battle #shop .forgeShortcut{display:block;width:100%;margin:10px 0;text-align:center}
+.strategy #forge.available,.strategy button:hover{border-color:#ffcb75;box-shadow:inset 0 0 12px #ffc6662b;color:#ffde92}
+#choices .pic{position:relative;width:52px;height:52px;overflow:hidden;flex:none;border-radius:9px}
+#choices canvas{width:96px;max-width:30%;border:1px solid #867450;margin-left:auto;border-radius:6px}
+#choices .pic canvas{width:100%;max-width:100%;border:0}
+#choices.training{grid-template-columns:repeat(2,minmax(0,1fr))}
+#choices.training button{padding:10px;gap:8px}
+#choices.training button:disabled{opacity:.84}
+#choices.training svg{width:34px;height:34px}
+#choices.training small,#choices.training em{font-size:12px}
+#choices.training strong{font-size:15px}
+#choices.draft small{word-break:keep-all}#choices.draft button{background:radial-gradient(ellipse at top,#3d345d,#1b203b 72%);border-color:#847197}
+#after button+button{margin-left:8px}
+#growth{font-weight:700;color:#ffdb89;margin:10px auto;line-height:1.6}
+#king.formTwo{border-color:#de6699;background:linear-gradient(120deg,#501e44,#2d1937)}
+#king.formTwo #kingBar{background:linear-gradient(90deg,#bf4270,#ff9c6d)}
+#incident{padding:7px 11px;background:#241c31;border-left:3px solid var(--alert);display:flex;gap:10px;align-items:center;line-height:1.35;font-size:12px}
+#incident b{color:var(--alert);white-space:nowrap}
+#incident span{color:#e0d8e7}
+#tools button{white-space:nowrap}
+@media(max-width:1140px){
+ #tools{width:100%}#tools button{flex:1;padding:6px 3px}
+ .waveLabel{width:100%}#elapsed{margin-left:auto}
+}
+@media(max-width:650px){
+ #choices.training{grid-template-columns:1fr}
+ #choices.training button{padding:8px}
+ .strategy{padding:7px 6px;gap:4px}.strategy button{padding:8px 3px;font-size:11px}
+ #incident{padding:5px;font-size:11px;gap:5px}
+ #choices .pic{width:33px;height:33px}
+ #choices.forge button,#choices.confirmForge button{padding:8px;gap:6px}
+ #after button{font-size:12px;padding:8px 7px}
+}
+
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
 #loading h1{font-size:clamp(28px,4.8vw,56px);text-shadow:0 3px 12px #04040c}
 #loading .meter{height:5px;width:min(400px,78%);background:#303348;overflow:hidden;border-radius:4px}

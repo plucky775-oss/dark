@@ -5,12 +5,14 @@ try{
  const saved=JSON.parse(localStorage.getItem('dark-defense-stars'))
  for(const w of waves)if([1,2,3].includes(saved?.[w.wave]))clears[w.wave]=saved[w.wave]
 }catch{}
+loadTraining()
 function stages(){
  $('stagePick').innerHTML=waves.map(w=>'<option value="'+w.wave+'">'+String(w.wave).padStart(2,'0')+'　'+w.map+(w.branches?' · '+gateLabel(w):'')+(w.boss?' · 보스':'')+'　'+'★'.repeat(clears[w.wave]||0)+'</option>').join('')
 }
 function setup(n,endless=false){
  if(endless&&!clears[60])return
  if(endless)n=60
+ if($('council').open)$('council').close()
  if($('outcome').open)$('outcome').close()
  sound.stop()
  tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=null
@@ -19,6 +21,7 @@ function setup(n,endless=false){
  foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
  initRun(endless)
  const sideNames=gateNotes(stage)
+ $('incident').hidden=true
  $('map').setAttribute('aria-label',stage.map+' · '+sideNames+'에서 적 진입')
  $('fronts').hidden=lanes.length===1
  $('fronts').title=sideNames
@@ -94,10 +97,16 @@ function shop(){
  if(hero)line.append(button('위치 이동',()=>{clearMode();choice=-1;description.textContent='새로 이동할 길 위의 위치를 누르세요.'}))
  else{
  el.append(priorities(u))
- let cost=upgradeCost[u.lvl]
- if(cost)el.querySelector('.buy').textContent+='　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1)
- else el.querySelector('.buy').textContent+='　·　최고 레벨'
- if(cost)line.append(button('강화 '+cost+' G',()=>{if(complete()||u.lvl>=5||!allies.includes(u))return;if(coins<cost)return message('골드가 부족합니다');coins-=cost;u.lvl++;sound.cue('up',u.x,.72,.86+u.lvl*.045);u.value+=cost;u.burst=.62;effect(u,tcols[u.id-79],58);shop();hud()}))
+ const {cost}=forgeUpgrade(u)
+ if(u.core){
+  const [name,desc]=designs[u.design]
+  description.textContent='전설 · '+name+'　'+desc
+  el.querySelector('.buy').textContent=[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
+ }
+ if(!u.core)showForge(u,el)
+ if(cost&&!u.core)el.querySelector('.buy').textContent+='　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1)
+ else if(!cost)el.querySelector('.buy').textContent+='　·　최고 레벨'
+ if(cost)line.append(button('강화 '+cost+' G',()=>{if(!improve(u))message('골드가 부족합니다')}))
  line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
  }
  el.append(line)
@@ -148,7 +157,7 @@ function confirmPlacement(){
  clearMode();if(isHero(choice))choice=79
  shop();hud();return true
 }
-board.onclick=e=>{let r=board.getBoundingClientRect();deploy((e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height)}
+board.onclick=e=>{const p=screenPoint(e);deploy(p.x,p.y)}
 $('go').onclick=()=>{
  if(state==='ready'&&anchor)return message('먼저 배치를 확정하거나 취소하세요.')
  if(state=='ready'&&!allies.length)return message('먼저 방어장치나 영웅을 배치하세요')
@@ -156,7 +165,7 @@ $('go').onclick=()=>{
  if(state==='won')return stage.wave===60?setup(60,true):setup(stage.wave+1)
  if(state==='ready'&&run.gift===-1)return openCouncil('gift',true)
  if(state==='live')sound.stop()
- else if(state==='ready'){if(run.gear===0)coins+=45;sound.cue('start')}
+ else if(state==='ready'){coins+=training.levels[4]*10;if(run.gear===0)coins+=45;sound.cue('start')}
  state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
 }
 $('speed').onclick=()=>{tempo=tempo==1?2:tempo==2?3:1;$('speed').textContent=tempo+'×'}
@@ -164,7 +173,13 @@ $('restart').onclick=()=>setup(stage.wave,run.endless)
 $('stagePick').onchange=e=>setup(+e.target.value)
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
 function tick(dt){
- clock+=dt;run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
+ if(run.draft||state!=='live')return
+ const q=queue[spawned]
+ if(q&&q.round>run.prepared&&q.at<=clock+dt){
+  offerDraft(q.round)
+  return
+ }
+ clock+=dt;encounterStep();run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
  while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
  auras()
  for(let e of foes)if(e.hp>0)enemyStep(e,dt)
@@ -183,9 +198,12 @@ function tick(dt){
  if(run.endless&&hp>0&&spawned===queue.length&&!foes.length){newDepth();return}
  if(hp<=0||spawned==queue.length&&!foes.length){
  const won=hp>0,stars=won?(hp===10?3:hp>=6?2:1):0
- state=won?'won':'lost'
+ run.film=null;run.films=[];state=won?'won':'lost'
  clearMode();focus=null;choice=79
- if(won&&!run.endless)recordVictory(stars)
+ if(won&&!run.endless){
+  run.earned=max(0,stars-(clears[stage.wave]||0))
+  recordVictory(stars)
+ }else if(!won)grantEffort()
  shop();message(won?stage.wave+'판 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
  presentResult(won,stars)
  sound.outcome(won,run.unlocked)
@@ -194,7 +212,10 @@ function tick(dt){
 function paintField(){
  c=bc;c.setTransform(1.6,0,0,1.6,0,0);c.lineJoin=c.lineCap='round'
  if(!bg)return
+ const camera=viewCamera()
+ c.translate(camera.dx,camera.dy);c.scale(camera.scale,camera.scale)
  drawLand(bg,fieldTime,true,allies)
+ drawIncident()
  if(focus){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
@@ -204,10 +225,16 @@ function paintField(){
  if(!enemy&&isHero(u.id))el(u.x,u.y,20,7,'#122543bb',hcols[heroIndex(u.id)],2.6)
  if(u.egg>0){eggArt(u);continue}
  if(u.rank)drawEvolved(u)
+ if(u.ascended){s*=1.13;ascendedArt(u,fieldTime,clock-u.changed)}
+ if(u.core)forgeArt(u,false)
+ if(u.treasure||u.raid)eventArt(u,false)
  if(u.veil>0){begin();c.globalAlpha=.33}
- unit(u.id,u.x,u.y,s,t,u.step,target,u.anim,u.face,u.ang,u.lvl,u.hit/.16||0,enemy?u:null)
+ if(u.treasure)goblinArt(u)
+ else unit(u.id,u.x,u.y,s,t,u.step,target,u.anim,u.face,u.ang,u.lvl,u.hit/.16||0,enemy?u:null)
  if(u.veil>0)end()
  if(enemy)statusArt(u,fieldTime)
+ if(u.core)forgeArt(u,true)
+ if(u.treasure||u.raid)eventArt(u,true)
  if(u.ink>0){
   halo(u.x,u.y-39,45,'#45085e',.91)
   for(let k=-1;k<=1;k++)el(u.x+12*k,u.y-30+7*sin(t*4+k),7,10,'#270934c2','#a260de',1.1)
@@ -254,13 +281,18 @@ function paintField(){
  }
 }
 function gameFrame(dt){
+ const playingNow=state==='live'&&!$('council').open
+ if(playingNow)advanceFilm(dt)
+ const rateNow=state==='live'?(run.film&&!reducedMotion()?.24:tempo):1
  if(state==='live'&&!$('council').open)sound.score(stage.wave,foes.some(f=>f.boss&&live(f)))
- if(!$('council').open&&(state==='ready'||state==='live'))fieldTime+=dt*(state==='live'?tempo:1)
+ if(!$('council').open&&(state==='ready'||state==='live'))fieldTime+=dt*rateNow
  if(state==='live'&&!$('council').open){
-  tickDebt+=dt*tempo
-  while(tickDebt>=.025-1e-9&&state==='live'){tick(.025);tickDebt-=.025}
+  tickDebt+=dt*rateNow
+  while(tickDebt>=.025-1e-9&&state==='live'&&!run.draft){tick(.025);tickDebt-=.025}
+  if(run.draft)tickDebt=0
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
  updateMeters();paintField();drawReactions()
+ c.setTransform(1.6,0,0,1.6,0,0);drawFilm();incidentLabel()
 }
 stages()
