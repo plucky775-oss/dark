@@ -24,15 +24,70 @@ function placementAt(id,p){
    heroes.some(a=>nearBy(a,point,34))?'다른 영웅에게서 더 떨어진 위치를 고르세요.':''
  return {id,x:point.x,y:point.y,problem}
 }
-function refreshPlacement(){
- $('placement').hidden=!anchor
+// Position the two controls in screen pixels. Unit locations use the 960 × 540
+// game board, including the pan and zoom of an ultimate.
+function placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY=y){
+ const fit=(v,lo,hi)=>max(lo,min(hi,v))
+ const low=max(y,tapY)+max(26,scale*28)
+ const high=min(y-max(29,scale*75),tapY-24)-h
+ // Start below the base. Leave the unit's head clear if we flip above.
+ let px=x-w/2+25,py=low,side='below'
+ if(low+h>bottom){
+  if(high>=top){py=high;side='above'}
+  else{
+   const gap=max(26,scale*32)
+   const rightSide=x+gap+w<=right,leftSide=x-gap-w>=left
+   if(rightSide||leftSide){
+    side=rightSide?'right':'left'
+    px=rightSide?x+gap:x-gap-w
+    py=y-h/2
+   }else if(bottom-y<y-top){
+    side='above';py=high
+   }
+  }
+ }
+ return {x:fit(px,left,right-w),y:fit(py,top,bottom-h),side}
+}
+function positionPlacement(){
  if(!anchor)return
- const id=anchor.id,cost=priceOf(id)
+ const panel=$('placement'),r=board.getBoundingClientRect()
+ if(!r.width||panel.hidden)return
+ const camera=viewCamera(),scale=camera.scale*r.width/960
+ const x=anchor.x*scale+camera.dx*r.width/960,y=anchor.y*scale+camera.dy*r.height/540
+ const tapY=y+((anchor.tap?.y??anchor.y)-anchor.y)*scale
+ const w=panel.offsetWidth,h=panel.offsetHeight,pad=5
+ const left=max(pad,-r.left+pad),right=min(r.width,window.innerWidth-r.left)-pad
+ let top=max(pad,-r.top+pad),bottom=min(r.height,window.innerHeight-r.top)-pad
+ if(bottom-top<h){top=pad;bottom=r.height-pad}
+ const p=placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY)
+ const style=panel.style
+ style.left=Math.round(p.x)+'px';style.top=Math.round(p.y)+'px'
+ panel.dataset.side=p.side
+ style.setProperty('--pin',max(15,min(w-15,x-p.x))+'px')
+}
+function refreshPlacement(){
+ const panel=$('placement'),note=$('placeNote'),ok=$('confirmPlace')
+ panel.hidden=note.hidden=!anchor
+ if(!anchor)return
+ const id=anchor.id,cost=priceOf(id),action=isHero(id)?'출격':'설치'
  const warning=anchor.problem||(coins<cost?(cost-coins)+' G 부족':'')
- $('placeNote').textContent=warning||(info(id)[0]+' · 사거리 '+Number((range(anchor)/48).toFixed(2))+'칸')
- $('placeNote').classList.toggle('invalid',!!warning)
- $('confirmPlace').disabled=!!warning
- $('confirmPlace').textContent=(isHero(id)?'출격':'설치')+' 확정 · '+cost+' G'
+ const text=info(id)[0]+' · 사거리 '+Number((range(anchor)/48).toFixed(2))+'칸'
+ if(note.textContent!==text)note.textContent=text
+ const label=warning||action+'  '+cost+' G'
+ if(ok.textContent!==label)ok.textContent=label
+ ok.disabled=!!warning
+ ok.setAttribute('aria-label',warning||info(id)[0]+' '+action+' 확정 · '+cost+' G')
+ panel.classList.toggle('invalid',!!warning)
+ positionPlacement()
+}
+function tapField(p,tolerance){
+ // A hero snaps to the nearest road. Accept the actual tap as well as the
+ // snapped position, but never treat a different spot as a second purchase.
+ if(anchor&&anchor.id===choice&&!anchor.problem&&!castHero&&
+    (nearBy(anchor,p,tolerance)||nearBy(anchor.tap||anchor,p,tolerance))){
+  return confirmPlacement()
+ }
+ deploy(p.x,p.y)
 }
 function castStart(u){
  if(complete()||state==='ready')return message('전투가 시작되면 사용할 수 있습니다.')
@@ -136,6 +191,9 @@ function screenPoint(e){
  const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*540/r.height
  return {x:(x-camera.dx)/camera.scale,y:(y-camera.dy)/camera.scale}
 }
+window.addEventListener('resize',positionPlacement)
+window.addEventListener('scroll',positionPlacement,{passive:true})
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(positionPlacement).observe(board)
 $('cancelPlace').onclick=stopBuilding
 $('confirmPlace').onclick=confirmPlacement
 $('marked').onclick=()=>{mark=null;updateMeters()}

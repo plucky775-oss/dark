@@ -248,10 +248,22 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 }
 
 /* Free placement and the cumulative roster */
-#placement{display:flex;align-items:center;gap:8px;background:#12272e;border-block:1px solid #407972;padding:10px 14px}
-#placeNote{flex:1;color:#9ff7d7;font-weight:700;font-size:14px}
-#placeNote.invalid{color:#ffa78d}
-#placement button{font-size:14px;padding:8px 12px}
+#placement{position:absolute;z-index:3;width:max-content;display:flex;align-items:center;gap:5px;padding:4px;border:1px solid #e0b56e;border-radius:13px;background:#0c1322f7;box-shadow:0 4px 13px #02061385,0 1px 3px #05070e87;user-select:none;-webkit-user-select:none}
+#placement::before{content:"";position:absolute;z-index:-1;width:10px;height:10px;transform:rotate(45deg);background:#101623;border:solid #e0b56e;border-width:1px 0 0 1px;pointer-events:none}
+#placement[data-side=below]::before{left:calc(var(--pin) - 5px);top:-6px}
+#placement[data-side=above]::before{left:calc(var(--pin) - 5px);bottom:-6px;transform:rotate(225deg)}
+#placement[data-side=left]::before{right:-6px;top:calc(50% - 5px);transform:rotate(135deg)}
+#placement[data-side=right]::before{left:-6px;top:calc(50% - 5px);transform:rotate(-45deg)}
+#placement button{display:flex;align-items:center;justify-content:center;min-height:45px;line-height:1.25;border-radius:9px;padding:0;font-size:15px}
+#placement #confirmPlace{width:124px;white-space:pre-wrap;gap:9px}
+#confirmPlace:enabled:before{content:"";border:solid currentColor;border-width:0 2.5px 2.5px 0;width:6px;height:12px;transform:translateY(-2px) rotate(45deg)}
+#placement #cancelPlace{width:45px;color:#f4f2eb}
+#placement #cancelPlace:hover{background:#33445c}
+#placement.invalid,#placement.invalid::before{border-color:#f7957f}
+#placement #confirmPlace:disabled{opacity:1;color:#ffc3af;background:#39242c;border:0;box-shadow:none;white-space:normal;font-size:12px;line-height:1.2;padding:1px 3px;overflow-wrap:anywhere}
+#placeNote{margin-left:auto;text-align:right;font-size:13px;font-weight:700;color:#9ff7d7}
+#placeNote:not([hidden])+#progress{margin-left:12px}
+@media(max-width:600px){#placeNote:not([hidden])+#progress{display:none}}
 #cancelPlace,#inspect{border-color:#48556e;color:#d4def0;background:#1a2539}
 #battle #shop .grid.catalog{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
 #shop .catalog span{overflow-wrap:anywhere;word-break:keep-all}
@@ -289,7 +301,8 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 .resultActions{display:flex;gap:10px}
 .resultActions button{flex:1}
 @media(max-width:540px){
- #placement{padding:8px;gap:5px}#placement button{font-size:12px;padding:9px 7px}#placeNote{font-size:12px}
+ #placeNote{font-size:11px;line-height:1.25;max-width:calc(100% - 149px)}
+ #placement button{min-height:44px;font-size:14px}#placement #confirmPlace{width:118px;gap:7px}
  #outcome{padding:16px}#seal{height:74px}#rewards>div{padding:7px;gap:6px;font-size:13px}
  #rewards h3{font-size:13px}#rewards .pic{width:36px}
 }

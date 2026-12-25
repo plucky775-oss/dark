@@ -113,7 +113,7 @@ function shop(){
  }else{
  let s=stage.newEnemy
  el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+'</p>':''))
- description.textContent=isTower(choice)?info(choice)[0]+'　·　'+info(choice)[3]+'　빈 땅을 눌러 사거리를 확인하세요. 받침대는 설치비에 포함됩니다.':info(choice)[0]+'　·　'+info(choice)[3]+'　길 위를 눌러 출격 위치를 고르세요.'
+ description.textContent=isTower(choice)?info(choice)[0]+'　·　'+info(choice)[3]+'　빈 땅을 눌러 사거리를 확인하고, 같은 곳을 다시 누르면 설치됩니다.':info(choice)[0]+'　·　'+info(choice)[3]+'　길 위를 눌러 위치를 고르고, 같은 곳을 다시 누르면 출격합니다.'
  }
  refreshOrders()
 }
@@ -141,12 +141,12 @@ function deploy(x,y){
   sound.cue('rush',x,.49);focus.dest={x:point.x,y:point.y};focus.move=8;choice=0;shop();return
  }
  if(!available(choice))return message('아직 합류하지 않은 유닛입니다.')
- anchor=placementAt(choice,z)
+ anchor={...placementAt(choice,z),tap:z}
  message('');refreshPlacement()
 }
 function confirmPlacement(){
  if(complete()||!anchor||anchor.id!==choice||!available(choice))return false
- anchor=placementAt(choice,anchor)
+ anchor={...placementAt(choice,anchor),tap:anchor.tap}
  refreshPlacement()
  const cost=priceOf(choice)
  if(anchor.problem||coins<cost)return false
@@ -157,7 +157,10 @@ function confirmPlacement(){
  clearMode();if(isHero(choice))choice=79
  shop();hud();return true
 }
-board.onclick=e=>{const p=screenPoint(e);deploy(p.x,p.y)}
+board.onclick=e=>{
+ const radius=(e.pointerType==='mouse'?8:14)*960/(board.getBoundingClientRect().width*viewCamera().scale)
+ tapField(screenPoint(e),min(32,radius))
+}
 $('go').onclick=()=>{
  if(state==='ready'&&anchor)return message('먼저 배치를 확정하거나 취소하세요.')
  if(state=='ready'&&!allies.length)return message('먼저 방어장치나 영웅을 배치하세요')
@@ -278,7 +281,10 @@ function paintField(){
 }
 function gameFrame(dt){
  const playingNow=state==='live'&&!$('council').open
- if(playingNow)advanceFilm(dt)
+ if(playingNow&&run.film){
+  advanceFilm(dt)
+  if(anchor)positionPlacement()
+ }
  const rateNow=state==='live'?(run.film&&!reducedMotion()?.24:tempo):1
  if(state==='live'&&!$('council').open)sound.score(stage.wave,foes.some(f=>f.boss&&live(f)))
  if(!$('council').open&&(state==='ready'||state==='live'))fieldTime+=dt*rateNow

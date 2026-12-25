@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
 <meta name="description" content="일곱 영웅과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <meta name="theme-color" content="#0b101d">
-<meta name="version" content="1.4">
+<meta name="version" content="1.4.1">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=fdcd80adef51">
+<link rel="stylesheet" href="./dark/ui.css?v=783beae44060">
 <body>
 <header><div class="bar">
 <svg width="55" height="55" viewBox="0 0 60 60"><path fill="#c08940" d="M30 58L16 47 9 19 1 9 19 16 30 3 41 16 59 9 51 19 44 47Z"/><path fill="#16223a" stroke="#ffdf93" d="M30 53L18 43 12 17 21 21 30 10 40 21 49 17 42 43Z"/><path fill="#ffae49" d="M30 14L38 30 30 46 22 30Z"/><path fill="#fff4ab" d="M30 14V34L22 30Z"/><path fill="#ffdb8a" d="M3 26L18 30 22 42ZM57 26L42 30 38 42Z"/></svg>
@@ -82,12 +82,15 @@
 </div>
 <div id="incident" role="status" hidden><b></b><span></span></div>
 <div id="king" hidden><span id="kingName"></span><strong id="kingState"></strong><span id="kingHp"></span><i id="kingBar"></i></div>
-<div class="stage field"><canvas id="map" width="1536" height="864"></canvas><div id="msg" role="status"></div></div>
-<div id="placement" hidden>
- <span id="placeNote" role="status"></span>
- <button id="cancelPlace">취소</button><button id="confirmPlace" class="prime">설치 확정</button>
+<div class="stage field">
+ <canvas id="map" width="1536" height="864"></canvas>
+ <div id="msg" role="status"></div>
+ <div id="placement" role="group" aria-label="유닛 배치" hidden>
+  <button id="confirmPlace" class="prime" aria-describedby="placeNote">설치</button>
+  <button id="cancelPlace" aria-label="배치 취소" title="취소"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+ </div>
 </div>
-<div class="controls" id="gbar"><button id="go" class="prime">시작</button><button id="speed">1×</button><button id="restart">다시</button><span id="progress"></span></div>
+<div class="controls" id="gbar"><button id="go" class="prime">시작</button><button id="speed">1×</button><button id="restart">다시</button><span id="placeNote" role="status" hidden></span><span id="progress"></span></div>
 <div id="perkBar">
  <div id="perkStatus">
   <div role="status"><strong id="perkTitle"></strong><small id="perkTip"></small></div>
@@ -134,8 +137,8 @@
 <script defer src="./dark/powers.js?v=63010aaec0b9"></script>
 <script defer src="./dark/magic.js?v=6d297e600d1f"></script>
 <script defer src="./dark/fire.js?v=02a24005cc5b"></script>
-<script defer src="./dark/game.js?v=fb74027711fb"></script>
-<script defer src="./dark/tactics.js?v=32207e598cb4"></script>
+<script defer src="./dark/game.js?v=85b846420d35"></script>
+<script defer src="./dark/tactics.js?v=f2fe67652c34"></script>
 <script defer src="./dark/atlas.js?v=7ea63f3c2da6"></script>
 <script defer src="./dark/council.js?v=72a8f5f85ce1"></script>
 </body></html>
