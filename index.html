@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
 <meta name="description" content="여섯 영웅과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <meta name="theme-color" content="#0b101d">
-<meta name="version" content="0.8">
+<meta name="version" content="0.9">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=be88f4f4bab9">
+<link rel="stylesheet" href="./dark/ui.css?v=3b1a67bd2c6a">
 <body>
 <header><div class="bar">
 <svg width="55" height="55" viewBox="0 0 60 60"><path fill="#c08940" d="M30 58L16 47 9 19 1 9 19 16 30 3 41 16 59 9 51 19 44 47Z"/><path fill="#16223a" stroke="#ffdf93" d="M30 53L18 43 12 17 21 21 30 10 40 21 49 17 42 43Z"/><path fill="#ffae49" d="M30 14L38 30 30 46 22 30Z"/><path fill="#fff4ab" d="M30 14V34L22 30Z"/><path fill="#ffdb8a" d="M3 26L18 30 22 42ZM57 26L42 30 38 42Z"/></svg>
@@ -18,6 +18,7 @@
  </button>
  <section id="soundPanel" aria-label="소리 설정" hidden>
   <div><b>소리 설정</b><button id="mute" aria-pressed="false">전체 음소거</button></div>
+  <label>배경음악 <input type="range" min="0" max="100" id="music"><output for="music" id="musicVal"></output></label>
   <label>효과음 <input type="range" min="0" max="100" id="effects"><output for="effects" id="effectsVal"></output></label>
   <label>영웅 음성 <input type="range" min="0" max="100" id="voices"><output for="voices" id="voicesVal"></output></label>
   <div><button id="audition">소리 듣기</button><button id="soundClose">닫기</button></div>
@@ -74,14 +75,24 @@
 <div class="top"><select id="stagePick" aria-label="전장 선택"></select><span class="line"></span><small id="reserve" hidden></small><b id="cash"></b><b id="hp"></b></div>
 <div class="layout">
 <article>
+<div id="warbar">
+ <div class="waveLabel"><strong id="roundLabel"></strong><div id="waveTicks"></div><span id="elapsed"></span></div>
+ <div id="tools"><button id="blessing">특수 능력</button><button id="relic">전설 장비</button><button id="codex">조합표</button></div>
+</div>
 <div id="king" hidden><span id="kingName"></span><strong id="kingState"></strong><span id="kingHp"></span><i id="kingBar"></i></div>
 <div class="stage field"><canvas id="map" width="1536" height="864"></canvas><div id="msg" role="status"></div></div>
 <div class="controls" id="gbar"><button id="go" class="prime">시작</button><button id="speed">1×</button><button id="restart">다시</button><button id="base">기초대 50 G</button><button class="prime" id="confirmPad" hidden>설치 확정</button><span id="progress"></span></div>
+<div id="results" hidden></div>
 <div id="orders" hidden></div><button id="marked" hidden></button>
 <div class="hint" id="hint"></div>
+<div id="depth"><button id="infinity">∞ 무한 모드</button><span id="record"></span></div>
 </article><aside id="shop"></aside>
 </div></div>
 </main>
+<dialog id="council" aria-labelledby="cTitle">
+ <div class="bookHead"><div><small id="kicker"></small><h2 id="cTitle"></h2></div><button id="dismiss" aria-label="닫기">×</button></div>
+ <p id="lead"></p><div id="choices"></div><div id="after"></div>
+</dialog>
 <script defer src="./dark/campaign.js?v=147a65b755e0"></script>
 <script defer src="./dark/rig.js?v=a7c8b0267a26"></script>
 <script defer src="./dark/legends.js?v=43b332885926"></script>
@@ -89,12 +100,14 @@
 <script defer src="./dark/arsenals.js?v=42df490fb89d"></script>
 <script defer src="./dark/terrain.js?v=7efa9942e77d"></script>
 <script defer src="./dark/weather.js?v=d8482aebc84a"></script>
-<script defer src="./dark/sounds.js?v=0031e7dd59e9"></script>
-<script defer src="./dark/ui.js?v=176b07904952"></script>
-<script defer src="./dark/powers.js?v=4d1493778fb3"></script>
+<script defer src="./dark/sounds.js?v=31151864dc86"></script>
+<script defer src="./dark/ui.js?v=89cc181bd985"></script>
+<script defer src="./dark/campaignPlay.js?v=3b4c75fe7897"></script>
+<script defer src="./dark/powers.js?v=c4247a48e46e"></script>
 <script defer src="./dark/magic.js?v=3b0270308715"></script>
-<script defer src="./dark/fire.js?v=265ffd3ab1d1"></script>
-<script defer src="./dark/game.js?v=c8c8a6e3877e"></script>
-<script defer src="./dark/tactics.js?v=712affb103f0"></script>
-<script defer src="./dark/atlas.js?v=1cf28b57b415"></script>
+<script defer src="./dark/fire.js?v=353a6e486d82"></script>
+<script defer src="./dark/game.js?v=95355527e45d"></script>
+<script defer src="./dark/tactics.js?v=482495a90ef4"></script>
+<script defer src="./dark/atlas.js?v=9f376674befd"></script>
+<script defer src="./dark/council.js?v=189bea891910"></script>
 </body></html>

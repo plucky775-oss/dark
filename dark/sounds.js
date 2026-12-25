@@ -1,3 +1,4 @@
+const SCORE_SRC={"bed0": "./assets/music/bed0.mp3?v=4e1278a4405e", "bed1": "./assets/music/bed1.mp3?v=0b519e0e490d", "bed2": "./assets/music/bed2.mp3?v=41c96522456c", "bed3": "./assets/music/bed3.mp3?v=2a008038d00e", "bed4": "./assets/music/bed4.mp3?v=239530a655d0", "bg0": "./assets/music/bg0.mp3?v=717bf06bcb66", "bg1": "./assets/music/bg1.mp3?v=7fc63da58007", "bg10": "./assets/music/bg10.mp3?v=1b3164de56a9", "bg11": "./assets/music/bg11.mp3?v=908f40af5c2c", "bg12": "./assets/music/bg12.mp3?v=0894a9563ae8", "bg2": "./assets/music/bg2.mp3?v=b2d93831982e", "bg3": "./assets/music/bg3.mp3?v=e160965c20fe", "bg4": "./assets/music/bg4.mp3?v=701bd0846932", "bg5": "./assets/music/bg5.mp3?v=495058ba4727", "bg6": "./assets/music/bg6.mp3?v=90b43c8403a0", "bg7": "./assets/music/bg7.mp3?v=8519ce1d1399", "bg8": "./assets/music/bg8.mp3?v=a6ababf231f0", "bg9": "./assets/music/bg9.mp3?v=7778f2fe7e25"}
 const AUDIO_SRC='./assets/combat.mp3?v=753d6c6baf54',CUES={"s79":[0.1,0.21],"h79":[0.41,0.19],"s80":[0.7,0.8],"h80":[1.6,0.78],"s81":[2.48,0.42],"h81":[3.0,0.17],"s82":[3.27,0.58],"h82":[3.95,0.38],"s83":[4.43,0.1],"h83":[4.63,0.115],"s84":[4.845,0.4],"h84":[5.345,0.38],"s85":[5.825,0.58],"h85":[6.505,0.54],"s86":[7.145,0.58],"h86":[7.825,0.22],"s87":[8.145,0.7],"h87":[8.945,0.38],"s88":[9.425,0.67],"h88":[10.195,0.38],"s89":[10.675,0.78],"h89":[11.555,0.52],"s90":[12.175,0.58],"h90":[12.855,0.55],"s91":[13.505,0.73],"h91":[14.335,0.54],"s92":[14.975,0.58],"h92":[15.655,0.74],"s93":[16.495,0.57453],"h93":[17.16953,0.34884],"s94":[17.61838,0.58],"h94":[18.29838,0.38],"s95":[18.77838,0.72],"h95":[19.59838,0.56],"s96":[20.25838,0.88],"h96":[21.23838,0.52],"s97":[21.85837,0.88],"h97":[22.83837,0.85],"s98":[23.78837,0.74],"h98":[24.62837,0.95],"s73":[25.67837,0.33],"h73":[26.10837,0.38],"k73":[26.58837,1.19],"s74":[27.87837,0.33],"h74":[28.30838,0.38],"k74":[28.78837,1.19],"s75":[30.07838,0.33],"h75":[30.50838,0.38],"k75":[30.98838,1.19],"s76":[32.27837,0.33],"h76":[32.70837,0.34309],"k76":[33.15147,1.19],"s77":[34.44147,0.33],"h77":[34.87147,0.34394],"k77":[35.31541,1.19],"s78":[36.60541,0.33],"h78":[37.03541,0.38],"k78":[37.51541,1.19],"up":[38.80541,1.21],"coins":[40.11541,0.37],"loss":[40.58541,1.75],"growl":[42.43541,0.53],"roar":[43.06541,1.9],"shield":[45.06541,0.37],"alert":[45.53541,0.85],"rush":[46.48541,0.64],"build":[47.22541,0.44],"win":[47.76541,1.77794],"join":[49.64334,0.8],"start":[50.54334,0.6],"v730":[51.24334,0.31575],"v731":[51.65909,0.56747],"v732":[52.32656,0.48575],"v733":[52.91231,1.24775],"v740":[54.26006,0.49734],"v741":[54.85741,1.05688],"v742":[56.01428,1.04553],"v743":[57.15981,1.06928],"v750":[58.32909,0.81006],"v751":[59.23916,0.78681],"v752":[60.12597,1.05716],"v753":[61.28312,0.90194],"v760":[62.28506,0.19569],"v761":[62.58075,0.35741],"v762":[63.03816,0.33497],"v763":[63.47313,0.43],"v770":[64.00312,0.20366],"v771":[64.30678,0.31434],"v772":[64.72113,0.25912],"v773":[65.08025,0.81234],"v780":[65.99259,0.23847],"v781":[66.33106,0.35766],"v782":[66.78872,0.31391],"v783":[67.20262,1.26812]}
 
 // A single MP3 holds short, separately mastered cues. Each pair is [offset, duration]
@@ -5,23 +6,23 @@ const AUDIO_SRC='./assets/combat.mp3?v=753d6c6baf54',CUES={"s79":[0.1,0.21],"h79
 const sound=(()=>{
  const el=id=>document.getElementById(id)
  const button=el('soundButton'),panel=el('soundPanel'),note=el('soundNote')
- const key='dark-defense-sound',prefs={effects:72,voices:82,muted:false}
+ const key='dark-defense-sound',prefs={effects:72,voices:82,music:46,muted:false}
  try{
   const saved=JSON.parse(localStorage.getItem(key))
-  for(const id of ['effects','voices'])if(saved?.[id]>=0&&saved[id]<=100&&Number.isFinite(saved[id]))prefs[id]=saved[id]
+  for(const id of ['effects','voices','music'])if(saved?.[id]>=0&&saved[id]<=100&&Number.isFinite(saved[id]))prefs[id]=saved[id]
   prefs.muted=saved?.muted===true
  }catch{}
  const Audio=window.AudioContext||window.webkitAudioContext
  const playing=new Set(),next=new Map(),variants=new Map()
  let ctx,master,effects,voices,duck,bank,loading,encoded,voiceEnd=0,preview=0
  function refresh(){
-  const silent=prefs.muted||!(prefs.effects||prefs.voices)
+  const silent=prefs.muted||!(prefs.effects||prefs.voices||prefs.music)
   button.classList.toggle('silent',silent)
   button.title=silent?'소리 설정 · 음소거':'소리 설정'
   button.setAttribute('aria-label',button.title)
   el('mute').setAttribute('aria-pressed',prefs.muted)
   el('mute').textContent=prefs.muted?'음소거 해제':'전체 음소거'
-  for(const id of ['effects','voices']){
+  for(const id of ['effects','voices','music']){
    el(id).value=prefs[id]
    el(id+'Val').value=prefs[id]+'%'
   }
@@ -29,6 +30,7 @@ const sound=(()=>{
    const t=ctx.currentTime
    master.gain.setTargetAtTime(prefs.muted?0:.94,t,.012)
    effects.gain.setTargetAtTime(prefs.effects/100,t,.012)
+   scoreBus.gain.setTargetAtTime(prefs.music/100,t,.015)
    voices.gain.setTargetAtTime(prefs.voices/100,t,.012)
   }
  }
@@ -55,6 +57,7 @@ const sound=(()=>{
     compressor.threshold.value=-13;compressor.knee.value=8;compressor.ratio.value=5
     compressor.attack.value=.004;compressor.release.value=.18
     master=ctx.createGain();effects=ctx.createGain();voices=ctx.createGain();duck=ctx.createGain()
+    scoreBus=ctx.createGain();scoreBus.connect(duck)
     effects.connect(duck);duck.connect(compressor);voices.connect(compressor)
     compressor.connect(master);master.connect(ctx.destination)
     refresh()
@@ -74,7 +77,70 @@ const sound=(()=>{
    }).finally(()=>{loading=null})
   }catch{note.textContent='소리를 켜지 못했습니다. 브라우저에서 소리를 허용해 주세요.'}
  }
+ // Each battlefield combines a regional orchestral theme with a local soundscape.
+ // Only two source buffers and the special boss theme are needed at any time.
+ const beds=['00130','44333','11111','13131','23222','42444','01313','44434','30003','00303','33133','33433']
+ const scoreCache=new Map()
+ let scoreBus,scoreState='',layers=[],ticket=0
+ function loadTrack(key){
+  if(!scoreCache.has(key)){
+   let job=fetch(SCORE_SRC[key]).then(r=>{
+    if(!r.ok)throw Error('Track '+key)
+    return r.arrayBuffer()
+   }).then(data=>ctx.decodeAudioData(data)).catch(e=>{scoreCache.delete(key);throw e})
+   scoreCache.set(key,job)
+  }
+  return scoreCache.get(key)
+ }
+ function silence(seconds=.27){
+  ticket++;scoreState=''
+  for(const {src,amp} of layers){
+   const t=ctx.currentTime
+   amp.gain.cancelScheduledValues(t);amp.gain.setTargetAtTime(0,t,seconds/5)
+   src.stop(t+seconds)
+  }
+  layers=[]
+ }
+ function score(wave,boss){
+  if(!ctx||!prefs.music||prefs.muted||document.hidden||!wave){
+   if(scoreState)silence(.08)
+   return
+  }
+  const key=boss?'boss':String(wave)
+  if(scoreState===key)return
+  const region=Math.floor((wave-1)/5),level=(wave-1)%5
+  const names=boss?['bg12']:['bg'+region,'bed'+beds[region][level]]
+  const stamp=++ticket
+  scoreState=key
+  if(!boss)for(const old of scoreCache.keys())if(!names.includes(old)&&old!=='bg12')scoreCache.delete(old)
+  if(wave%5===0&&!boss)loadTrack('bg12').catch(()=>{})
+  Promise.allSettled(names.map(loadTrack)).then(tracks=>{
+   if(stamp!==ticket||document.hidden||prefs.muted||!prefs.music)return
+   if(tracks[0].status==='rejected'){
+    note.textContent='배경음악 연결을 확인해 주세요.'
+    return
+   }
+   silence(.75);scoreState=key
+   const t=ctx.currentTime+.03
+   tracks.forEach((track,i)=>{
+    if(track.status!=='fulfilled')return
+    const src=ctx.createBufferSource(),amp=ctx.createGain()
+    src.buffer=track.value;src.loop=true
+    // Change the entrance, orchestration brightness and pulse with each map.
+    src.playbackRate.value=boss?1:i?.86+.07*level:[.96,1,1.03,.98,1.06][level]
+    const filter=ctx.createBiquadFilter()
+    filter.type='lowpass';filter.frequency.value=boss?14000:i?6700:[8400,11500,9700,7200,13800][level]
+    src.connect(filter);filter.connect(amp);amp.connect(scoreBus)
+    amp.gain.value=0; amp.gain.setTargetAtTime(i?.095:boss?.86:.68,t,.2)
+    src.onended=()=>{src.disconnect();filter.disconnect();amp.disconnect()}
+    src.start(t,boss?0:(level*.175+(i?.06:0))*src.buffer.duration)
+    layers.push({src,amp})
+   })
+  })
+ }
+
  function stop(){
+  silence(.065)
   preview++
   if(!ctx)return
   const t=ctx.currentTime
@@ -176,7 +242,7 @@ const sound=(()=>{
    toggle(false);button.focus();e.stopImmediatePropagation()
   }
  },true)
- for(const id of ['effects','voices']){
+ for(const id of ['effects','voices','music']){
   el(id).oninput=()=>{
    prefs[id]=Number(el(id).value)
    if(prefs[id]>0)prefs.muted=false
@@ -187,14 +253,15 @@ const sound=(()=>{
   prefs.muted=!prefs.muted
   if(prefs.muted)stop()
   else{
-   if(!prefs.effects&&!prefs.voices){prefs.effects=72;prefs.voices=82}
+   if(!prefs.effects&&!prefs.voices){prefs.effects=72;prefs.voices=82;prefs.music=46}
    unlock()
   }
   save()
  }
  el('audition').onclick=async()=>{
-  if(prefs.muted||!(prefs.effects||prefs.voices)){note.textContent='음소거를 해제하거나 음량을 높여 주세요.';return}
-  stop();unlock()
+  if(prefs.muted||!(prefs.effects||prefs.voices)){note.textContent='효과음이나 영웅 음성의 음량을 높여 주세요.';return}
+  if(!active||state!=='live')stop()
+  unlock()
   const request=preview
   if(loading){note.textContent='소리를 불러오고 있습니다…';await loading}
   if(request!==preview||!ctx||!bank)return
@@ -213,5 +280,5 @@ const sound=(()=>{
  })
  window.addEventListener('pagehide',stop)
  refresh()
- return {stop,cue,fire,hit,skill,creature}
+ return {score,stop,cue,fire,hit,skill,creature}
 })()

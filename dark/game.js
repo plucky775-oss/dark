@@ -5,16 +5,15 @@ try{clears=JSON.parse(localStorage.getItem('dark-defense-stars')||'{}')}catch{}
 function stages(){
  $('stagePick').innerHTML=waves.map(w=>'<option value="'+w.wave+'">'+String(w.wave).padStart(2,'0')+'　'+w.map+(w.boss?' · 보스':'')+'　'+'★'.repeat(clears[w.wave]||0)+'</option>').join('')
 }
-function setup(n){
+function setup(n,endless=false){
+ if(endless&&!clears[60])return
+ if(endless)n=60
  sound.stop()
  tickDebt=0;serial=0;bursts=[];pads=[];cursor=anchor=castHero=null
  stage=waves[n-1];$('stagePick').value=n;bg=buildLand(stage);fieldTime=0
  route=stage.route;dist=[0];for(let i=1;i<route.length;i++)dist.push(dist[i-1]+hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]))
  total=dist.at(-1);foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
- let at=0;stage.packs.forEach((pack,k)=>{
- if(k==2&&stage.boss)queue.push({id:60+n/5,at})
- pack.forEach((id,j)=>{queue.push({id,at:at+(k==2&&stage.boss?.6:0)});at+=ids(id,5,36)&&pack[j+1]===id?min(stage.spawnInterval,.56):stage.spawnInterval})
- at+=5})
+ initRun(endless)
  message('');shop();hud()
 }
 function rawPos(d){
@@ -27,8 +26,8 @@ function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
 function message(s,stay=false){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',2200)}
 function hud(){
  if(choice===-2)$('confirmPad').disabled=!anchor||coins<padCost
- $('cash').textContent=coins+' G';$('hp').textContent='♥ '+hp+' / 10';$('progress').textContent='출현 '+spawned+' / '+queue.length
- $('go').textContent=({ready:'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 판':'다시 도전',lost:'재도전'})[state]
+ battleInfo();$('cash').textContent=coins+' G';$('hp').textContent='♥ '+hp+' / 10';$('progress').textContent='출현 '+spawned+' / '+queue.length
+ $('go').textContent=({ready:'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 판':'무한 모드',lost:'재도전'})[state]
 }
 let shopTab=0
 function shop(){
@@ -79,7 +78,7 @@ function deploy(x,y){
  let z={x,y},u=nearest(allies,z)
  if(choice===-2)return padSelect(z)
  if(castHero)return castAt(z)
- if(choice>=79||!choice){
+ if(!choice||choice>=79&&!sockets().some(p=>nearBy(p,z,22))){
   let found=nearest(foes.filter(e=>e.hp>0&&abs(x-e.x)<(e.boss?36:22)&&y<=e.y+12&&y>e.y-(e.boss?88:51)),z)
   if(found&&(!u||gap(z,u)>22)){
    if(untargetable(found))return message('은신 중에는 직접 조준할 수 없습니다.')
@@ -103,24 +102,26 @@ function deploy(x,y){
  let cost=choice<79?200:towers[choice-79][1]
  if(coins<cost)return message('골드가 부족합니다')
  coins-=cost
- let a={...z,id:choice,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
+ let a={...z,id:choice,xp:0,rank:0,ult:0,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
  sound.cue(choice<79?'join':'build',a.x);allies.push(a);effect(a,gold,46);if(choice<79)choice=79;shop();hud()
 }
 board.onclick=e=>{let r=board.getBoundingClientRect();deploy((e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height)}
 $('go').onclick=()=>{
  if(state=='ready'&&!allies.length)return message('먼저 방어장치나 영웅을 배치하세요')
- if(state=='lost'||state=='won')return setup(state=='won'&&stage.wave<60?stage.wave+1:stage.wave)
+ if(state==='lost')return setup(stage.wave,run.endless)
+ if(state==='won')return stage.wave===60?setup(60,true):setup(stage.wave+1)
+ if(state==='ready'&&run.gift===-1)return openCouncil('gift',true)
  if(state==='live')sound.stop()
- else if(state==='ready')sound.cue('start')
+ else if(state==='ready'){if(run.gear===0)coins+=45;sound.cue('start')}
  state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
 }
 $('speed').onclick=()=>{tempo=tempo==1?2:tempo==2?3:1;$('speed').textContent=tempo+'×'}
-$('restart').onclick=()=>setup(stage.wave)
+$('restart').onclick=()=>setup(stage.wave,run.endless)
 $('stagePick').onchange=e=>setup(+e.target.value)
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
 function tick(dt){
- clock+=dt;bursts=bursts.filter(v=>(v.life-=dt)>0)
- while(spawned<queue.length&&queue[spawned].at<=clock){spawn(queue[spawned++].id);hud()}
+ clock+=dt;run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
+ while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
  auras()
  for(let e of foes)if(e.hp>0)enemyStep(e,dt)
  for(let u of allies)allyStep(u,dt)
@@ -135,11 +136,12 @@ function tick(dt){
   else if(!s.kind&&s.to)damage(s.to,s.power,s.id,s.origin)
  }}
  shots=shots.filter(s=>s.life>0);foes=foes.filter(f=>f.hp>0)
+ if(run.endless&&hp>0&&spawned===queue.length&&!foes.length){newDepth();return}
  if(hp<=0||spawned==queue.length&&!foes.length){
- sound.cue(hp>0?'win':'loss',480,.85)
+ sound.score(0);sound.cue(hp>0?'win':'loss',480,.85)
  state=hp>0?'won':'lost';let stars=hp==10?3:hp>=6?2:1
- if(hp>0){clears[stage.wave]=max(stars,clears[stage.wave]||0);try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{}stages();$('stagePick').value=stage.wave}
- message(hp>0?'방어 성공　'+'★'.repeat(stars):'결정이 파괴되었습니다',true);hud()
+ if(hp>0&&!run.endless){clears[stage.wave]=max(stars,clears[stage.wave]||0);try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{}stages();$('stagePick').value=stage.wave}
+ shop();message(hp>0?'방어 성공　'+'★'.repeat(stars):'결정이 파괴되었습니다',true);hud()
  }
 }
 function paintField(){
@@ -149,11 +151,12 @@ function paintField(){
  if(focus){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
- let enemy=u.id<73,s=enemy?u.boss?1.18:.68:u.id<79?.77:turretSize(u)
+ let enemy=u.id<73,s=enemy?u.boss?1.18:u.elite?.82:.68:u.id<79?.77+.042*u.rank:turretSize(u)
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
  let target=enemy?min(1,u.vel/26):u.dest?1:0
  if(!enemy&&u.id<79)el(u.x,u.y,20,7,'#122543bb',hcols[u.id-73],2.6)
  if(u.egg>0){eggArt(u);continue}
+ if(u.rank)drawEvolved(u)
  if(u.veil>0){begin();c.globalAlpha=.33}
  unit(u.id,u.x,u.y,s,t,u.step,target,u.anim,u.face,u.ang,u.lvl,u.hit/.16||0,enemy?u:null)
  if(u.veil>0)end()
@@ -181,6 +184,7 @@ function paintField(){
  if(u.freeze>0||!enemy&&u.stun>0&&ids(u.bound,55,71)){gem(u.x,u.y-30,23,'#8edeff99',1.63);halo(u.x,u.y-32,34,'#91ffff',.58)}
  if(enemy){
  let w=u.boss?68:31,y=max(10,u.y-(u.boss?112:59))
+ if(u.elite)gem(u.x-38,y,4,'#ffb246',1.5)
  if(u.armor>0){
   el(u.x,u.y-42,57,44,'#ff6ddc22','#ffd17a',1.4)
   c.fillStyle='#fff8d3';c.font='bold 15px sans-serif';c.fillText(u.armor,u.x+37,y+6)
@@ -203,12 +207,13 @@ function paintField(){
  }
 }
 function gameFrame(dt){
- if(state==='ready'||state==='live')fieldTime+=dt*(state==='live'?tempo:1)
- if(state==='live'){
+ if(state==='live'&&!$('council').open)sound.score(stage.wave,foes.some(f=>f.boss&&live(f)))
+ if(!$('council').open&&(state==='ready'||state==='live'))fieldTime+=dt*(state==='live'?tempo:1)
+ if(state==='live'&&!$('council').open){
   tickDebt+=dt*tempo
   while(tickDebt>=.025-1e-9&&state==='live'){tick(.025);tickDebt-=.025}
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
- updateMeters();paintField()
+ updateMeters();paintField();drawReactions()
 }
 stages()

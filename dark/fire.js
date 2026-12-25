@@ -1,7 +1,7 @@
 // Salvos use the same travel time and visual parts as the gallery.
 function fireTower(u,target,near){
  const i=u.id-79,l=u.lvl,power=powerAt(i,l),d=towers[i][9],duration=animDuration(i)
- u.cd=towers[i][3];u.anim=0
+ u.cd=towers[i][3]*(run.gift===2?.91:1)*(run.haste>0?.70:1);u.anim=0
  const h=pivot(i,l)*turretSize(u),reach=muzzle(i,l)*turretSize(u)
  let a=u.ang
  let x=u.x+reach*cos(a),y=u.y+h+reach*sin(a)

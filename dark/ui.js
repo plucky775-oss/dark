@@ -11,8 +11,8 @@ const groups=[['영웅',73,78],['몬스터',1,60],['보스',61,72],['방어장�
 function info(id){
  if(id>78){let [name,g,d,r,s,desc]=towers[id-79];return [name,g+' G','사거리 '+s+'칸',desc,r+'초마다 공격',tcols[id-79]]}
  if(id>72){let [name,type,sk,desc,cd]=heroes[id-73];return [name,type+' 속성',sk,desc,'재사용 '+cd+'초',hcols[id-73]]}
- if(id>60){let w=waves[(id-60)*5-1];return [w.boss.name,w.wave+'판 보스',powerNames[id],w.boss.skill,'체력 '+w.boss.hp,'#ffb881']}
- let e=waves[id-1].newEnemy;return [e.name,id+'판 · '+e.role,powerNames[id],e.skill,'처치 '+DATA.roles[e.role].gold+' G',shade(cols[id-1],104)]
+ if(id>60){let w=waves[(id-60)*5-1];return [w.boss.name,w.wave+'판 보스',powerNames[id],w.boss.skill,'체력 '+Math.round(w.boss.hp*bossScale(w.wave)),'#ffb881']}
+ let e=waves[id-1].newEnemy;return [e.name,id+'판 · '+e.role,powerNames[id],e.skill,'기본 보상 '+DATA.roles[e.role].gold+' G',shade(cols[id-1],104)]
 }
 let displayLevel=5,forgeTime=1,growing=false
 const towerIcons=new Map()
@@ -52,6 +52,8 @@ function choose(id){
  let [name,tag,skill,desc,cd,color]=info(id)
  $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
  $('notes').innerHTML='<b>'+skill+'<small>'+cd+'</small></b>'+desc
+ if(id>=73&&id<79)$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[id-73][0]+'<small>45초</small></b>'+ultimates[id-73][1]+'</div>'
+ if(id>=61&&id<=72)$('notes').innerHTML+='<div class="ultNote">전설 장비 · '+relics[id-61].join(' · ')+'</div>'
  $('ranks').hidden=id<79
  if(id>=79){
   let i=id-79
@@ -95,7 +97,7 @@ function switchView(val){
  touring=false;$('atlas').hidden=true;$('world').classList.remove('sel')
  active=val;$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
 $('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
-window.addEventListener('keydown',e=>{if(e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
+window.addEventListener('keydown',e=>{if($('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function drawScene(dt){
  c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round';c.drawImage(court,0,0,1000,667)
  time+=dt;let clock=time%6.6,id=selected

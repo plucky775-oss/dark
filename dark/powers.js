@@ -34,11 +34,14 @@ function proc(e,to=e,type=''){
  e.anim=.04
  emit(e.id,e,to,e.boss?1.45:1,type)
 }
-function spawn(id,d=0,extra=false){
+function spawn(id,d=0,extra=false,entry=null){
  const boss=id>60,stats=boss?{hp:1,speed:.5,gold:0,damage:10}:DATA.roles[waves[id-1].newEnemy.role]
- const life=boss?waves[(id-60)*5-1].boss.hp:Math.round(stage.baseHp*stats.hp)
+ const round=entry?.round||run.round,elite=!!entry?.elite
+ const base=boss?waves[(id-60)*5-1].boss.hp:stage.baseHp*stats.hp
+ const scale=run.endless&&boss?Math.max(1,2100/base):1
+ const life=Math.round(base*strength(round,boss)*scale*(elite?1.55:1))
  let [x,y]=pos(d)
- let e={id,x,y,d,seq:++serial,hp:life,max:life,stats,boss,extra,t:0,age:0,step:0,face:1,anim:2,
+ let e={id,x,y,d,seq:++serial,round,elite,hp:life,max:life,stats,boss,extra,t:0,age:0,step:0,face:1,anim:2,
   hit:0,freeze:0,stun:0,slow:0,wet:0,fire:0,fireCD:0,shield:0,cd:cycles[id]??Infinity,
   cast:null,rush:null,hidden:0,veil:id===16?3:0,count:0,armor:0,first:true,seed:(serial*2.37)%6,vel:0,
   phase:0,bank:0,egg:0,taunt:0,armored:0,haste:0,breeze:0,healing:0,rest:0,wing:0,
@@ -79,7 +82,7 @@ function perish(e,suicide=false){
  }
  e.gone=true;e.hp=0;refund(e)
  if(!e.extra&&!suicide){
-  coins+=e.stats.gold
+  reward(e)
   if(e.boss)sound.creature(i,e.x)
   else if(e.stats.gold)sound.cue('coins',e.x,.23,1.04+(i%5)*.06)
  }
@@ -148,7 +151,8 @@ function rewind(e){
 // are different events, even if all four originated from the same turret.
 function damage(e,amount,id,origin=null,flags={}){
  if(!e||e.hp<=0||amount<=0)return false
- let i=e.id,hit=!flags.dot,lightning=id===76||id===81,pierce=id===82
+ amount*=damageBonus(e,id,flags.dot,origin)
+ let i=e.id,hit=!flags.dot&&!flags.combo,lightning=id===76||id===81,pierce=id===82
  if(e.egg){e.hp-=amount;e.hit=.16;if(e.hp<=0)perish(e);return false}
  if(i===43&&e.first&&hit&&flags.direct!==false){
   e.first=false;startRush(e,96,.49);proc(e);return false
@@ -203,6 +207,8 @@ function damage(e,amount,id,origin=null,flags={}){
  if(i===35&&hit&&origin?.id>=79&&++e.count%5===0){lock(e,origin,2);e.anim=0}
  if(i===46&&e.first){e.first=e.flying=false;proc(e)}
  e.hp-=amount;e.hit=.16
+ if(hit&&e.hp>0&&amount>0)infuse(e,elements[id])
+ if(e.gone)return false
  if(i===40&&e.first&&e.hp<=e.max*.5)rewind(e)
  if(e.hp<=0){perish(e);return false}
  if(i===11&&e.first&&e.hp<=e.max*.5){e.rest=2;e.first=false;proc(e)}
@@ -372,7 +378,7 @@ function bossStep(e,dt){
 }
 function heroCast(u,at){
  let id=u.id,color=hcols[id-73]
- u.skill=heroes[id-73][4];u.anim=0;u.face=at.x<u.x?-1:1
+ u.skill=heroes[id-73][4]*(run.gear===8?.82:1);u.anim=0;u.face=at.x<u.x?-1:1
  sound.skill(id,u.x,at.x)
  emit(id,u,at,1.2)
  if(id===73||id===75){
@@ -387,16 +393,16 @@ function heroCast(u,at){
  let near=foes.filter(f=>live(f)&&nearBy(at,f,id===77?120:96))
  if(id===76)near.sort((a,b)=>gap(a,at)-gap(b,at)).splice(6)
  for(let f of near){
-  if(id===74){soak(f,6);debuff(f,'slow',6)}
+  if(id===74){soak(f,6);debuff(f,'slow',6);infuse(f,74)}
   if(id===76){
    emit(id,u,f,.87,'strike')
    if(damage(f,90,id,u,{direct:false,chain:f!==near[0]})&&f.wet>0)debuff(f,'stun',1)
   }
-  if(id===77&&!f.boss)startRush(f,-96,.46)
+  if(id===77){infuse(f,77);if(!f.boss)startRush(f,-96,.46)}
   if(id===78&&damage(f,60,id,u,{direct:false}))debuff(f,'freeze',f.wet>0?3.5:2.5)
  }
 }
-function range(u){return u.id<79?144:towers[u.id-79][4]*48*(u.ink>0?.7:1)}
+function range(u){return u.id<79?144:towers[u.id-79][4]*48*(run.gift===1?1.12:1)*(run.gear===3?1.08:1)*(u.ink>0?.7:1)}
 function aim(u,near){
  if(near.includes(mark))return mark
  if(u.id>=79){
@@ -417,6 +423,7 @@ function allyStep(u,dt){
  }
  if(u.stun>0)return
  let id=u.id,hero=id<79
+ if(hero)heroCharge(u,dt)
  if(id===77&&u.auto&&u.skill<=0&&towerList().some(a=>a.stun>0))heroCast(u,u)
  let near=foes.filter(e=>e.hp>0&&!untargetable(e)&&nearBy(u,e,range(u))).sort(ordered)
  let e=aim(u,near)
@@ -429,7 +436,7 @@ function allyStep(u,dt){
  }
  if(u.auto&&u.skill<=0)heroCast(u,e)
  if(u.cd>0||e.hp<=0)return
- u.cd=1;u.anim=0
+ u.cd=(run.gear===9?.84:1)*(u.rank===2?.84:1);u.anim=0
  shots.push({x:u.x,y:u.y-39,origin:u,wait:.31,to:e,color:hcols[id-73],id,life:.26,span:.26,level:1,power:20})
 }
 function fieldStep(e,dt){

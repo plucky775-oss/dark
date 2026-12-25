@@ -58,7 +58,7 @@ function openAtlas(n){
  visit(n)
 }
 function enterField(){
- if(panorama.n!==stage.wave)setup(panorama.n)
+ if(panorama.n!==stage.wave||run.endless&&state!=='live')setup(panorama.n)
  switchView(true)
 }
 function viewLand(dt){

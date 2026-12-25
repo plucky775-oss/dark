@@ -1,0 +1,224 @@
+// The old median clear times (1x, seconds) are the pacing reference for five assaults.
+const oldTimes=[66,66,66,68,62,72,71,69,72,77,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98]
+const gifts=[
+ ['선발대','전투 시작 시 65 G를 받습니다.'],
+ ['정밀 조준','모든 방어장치의 사거리가 12% 늘어납니다.'],
+ ['속사','방어장치의 공격 간격이 9% 줄어듭니다.'],
+ ['금맥','적 처치로 얻는 골드가 13% 늘어납니다.'],
+ ['전장의 스승','영웅 경험치가 2배가 되고 궁극기 충전이 20% 빨라집니다.'],
+ ['재생의 결정','두 번째 공세부터 공세가 시작될 때마다 내구도를 2 회복합니다.'],
+ ['원소 공명','속성 조합의 추가 피해가 65% 증가합니다.'],
+ ['결전의 맹세','정예와 보스에게 주는 피해가 22% 증가합니다.'],
+ ['수호자의 빛','모든 공격 피해가 8% 증가합니다.']
+]
+const relics=[
+ ['고목의 심장','전투 시작 시 45 G 추가'],
+ ['성채의 인장','공세를 시작할 때 결정 내구도 1 회복'],
+ ['산호의 눈물','젖은 적에게 주는 피해 18% 증가'],
+ ['심연의 갈고리','방어장치 사거리 8% 증가'],
+ ['용암의 송곳니','화상과 중독 피해 22% 증가'],
+ ['용광로의 망치','기계식 방어장치 피해 10% 증가'],
+ ['폭풍의 심장','원소 조합 추가 피해 40% 증가'],
+ ['자정의 시곗바늘','영웅 일반 스킬 대기 시간 18% 단축'],
+ ['비취 깃털','모든 영웅의 기본 공격 간격 16% 단축'],
+ ['일륜의 왕홀','마법 방어장치 피해 10% 증가'],
+ ['서리의 뿔','감속·빙결·기절한 적에게 피해 20% 증가'],
+ ['공허의 왕관','보스와 정예에게 피해 18% 증가']
+]
+const ultimates=[
+ ['대지의 심판','땅을 갈라 주변 적을 3초 기절시키고 결정 내구도를 1 회복합니다.'],
+ ['해신의 격류','전장의 모든 적을 적시고 둔화시키며 일반 적을 밀어냅니다.'],
+ ['홍련 대폭발','넓은 범위를 불태우고 8초간 화염 지대를 남깁니다.'],
+ ['뇌신의 창','번개가 최대 열 명을 관통합니다. 젖은 적은 기절합니다.'],
+ ['천공의 폭풍','모든 장치의 봉쇄를 해제하고 10초간 공격 간격을 30% 줄입니다.'],
+ ['영원의 겨울','전장의 모든 적을 4초간 얼립니다. 젖은 적은 더 오래 얼어붙습니다.']
+]
+const reactions=[
+ ['감전 폭발','물 + 번개','주변 적 최대 5명에게 번개 피해와 짧은 기절',74,76,30],
+ ['빙쇄','물 + 냉기','얼음 파편으로 추가 피해와 빙결',74,78,26],
+ ['화염 회오리','불 + 바람','주변에 화상 확산',75,77,24],
+ ['쇄석','땅 + 냉기','방어막을 부수고 강한 단일 피해',73,78,58],
+ ['용암 분출','땅 + 불','대상을 중심으로 폭발과 감속',73,75,32],
+ ['폭풍 사슬','번개 + 바람','주변 적에게 연쇄 피해',76,77,38]
+]
+let run,collection={owned:[],gear:-1,best:0}
+try{
+ const saved=JSON.parse(localStorage.getItem('dark-defense-relics'))
+ collection.owned=relics.map((_,i)=>i).filter(i=>saved?.owned?.includes(i))
+ if(collection.owned.includes(saved?.gear))collection.gear=saved.gear
+ if(Number.isSafeInteger(saved?.best)&&saved.best>0)collection.best=saved.best
+}catch{}
+function persistLoot(){
+ try{localStorage.setItem('dark-defense-relics',JSON.stringify(collection))}catch{}
+}
+function shuffled(n){
+ const order=Array.from({length:n},(_,j)=>j)
+ for(let i=n-1;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]
+ }
+ return order
+}
+function initRun(endless){
+ run={endless,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
+  loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
+ if(endless)makeAssault(1,0)
+ else for(let r=1;r<=5;r++)makeAssault(r,(r-1)*oldTimes[stage.wave-1])
+}
+function makeAssault(r,from){
+ const w=stage,span=oldTimes[w.wave-1],base=run.endless?(r-1)%5+1:r
+ let boss=run.endless?(r%5?0:61+((r/5-1)%12)):r===5&&w.boss?60+w.wave/5:0
+ // Preserve the first encounter, alternate formations and compress the middle of each pack.
+ let group=[]
+ for(let k=0;k<3;k++){
+  let pack=[...w.packs[(k+(base===1?0:r-1))%3]]
+  if(r%2===0)pack.reverse()
+  if(base===3||base===5)pack.sort((a,b)=>DATA.roles[waves[b-1].newEnemy.role].hp-DATA.roles[waves[a-1].newEnemy.role].hp)
+  for(let j=0;j<pack.length;j++){
+   let id=pack[j],elite=r>1&&(j===pack.length-1||base>=4&&j===4)
+   let gap=j===pack.length-1?4.2:ids(id,5,36)&&pack[j+1]===id?.51:w.spawnInterval*(base===2&&j%4===0?.6:1)
+   group.push({id,round:r,elite,gap})
+  }
+ }
+ // Spread out Nibel and the freeze casters so that both cannot lock the line at once.
+ const bossArrival=boss===71?.44:.62
+ const last=group.at(-1),duration=span-(r===5&&!run.endless?0:3)
+ const factor=duration/(group.reduce((v,e)=>v+e.gap,0)-last.gap)
+ let at=from
+ for(let j=0;j<group.length;j++){
+  const entry=group[j]
+  if(boss&&j===Math.floor(group.length*bossArrival))queue.push({id:boss,at:at-.38,round:r})
+  entry.at=at;queue.push(entry);at+=entry.gap*factor
+ }
+}
+function bossScale(wave){return wave===60?1.64:wave===55?1.84:2.42-.16*wave/60}
+function strength(r,boss){
+ const late=stage.wave/60
+ if(boss)return bossScale(stage.wave)*(1.12**Math.max(0,r-5))
+ const curve=[1,1.4,1.78,2.16,2.55]
+ const local=curve[Math.min(r,5)-1]+(r>1?.27*Math.sin(Math.PI*late):0)
+ return (local+(r>1?(r-1)*.075*late:0))*1.12**max(0,r-5)
+}
+function beginEntry(q){
+ if(run.round!==q.round){
+  if(run.endless)run.loot=-1
+  run.round=q.round
+  hp=min(10,hp+(run.gift===5?2:0)+(run.gear===1?1:0))
+  message(q.round+'차 공세 · '+(q.round===5&&!run.endless?'최후의 방어':'적 증원'))
+  sound.cue('start',480,.5)
+ }
+ spawn(q.id,0,false,q)
+}
+function chooseGift(i){
+ if(state!=='ready'||run.gift!==-1||!run.options.includes(i))return false
+ run.gift=i
+ coins+=i===0?65:0
+ return true
+}
+function newDepth(){
+ run.done=run.round
+ if(run.done>collection.best){collection.best=run.done;persistLoot()}
+ queue=[];spawned=0
+ makeAssault(run.round+1,clock+4)
+ message('무한 '+run.done+'차 방어 성공 · 4초 후 다음 공세')
+ sound.cue('up')
+ hud()
+}
+function dropRelic(e){
+ let index=e.id-61
+ const fresh=!collection.owned.includes(index)
+ if(fresh){collection.owned.push(index);persistLoot()}
+ else coins+=80
+ run.loot=index;run.fresh=fresh
+ message((fresh?'전설 장비 획득 · ':'중복 보상 · ')+relics[index][0]+(fresh?'':' +80 G'))
+ sound.cue('up',e.x)
+}
+function reward(e){
+ if(e.boss){dropRelic(e);return}
+ run.kills++
+ const amount=e.stats.gold*(e.round>1?.65:1)*(e.elite?1.4:1)*(run.gift===3?1.13:1)+run.carry
+ coins+=Math.floor(amount+1e-7);run.carry=amount-Math.floor(amount+1e-7)
+ for(let u of allies)if(u.id<79){
+  u.xp=(u.xp||0)+(run.gift===4?2:1)
+  let rank=u.xp>=55?2:u.xp>=20?1:0
+  if(rank>(u.rank||0)){
+   u.rank=rank
+   emit(u.id,u,u,1.33);sound.cue('up',u.x)
+   message(heroes[u.id-73][0]+(rank===1?' · 1차 진화':' · 최종 진화 · '+ultimates[u.id-73][0]))
+  }
+ }
+}
+function damageBonus(e,id,dot,origin){
+ const g=run.gear,strong=e.boss||e.elite
+ let mult=1
+ if(run.gift===8)mult*=1.08
+ if(strong&&run.gift===7)mult*=1.22
+ if(g===2&&e.wet>0)mult*=1.18
+ if(g===4&&dot)mult*=1.22
+ if(g===5&&id>=79&&id<=88||g===9&&id>=89)mult*=1.1
+ if(g===10&&(e.slow>0||e.freeze>0||e.stun>0))mult*=1.2
+ if(g===11&&strong)mult*=1.18
+ if(origin?.rank&&origin.id<79)mult*=origin.rank===1?1.32:1.75
+ return mult
+}
+const elements={73:73,74:74,75:75,76:76,77:77,78:78,81:76,89:75,90:78,91:74,92:73,93:77,95:75,98:73}
+function infuse(e,element){
+ if(!element||!live(e))return
+ let other=clock<e.until?e.element:0
+ if(!other&&e.wet>0&&element!==74)other=74
+ if(!other&&e.fire>0&&element!==75)other=75
+ e.element=element;e.until=clock+4
+ if(!other||other===element||clock<e.recover)return
+ let i=reactions.findIndex(([, , ,a,b])=>a===other&&b===element||a===element&&b===other)
+ if(i<0)return
+ e.element=0;e.recover=clock+2.4
+ let [name,,,a,b,power]=reactions[i]
+ run.combo++
+ const targets=i===3||i===1?[e]:[e,...friends(e,98).slice(0,4)]
+ const value=power*(1+stage.wave/100)*(run.gift===6?1.65:1)*(run.gear===6?1.4:1)
+ spectacle(name,e,a,b,100)
+ sound.cue('k'+b,e.x,.46,1.22)
+ for(let f of targets){
+  if(i===0)debuff(f,'stun',.55)
+  if(i===1)debuff(f,'freeze',1.4)
+  if(i===2){f.fire=max(f.fire,2.5);ignite(f)}
+  if(i===3)f.shield=0
+  if(i===4)debuff(f,'slow',3)
+  if(i===5||i===0)emit(76,e,f,.58,'strike')
+  damage(f,value,0,null,{direct:false,combo:true})
+ }
+}
+function spectacle(name,z,a,b,r){
+ if(run.fx.length>=14)run.fx.shift()
+ run.fx.push({name,x:z.x,y:z.y,a,b,r,start:clock})
+}
+function ultimate(u){
+ if(state!=='live'||!allies.includes(u)||u.rank!==2||u.ult>0||u.dest||u.stun>0)return false
+ const id=u.id,targets=foes.filter(live).sort(ordered)
+ if(!targets.length)return false
+ const center=targets.find(e=>e.boss)||targets[0]
+ u.ult=45;u.anim=0;u.face=center.x>u.x?1:-1
+ let points=targets.filter(e=>nearBy(e,center,id===75?165:140))
+ if(ids(id,74,77,78))points=targets
+ if(id===76)points=[center,...targets.filter(e=>e!==center).slice(0,9)]
+ if(id===73)hp=min(10,hp+1)
+ if(id===75)fields.push({id,d:center.d,x:center.x,y:center.y,color:hcols[2],life:8})
+ if(id===77){
+  run.haste=10
+  for(let a of towerList()){a.stun=a.ink=0;emit(id,a,a,.62,'clean')}
+ }
+ spectacle(ultimates[id-73][0],center,id,id,165)
+ emit(id,u,center,1.95);sound.skill(id,u.x,center.x)
+ for(let f of points){
+  if(id===73)debuff(f,'stun',3)
+  if(id===74){soak(f,9);debuff(f,'slow',7);if(!f.boss)startRush(f,-120,.5)}
+  if(id===76&&f.wet>0)debuff(f,'stun',2.2)
+  if(id===78)debuff(f,'freeze',f.wet>0?6:4)
+  if(f!==center)emit(id,center,f,.57)
+  damage(f,[88,48,158,114,50,66][id-73],id,u,{direct:false})
+ }
+ hud();return true
+}
+function heroCharge(u,dt){
+ u.ult=max(0,(u.ult||0)-dt*(run.gift===4?1.2:1))
+ if(u.rank===2&&u.auto&&u.ult<=0&&(foes.filter(live).length>=3||foes.some(e=>e.boss&&live(e))||spawned===queue.length))ultimate(u)
+}

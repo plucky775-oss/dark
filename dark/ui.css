@@ -182,6 +182,69 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
  .title small{letter-spacing:1px}
 }
 
+/* Campaign, hero progression and the pre-battle council */
+#warbar,.waveLabel,#tools,#results,#depth,.bookHead{display:flex;align-items:center;gap:9px}
+#warbar,#depth,.bookHead{justify-content:space-between}
+#warbar{background:linear-gradient(105deg,#222638,#131e31 65%);padding:9px 12px;border-bottom:1px solid #4a4650;flex-wrap:wrap;font-size:13px}
+#warbar button,#depth button{border:1px solid #48516b;color:#ecdebc;background:#1c263d;padding:7px 12px;font-size:13px}
+#warbar button:hover,#depth button:hover,#warbar .bright{border-color:#c69854;background:linear-gradient(#4b3828,#2d241f);color:#ffdc91}
+#roundLabel{color:#ffdda1;white-space:nowrap}
+#waveTicks{display:flex;gap:3px;transform:skewX(-16deg)}
+#waveTicks i{width:11px;height:9px;background:#394865;border-radius:1px}
+#waveTicks .hot{background:linear-gradient(#ffefb9,#c78a32);box-shadow:0 0 6px #ffbe4652}
+#elapsed,#record,#depth,.casting small{font-variant-numeric:tabular-nums;color:#a7b9d3}
+#depth{background:#101524;padding:10px 15px;font-size:13px;border-top:1px solid #293045}
+#results{padding:10px 14px;justify-content:center;flex-wrap:wrap;font-size:13px;gap:12px;color:#e8d4ab;background:#362839}
+#results strong{color:#ffcd65}
+.casting{display:grid;grid-template-columns:1fr auto;max-width:unset;flex:1;min-width:0}
+.casting .ultimate{grid-column:1/-1;background:#131e30}
+.casting .ultimate.lit{border-color:var(--tone);box-shadow:inset 0 0 15px #ffda8730}
+.casting .ultimate.lit small{color:#ffe9a9}
+.casting button{white-space:nowrap;padding:7px 10px}
+.ultNote{border-top:1px solid #465067;margin-top:10px;padding-top:10px;color:#ffdfac}
+#council{color:#eee6d7;width:min(720px,94vw);max-height:88vh;max-height:88dvh;border:1px solid #b99059;padding:24px;border-radius:16px;box-shadow:0 30px 110px #000c,inset 0 0 0 4px #101321,inset 0 0 0 5px #6f563c77;background:radial-gradient(ellipse at 12% 0%,#253450 0,transparent 65%),#101626;overscroll-behavior:contain}
+#council::backdrop{background:#040812b8;backdrop-filter:blur(4px)}
+#kicker{color:#e6b668;letter-spacing:.09em;font-weight:bold}
+#cTitle{font-size:24px;line-height:1.3;margin-top:6px}
+#dismiss{padding:0;width:40px;height:40px;font-size:26px;color:#d9c7a6;border:1px solid #635744}
+#lead,#after{font-size:14px;line-height:1.7;color:#c7d1e2}
+#after:not(:empty){margin-top:16px;color:#dfc596}
+#choices{display:grid;gap:10px}
+#choices button,#choices>div{border:1px solid #41536d;border-radius:10px;background:linear-gradient(125deg,#253149,#141b2d);padding:13px;display:flex;align-items:center;gap:12px;text-align:left}
+#choices button:hover:not(:disabled),#choices .chosen{border-color:#edc27d;box-shadow:inset 0 0 19px #ffbf4f1c;background:linear-gradient(140deg,#392f29,#1f2032)}
+#choices svg{width:46px;height:46px;flex:none}
+#choices strong{color:#ffe5b5;display:block;font-size:16px}
+#choices small{font-size:13px;display:block;margin-top:3px;color:#c3cee0;font-weight:400}
+#choices em{font-style:normal;font-size:13px;color:#ffc978;margin-left:auto;white-space:nowrap}
+#choices.relic,#choices.codex{grid-template-columns:1fr 1fr}
+#choices .locked{filter:saturate(.36);opacity:.78}
+#choices.relic svg{width:35px}
+#choices.relic button{padding:10px;gap:7px}
+#choices.relic strong{font-size:14px}
+#choices.relic small{font-size:12px}
+#choices.gift{grid-template-columns:repeat(3,minmax(0,1fr))}
+#choices.gift button{align-items:center;text-align:center;flex-direction:column;padding:22px 14px 16px;background:radial-gradient(ellipse at top,#394563,#19213a 68%);border-color:#7c6d57}
+#choices.gift button:only-child{grid-column:1/-1}
+#choices.gift svg{width:76px;height:76px;filter:drop-shadow(0 0 14px #e5c57e3a)}
+#choices.gift em{margin:auto 0 0;padding-top:10px;border-top:1px solid #736855;width:100%}
+@media(max-width:1090px){#warbar button{padding:6px 8px}#warbar{gap:6px;padding:7px 9px}#tools{gap:5px}.casting button{padding:7px 5px;font-size:12px}}
+@media(max-width:650px){
+ #choices.gift,#choices.relic,#choices.codex{grid-template-columns:1fr}
+ #choices.gift button{flex-direction:row;text-align:left;padding:14px 10px;gap:10px}
+ #choices.gift em{border:none;margin:auto 0 auto auto;width:auto;padding:0;font-size:11px}
+ #choices.gift svg,#choices svg{width:40px;height:40px}
+ #council{padding:18px}
+ #cTitle{font-size:19px}
+ #choices strong{font-size:15px}
+ #choices small,#lead,#after{font-size:12px}
+ #warbar{padding:7px 9px}
+ .waveLabel{width:100%;font-size:12px}
+ #elapsed{margin-left:auto}
+ #tools{width:100%}#tools button{flex:1;padding:6px 2px;font-size:11px}
+ #orders{flex-wrap:wrap}.casting{flex-basis:180px}.casting button{font-size:12px}
+ #record,#depth,#depth button{font-size:11px}
+}
+
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
 #loading h1{font-size:clamp(28px,4.8vw,56px);text-shadow:0 3px 12px #04040c}
 #loading .meter{height:5px;width:min(400px,78%);background:#303348;overflow:hidden;border-radius:4px}

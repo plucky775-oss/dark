@@ -89,7 +89,15 @@ function refreshOrders(){
   },u.auto?'sel':'')
   flip.title='자동 또는 수동 사용 전환'
   cast.disabled=flip.disabled=complete()
-  row.append(cast,flip);$('orders').append(row)
+  let ult=button('',()=>{
+   if(u.rank!==2)return message('출격 후 처치 경험치 55가 필요합니다.')
+   if(!ultimate(u))message(state!=='live'?'전투 중에만 사용할 수 있습니다.':u.ult>0?'궁극기를 충전하고 있습니다.':'공격 가능한 적이 있어야 합니다.')
+  },'ultimate')
+  ult.id='ult'+u.id
+  ult.title=ultimates[i].join(' · ')
+  ult.innerHTML='<strong></strong><small></small><i></i>'
+  ult.disabled=complete()
+  row.append(cast,flip,ult);$('orders').append(row)
  }
  $('orders').hidden=heroesInPlay.length===0
  if(choice===-2)$('hint').textContent='원하는 빈 땅을 누른 뒤 설치를 확정하세요. 기초대 50 G와 장치 비용은 따로 듭니다. 길과 다른 기초대 근처는 비워 두세요.'
@@ -116,10 +124,11 @@ function bossLabel(e){
  return powerNames[e.id]+'　'+Math.ceil(max(0,e.cd))+'초'
 }
 function updateMeters(){
+ updateTime()
  let boss=foes.find(e=>e.boss&&live(e))
  $('king').hidden=!boss
  if(boss){
-  $('kingName').textContent=stage.boss.name
+  $('kingName').textContent=waves[(boss.id-60)*5-1].boss.name
   $('kingState').textContent=bossLabel(boss)
   $('kingHp').textContent=Math.ceil(boss.hp)+' / '+boss.max+(boss.shield>0?' +'+Math.ceil(boss.shield):'')
   $('kingBar').style.width=100*sat(boss.hp/boss.max)+'%'
@@ -133,7 +142,12 @@ function updateMeters(){
   let cast=$('spell'+u.id)
   if(!cast)continue
   cast.querySelector('small').textContent=castHero===u?'취소':u.skill>0?Math.ceil(u.skill)+'초':u.auto?'준비':'시전'
-  cast.querySelector('i').style.width=100*sat(1-u.skill/heroes[u.id-73][4])+'%'
+  cast.querySelector('i').style.width=100*sat(1-u.skill/(heroes[u.id-73][4]*(run.gear===8?.82:1)))+'%'
+  let ult=$('ult'+u.id),evolved=u.rank===2,need=u.rank?55:20
+  ult.classList.toggle('lit',evolved&&u.ult<=0)
+  ult.querySelector('strong').textContent=evolved?ultimates[u.id-73][0]:u.rank?'최종 진화':'1차 진화'
+  ult.querySelector('small').textContent=evolved?(u.ult>0?Math.ceil(u.ult/(run.gift===4?1.2:1))+'초':u.auto?'자동':'발동'):u.xp+' / '+need+' XP'
+  ult.querySelector('i').style.width=100*sat(evolved?1-u.ult/45:u.xp/need)+'%'
  }
 }
 function screenPoint(e){
