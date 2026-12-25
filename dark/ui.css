@@ -398,6 +398,29 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
  #livePicks{gap:4px}#livePicks button{text-align:center;padding:0;letter-spacing:-.35px}
  #livePicks svg{display:none}#livePicks small{font-size:10px}
 }
+/* Real-time commands, next to the battlefield on touch screens. */
+#commands{display:flex;gap:14px;align-items:center;min-width:0;background:linear-gradient(110deg,#1e2943,#101728);border-top:1px solid #34415b;padding:8px 13px}
+.powerBank{width:78px;flex:none;color:#ffe3a6;font-size:13px;font-variant-numeric:tabular-nums}
+.powerBank>div{height:6px;border-radius:2px;margin-top:4px;background:#3a455c;position:relative;overflow:hidden}
+.powerBank>div:after{content:'';position:absolute;inset:0 49%;background:#152036}
+#energyFill{display:block;height:100%;transform-origin:left;transform:scaleX(.5);background:linear-gradient(90deg,#ffae51,#ffedb3)}
+#commandKeys{display:flex;gap:6px;flex:none}
+#commandKeys button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;background:#202940;border:1px solid #414e6a;padding:5px 10px;color:var(--ink);font-size:14px}
+#commandKeys button:disabled{opacity:.62}
+#commandKeys button[aria-pressed=true],#commandKeys button:enabled:hover{background:#332e46;border-color:var(--ink);box-shadow:inset 0 0 12px #ba9dff33}
+#commandKeys svg{height:29px;width:29px}
+#commandHelp{font-size:12px;color:#bdcbe3;line-height:1.5}
+.armed #commandHelp{color:#ffe49f}
+#shop .pairGuide{font-size:12px;background:linear-gradient(105deg,#222c40,#151f31);border-left:2px solid #88c4e3;margin:-3px 0 11px;padding:7px 8px;color:#dde9fb;line-height:1.55}
+#shop .pairGuide strong{color:#95e4ff;margin-right:5px}
+#shop .pairGuide small,.battleStats{display:block;color:#b2c0d7;font-size:12px}
+#shop .pairGuide.paired{border-color:#83f8c9}
+#shop .paired strong,.battleStats{color:#9ff2cc}
+#shop .catalog .partner:not(.sel){border-color:#6092ae}
+.battleStats{margin-top:6px}
+@media(max-width:1130px){#commands{gap:8px;flex-wrap:wrap}#commandHelp{flex:1 1 100%;min-height:18px}#commandKeys{flex:1}#commandKeys button{flex:1}}
+@media(max-width:600px){#commands{padding:7px;gap:6px}.powerBank{width:60px;font-size:12px}#commandKeys{gap:4px}#commandKeys button{font-size:12px;padding:4px;gap:3px}#commandKeys svg{width:22px;height:22px}#commandHelp{font-size:11px}#shop .pairGuide{padding:5px}#kingState{text-align:center}}
+@media(max-width:357px){#commandKeys svg{width:17px;height:17px}#commandKeys button{padding:3px}}
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
 #loading h1{font-size:clamp(28px,4.8vw,56px);text-shadow:0 3px 12px #04040c}

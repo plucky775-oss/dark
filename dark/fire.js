@@ -76,6 +76,7 @@ function contact(s){
     startRush(v,max(-65,min(65,delta*.85)),.37)
    }
   }
+  linkHit(v,s.id,l)
  }
  shots.push({kind:'hit',id:s.id,x,y:y-(radius?7:e.boss?35:19),level:l,span:.39,life:.39})
 }

@@ -68,6 +68,7 @@ function ascend(e){
  message('2단계 · '+name+'　'+spell)
  // The first cast is immediate even against a high-damage build.
  wrath(e)
+ awakenGrove(e)
 }
 function wrath(e){
  const i=e.id,units=towerList().sort((a,b)=>gap(a,e)-gap(b,e))

@@ -210,6 +210,7 @@ function damage(e,amount,id,origin=null,flags={}){
  if(i===31&&lightning){e.haste=1;proc(e)}
  if(i===35&&hit&&isTower(origin?.id)&&++e.count%5===0){lock(e,origin,2);e.anim=0}
  if(i===46&&e.first){e.first=e.flying=false;proc(e)}
+ if(e.grove)amount=min(amount*.10,max(0,e.hp-e.grove.floor))
  e.hp-=amount;e.hit=.16
  if(e.boss&&!e.ascended&&e.hp<=e.max*.5){
   e.hp=max(1,e.hp)
@@ -432,7 +433,7 @@ function aim(u,near){
 }
 function allyStep(u,dt){
  u.t+=dt;u.anim+=dt*(isTower(u.id)?1/animDuration(u.id-79):1.3)
- u.burst=max(0,(u.burst||0)-dt);u.stun-=dt;u.move-=dt;u.ink-=dt;u.skill=max(0,u.skill-dt*chargeRate());u.cd-=dt
+ u.burst=max(0,(u.burst||0)-dt);u.stun-=dt;u.move-=dt;u.ink-=dt;u.skill=max(0,u.skill-dt*chargeRate());u.cd-=dt*(u.overdrive>clock?1.4:1)
  if(u.dest){
   let d=gap(u,u.dest),s=min(d,158*dt)
   if(d<1){Object.assign(u,u.dest);u.dest=null}
@@ -503,7 +504,7 @@ function moveFactor(e){
  if(i===42&&e.t<5)f*=1.2
  if(i===49&&e.hp<=e.max*.5)f*=1.6
  if(e.haste>0)f*=i===10?2:ids(i,2,45)?1.4:1.5
- return f
+ return run.ops.fx.length?f*iceFactor(e):f
 }
 const decayKeys=['hit','freeze','stun','slow','wet','hidden','veil','taunt','armored','haste','rest','breeze']
 function enemyStep(e,dt){
@@ -521,6 +522,10 @@ function enemyStep(e,dt){
  let ground=fieldStep(e,dt)
  if(!live(e))return
  if(e.id===27&&e.age>=8-1e-6){activeMob(e);return}
+ if(e.grove){
+  if(clock-e.grove.start<groveDuration){e.vel=0;e.anim+=dt;return}
+  finishGrove(e,false)
+ }
  if(e.freeze>0||e.stun>0){e.vel=0;return}
  e.t+=dt;e.cd-=dt;e.anim+=dt
  if(e.boss)bossStep(e,dt)

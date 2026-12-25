@@ -134,7 +134,7 @@ function improve(a){
 function extraVolley(a,e,near,dt){
  const b=a.core
  if(!b)return
- b.cd-=dt;a.flare-=dt
+ b.cd-=dt*(a.overdrive>clock?1.4:1);a.flare-=dt
  if(!e)return
  if(b.cd<=0){
   b.ang=atan2(e.y-a.y+24,e.x-a.x)

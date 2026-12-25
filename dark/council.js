@@ -172,7 +172,7 @@ function openCouncil(tab,start=false){
    row.innerHTML=crest([6,9,4][i],color)+'<span><strong>'+title+'</strong><small>'+desc+'</small></span>'
    box.append(row)
   }
-  footer.textContent='보스는 체력이 절반으로 줄면 변신하고 9초마다 추가 기술을 사용합니다.'
+  footer.textContent=stage.wave===5?'체력이 절반이 되면 뿌리 결계가 펼쳐집니다. 꽃봉오리를 둘 다 누르면 결계가 깨지고 오르목이 기절합니다.':'보스는 체력이 절반으로 줄면 변신하고 9초마다 추가 기술을 사용합니다.'
   if(run.incomingBoss){
    const [title,spell]=forms[run.incomingBoss.id-61]
    footer.append(document.createElement('br'),title+' · '+spell+'　'+formDetails[run.incomingBoss.id-61])
@@ -203,8 +203,13 @@ function openCouncil(tab,start=false){
   }
   if(state!=='ready')footer.textContent='다음 전투를 준비할 때 장비를 바꿀 수 있습니다.'
  }else if(tab==='codex'){
-  $('cTitle').textContent='원소 조합표'
-  $('lead').textContent='같은 적에게 4초 안에 두 속성을 맞히세요. 영웅과 마법 장치, 전격탑의 공격을 함께 사용할 수 있습니다. 같은 적은 2.4초 뒤 다시 반응합니다.'
+  $('cTitle').textContent='장치 연계와 원소 조합'
+  $('lead').textContent='두 장치가 같은 적을 4초 안에 맞히면 연계합니다. 대상마다 3초 후 다시 발동합니다. 원소 조합은 영웅과 장치가 함께 쓸 수 있고 재사용은 2.4초입니다.'
+  for(const link of crossfire){
+   const line=document.createElement('div')
+   line.innerHTML=crest(5,gold)+'<span><strong>'+link.name+' · 장치 연계</strong><small>'+link.ids.map(id=>info(id)[0]).join(' + ')+' · '+link.text+'</small></span>'
+   box.append(line)
+  }
   for(let [name,pair,desc,a,b] of reactions){
    const line=document.createElement('div')
    line.innerHTML=crest([1,2,4,6,8,10][a-73],hcols[b-73])+'<span><strong>'+name+'</strong><small>'+pair+' · '+desc+'</small></span>'
@@ -296,6 +301,13 @@ function presentResult(won,stars){
  $('verdict').textContent=won?'스테이지 클리어!':'패배'
  $('resultStars').innerHTML=won?'<span aria-label="별 '+stars+'개">'+'★'.repeat(stars)+'<i>'+'★'.repeat(3-stars)+'</i></span>':'수호 결정이 파괴되었습니다'
  $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'내구도 '+hp+' / 10':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
+ const ops=run.ops,stats=ops.links.map((n,i)=>n?crossfire[i].name+' '+n+'회':'').filter(Boolean)
+ stats.push('지휘 '+ops.casts.reduce((a,b)=>a+b,0)+'회')
+ if(ops.buds)stats.push('뿌리 절단 '+ops.buds+'회')
+ if(ops.breaks)stats.push('차단 '+ops.breaks+'회')
+ const record=document.createElement('small')
+ record.className='battleStats';record.textContent=stats.join(' · ')
+ $('report').append(record)
  // Separate crystal facets fall apart on defeat. The intact emblem is crowned on victory.
  const facets=['M50 17L31 48 45 45 53 51Z','M50 17L53 51 67 45Z','M30 54L45 51 51 87Z','M45 51L53 57 69 51 51 87Z']
  seal.innerHTML='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="currentColor" stroke-opacity=".38" fill="none" stroke-dasharray="48 5"/>'+

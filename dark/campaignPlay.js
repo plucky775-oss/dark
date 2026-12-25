@@ -61,7 +61,7 @@ function shuffled(n){
 }
 function initRun(endless){
  run={endless,perks:[],picks:0,lastPerk:null,draft:null,events:[],earned:0,film:null,films:[],round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
-  unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
+  ops:newOrders(),unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
  if(endless)makeAssault(1,0)
  else for(let r=1;r<=5;r++)makeAssault(r,(r-1)*assaultSeconds[stage.wave-1])
 }

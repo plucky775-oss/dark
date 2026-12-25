@@ -89,6 +89,7 @@ function shop(){
  }
  if(isTower(item))el.querySelector('.buy').textContent=statText(item-79,focus?.lvl||1)
  if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
+ showPairGuide(el,item,count)
  let description=$('hint')
  if(focus){
  let u=focus,hero=isHero(u.id)
@@ -112,7 +113,7 @@ function shop(){
  el.append(line)
  }else{
  let s=stage.newEnemy
- el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+'</p>':''))
+ el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':''))
  description.textContent=isTower(choice)?info(choice)[0]+'　·　'+info(choice)[3]+'　빈 땅을 눌러 사거리를 확인하고, 같은 곳을 다시 누르면 설치됩니다.':info(choice)[0]+'　·　'+info(choice)[3]+'　길 위를 눌러 위치를 고르고, 같은 곳을 다시 누르면 출격합니다.'
  }
  refreshOrders()
@@ -178,7 +179,7 @@ function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})
 function tick(dt,speed=tempo){
  if(state!=='live')return
  advanceDraft(dt/speed)
- clock+=dt;encounterStep();run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
+ clock+=dt;orderStep(dt);encounterStep();run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
  while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
  auras()
  for(let e of foes)if(e.hp>0)enemyStep(e,dt)
@@ -216,7 +217,7 @@ function paintField(){
  drawLand(bg,fieldTime,true,allies)
  drawIncident()
  if(focus){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
- foundationArt();drawPowerGround()
+ foundationArt();drawLinkPreview();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
  let enemy=u.id<73,s=enemy?u.boss?1.18:u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
@@ -293,7 +294,7 @@ function gameFrame(dt){
   while(tickDebt>=.025-1e-9&&state==='live'){tick(.025,rateNow);tickDebt-=.025}
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
- updateMeters();paintField();drawReactions();drawUpgradeBar()
+ updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders()
  c.setTransform(1.6,0,0,1.6,0,0);drawFilm();incidentLabel()
 }
 stages()

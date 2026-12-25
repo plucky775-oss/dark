@@ -8,6 +8,7 @@ function blockedAt(p){
  return ''
 }
 function clearMode(){
+ if(run?.ops)run.ops.armed=-1
  cursor=anchor=castHero=null
  if(choice===-1){choice=79;focus=null}
 }
@@ -71,7 +72,8 @@ function refreshPlacement(){
  if(!anchor)return
  const id=anchor.id,cost=priceOf(id),action=isHero(id)?'출격':'설치'
  const warning=anchor.problem||(coins<cost?(cost-coins)+' G 부족':'')
- const text=info(id)[0]+' · 사거리 '+Number((range(anchor)/48).toFixed(2))+'칸'
+ anchor.link=anchor.problem?null:linkPreview(anchor)
+ const text=info(id)[0]+' · 사거리 '+Number((range(anchor)/48).toFixed(2))+'칸'+(anchor.link?' · '+(anchor.link.paths.length?anchor.link.name+' 가능':'공통 사거리 없음'):'')
  if(note.textContent!==text)note.textContent=text
  const label=warning||action+'  '+cost+' G'
  if(ok.textContent!==label)ok.textContent=label
@@ -81,6 +83,8 @@ function refreshPlacement(){
  positionPlacement()
 }
 function tapField(p,tolerance){
+ if(run.ops.armed>=0)return executeOrder(p)
+ if(!castHero&&!anchor&&choice!==-1&&cutBud(p,max(43,2*tolerance)))return true
  // A hero snaps to the nearest road. Accept the actual tap as well as the
  // snapped position, but never treat a different spot as a second purchase.
  if(anchor&&anchor.id===choice&&!anchor.problem&&!castHero&&
@@ -160,12 +164,14 @@ function bossLabel(e){
 }
 function updateMeters(){
  updateTime()
+ updateOrders()
  let boss=foes.find(e=>e.boss&&live(e))
  $('king').hidden=!boss
  if(boss){
   $('king').classList.toggle('formTwo',!!boss.ascended)
   $('kingName').textContent=boss.ascended?'Ⅱ · '+forms[boss.id-61][0]:waves[(boss.id-60)*5-1].boss.name
   $('kingState').textContent=boss.ascended&&clock-boss.pulsed<2?forms[boss.id-61][1]:bossLabel(boss)
+  if(boss.grove)$('kingState').textContent=grovePrompt(boss)
   $('kingHp').textContent=Math.ceil(boss.hp)+' / '+boss.max+(boss.shield>0?' +'+Math.ceil(boss.shield):'')
   $('kingBar').style.width=100*sat(boss.hp/boss.max)+'%'
  }
@@ -197,8 +203,8 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(positionPlacement).obs
 $('cancelPlace').onclick=stopBuilding
 $('confirmPlace').onclick=confirmPlacement
 $('marked').onclick=()=>{mark=null;updateMeters()}
-board.onpointermove=e=>{if(castHero)cursor=screenPoint(e)}
+board.onpointermove=e=>{if(castHero||run?.ops.armed>=0)cursor=screenPoint(e)}
 board.onpointerleave=()=>cursor=null
 window.addEventListener('keydown',e=>{
- if(active&&e.key==='Escape'&&(anchor||choice<0||castHero))stopBuilding()
+ if(active&&e.key==='Escape'&&(anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })
