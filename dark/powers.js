@@ -40,7 +40,8 @@ function spawn(id,d=0,extra=false,entry=null,lane=entry?.lane??0){
  const round=entry?.round||run.round,elite=!!entry?.elite
  const base=boss?waves[(id-60)*5-1].boss.hp:stage.baseHp*stats.hp
  const scale=run.endless&&boss?Math.max(1,2100/base):1
- const life=Math.round(base*strength(round,boss)*scale*(elite?1.55:1))
+ const baseHP=Math.round(base*strength(round,boss)*scale*(elite?1.55:1))
+ const life=enemyHealth(baseHP,entry,boss)
  let [x,y]=pos(d,lane)
  let e={id,x,y,d,lane,seq:++serial,round,elite,hp:life,max:life,stats,boss,extra,t:0,age:0,step:0,face:gateSide(lanes[lane].points[0])==='동쪽'?-1:1,anim:2,
   hit:0,freeze:0,stun:0,slow:0,wet:0,fire:0,fireCD:0,shield:0,cd:cycles[id]??Infinity,

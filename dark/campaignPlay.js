@@ -68,6 +68,17 @@ function initRun(endless){
 // The first two regions alternate shielded vanguards, short rushes
 // and a captain with escorts. Use existing species in their original order.
 const openingHealth=[2.50,2.08,1.86,2.15,2.31,1.85,2.11,2.25,2.28,2.18]
+// Apply the reduction after the formation and elite multipliers so that
+// rounding the HP of a basic monster never gets magnified by a captain.
+function enemyHealth(base,entry,boss){
+ if(stage.wave>10||run.endless)return base
+ let hp=base
+ if(entry&&!boss){
+  const captain=entry.rank==='captain'?(entry.round===5?4.2:3.1):1
+  hp=Math.round(hp*(openingHealth[stage.wave-1]*captain))
+ }
+ return max(1,Math.round(hp*.9))
+}
 function openingEntry(entry,k,j,n){
  const r=entry.round
  const captain=k===2&&j===n-3&&(r===3||r===5&&!stage.boss)
@@ -138,8 +149,6 @@ function beginEntry(q){
  const enemy=spawn(q.id,0,false,q)
  if(stage.wave<=10&&!enemy.boss){
   enemy.rankType=q.rank
-  const hpBoost=openingHealth[stage.wave-1]*(q.rank==='captain'?(q.round===5?4.2:3.1):1)
-  enemy.hp=enemy.max=Math.round(enemy.max*hpBoost)
   if(q.rank==='guard')enemy.shield=Math.round(enemy.max*.48)
   if(q.rank==='captain')sound.cue('roar',enemy.x,.6)
  }
