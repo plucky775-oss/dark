@@ -157,12 +157,14 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #soundButton.silent{color:#a9b6cf;background:#171e2e;border-color:#344058}
 #soundButton.silent .quiet{display:block}
 #soundButton:hover,#soundButton[aria-expanded=true]{background:#41301d;color:#ffe5b2;border-color:#bc9152}
-#soundPanel{position:absolute;right:0;top:calc(100% + 8px);width:min(315px,93vw);padding:16px 18px;color:#ede4d7;background:#111929;border:1px solid #96754b;border-radius:12px;box-shadow:0 13px 36px #000b;font-size:14px}
+#soundPanel{max-height:calc(100dvh - 95px);overflow-y:auto;position:absolute;right:0;top:calc(100% + 8px);width:min(315px,93vw);padding:16px 18px;color:#ede4d7;background:#111929;border:1px solid #96754b;border-radius:12px;box-shadow:0 13px 36px #000b;font-size:14px}
 #soundPanel b{font-size:17px;color:#ffe0a0}
 #soundPanel div{display:flex;align-items:center;justify-content:space-between}
 #soundPanel div:first-child{margin-bottom:8px}
 #soundPanel div:last-of-type{margin-top:10px;border-top:1px solid #30394a;padding-top:12px}
-#soundPanel button{border:1px solid #3c4a64;padding:7px 12px;background:#1b2639;color:#d7dfed;font-size:13px}
+#soundPanel button{border:1px solid #3c4a64;padding:8px 9px;background:#1b2639;color:#d7dfed;font-size:13px}
+#soundPanel #voiceTest{color:#9ce7ed;border-color:#327784;background:#14303c}
+#soundPanel #voiceTest:hover{background:#20424e}
 #soundPanel button:hover,#soundPanel #mute[aria-pressed=true],#soundPanel #audition{background:#34291f;border-color:#8d683c;color:#ffdb90}
 #soundPanel label{display:grid;grid-template-columns:67px minmax(0,1fr) 43px;align-items:center;gap:7px;min-height:44px}
 #soundPanel input{width:100%;margin:0;accent-color:#eeb660;height:36px;cursor:pointer}

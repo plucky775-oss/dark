@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
 <meta name="description" content="일곱 영웅과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <meta name="theme-color" content="#0b101d">
-<meta name="version" content="1.0">
+<meta name="version" content="1.1">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=9bef8d6a2f09">
+<link rel="stylesheet" href="./dark/ui.css?v=32aeb2867f03">
 <body>
 <header><div class="bar">
 <svg width="55" height="55" viewBox="0 0 60 60"><path fill="#c08940" d="M30 58L16 47 9 19 1 9 19 16 30 3 41 16 59 9 51 19 44 47Z"/><path fill="#16223a" stroke="#ffdf93" d="M30 53L18 43 12 17 21 21 30 10 40 21 49 17 42 43Z"/><path fill="#ffae49" d="M30 14L38 30 30 46 22 30Z"/><path fill="#fff4ab" d="M30 14V34L22 30Z"/><path fill="#ffdb8a" d="M3 26L18 30 22 42ZM57 26L42 30 38 42Z"/></svg>
@@ -21,7 +21,8 @@
   <label>배경음악 <input type="range" min="0" max="100" id="music"><output for="music" id="musicVal"></output></label>
   <label>효과음 <input type="range" min="0" max="100" id="effects"><output for="effects" id="effectsVal"></output></label>
   <label>영웅 음성 <input type="range" min="0" max="100" id="voices"><output for="voices" id="voicesVal"></output></label>
-  <div><button id="audition">소리 듣기</button><button id="soundClose">닫기</button></div>
+  <label>안내 음성 <input type="range" min="0" max="100" id="announcer"><output for="announcer" id="announcerVal"></output></label>
+  <div><button id="audition">전투음 듣기</button><button id="voiceTest">안내 듣기</button><button id="soundClose">닫기</button></div>
   <small id="soundNote" role="status"></small>
  </section>
 </div>
@@ -112,7 +113,7 @@
 <script defer src="./dark/arsenals.js?v=c1d9761b3962"></script>
 <script defer src="./dark/terrain.js?v=31e872a99552"></script>
 <script defer src="./dark/weather.js?v=d8482aebc84a"></script>
-<script defer src="./dark/sounds.js?v=c62679f8c586"></script>
+<script defer src="./dark/sounds.js?v=072be3a85f36"></script>
 <script defer src="./dark/ui.js?v=81e1c0726ec6"></script>
 <script defer src="./dark/campaignPlay.js?v=b04e97c41732"></script>
 <script defer src="./dark/progression.js?v=cffc5179b7f1"></script>
