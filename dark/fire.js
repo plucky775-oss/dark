@@ -1,0 +1,96 @@
+// Salvos use the same travel time and visual parts as the gallery.
+function fireTower(u,target,near){
+ const i=u.id-79,l=u.lvl,power=powerAt(i,l),d=towers[i][9],duration=animDuration(i)
+ u.cd=towers[i][3];u.anim=0
+ const h=pivot(i,l)*turretSize(u),reach=muzzle(i,l)*turretSize(u)
+ let a=u.ang
+ let x=u.x+reach*cos(a),y=u.y+h+reach*sin(a)
+ if(i===1){x-=3*Math.sign(cos(a));y-=7}
+ function shot(to,k=0,coef=1,delay=0,from=null){
+  const span=d
+  shots.push({kind:'flight',id:u.id,origin:u,level:l,to,from,x,y,ox:to.x,oy:to.y,span,life:span,wait:duration*.3+delay,power:power*coef,lane:k})
+ }
+ if(i===2||i===7){
+  const limit=i===2?(l>=3?5:3):(l>=4?4:3)
+  let hit=[target];shot(target)
+  for(let j=1;j<limit;j++){
+   let prev=hit.at(-1),next=nearest(foes.filter(e=>!hit.includes(e)&&e.hp>0&&gap(prev,e)<(i===7?130:96)),prev)
+   if(!next)break
+   shot(next,j,i===2&&l<5?.75**j:1,j*d,prev);hit.push(next)
+  }
+  if(i===7)shots.push({kind:'return',id:u.id,level:l,from:hit.at(-1),to:u,x,y,wait:duration*.3+d*hit.length,span:.29,life:.29})
+ }else if(i===3||i===14){
+  let limit=i===3?(l>=3?2:1):(l>=3?5:3)
+  let dx=target.x-u.x,dy=target.y-u.y,dist=max(1,hypot(dx,dy))
+  let line=foes.filter(v=>v.hp>0&&nearBy(u,v,range(u))).filter(v=>v!==target&&((v.x-u.x)*dx+(v.y-u.y)*dy)>0&&abs((v.x-u.x)*dy-(v.y-u.y)*dx)/dist<(i===3?16:28))
+  shot(target,0,i===3&&l===5&&target.boss?1.35:1)
+  for(let [j,v] of line.slice(0,limit-1).entries())shot(v,j+1,i===3?.5:.86,j*.025)
+ }else if(ids(i,4,5,6,19)){
+  let list=[target,...near.filter(v=>v!==target&&(i===6||i===19||abs(atan2(sin(atan2(v.y-u.y,v.x-u.x)-a),cos(atan2(v.y-u.y,v.x-u.x)-a)))<.67))]
+  let n=burstCount(i,l)
+  for(let k=0;k<n;k++){
+   shot(i===4||i===19?target:list[k%list.length],k+(i===5&&n===3?1:0),i===19&&k?.52:1,k*(i===4?.078:i===5?0:i===6?.13:.22))
+  }
+ }else if(i===17){
+  let list=[target,...near.filter(e=>e!==target)]
+  for(let [k,v] of list.slice(0,l===5?5:3).entries())shot(v,k,1,.038*k)
+ }else if(i===16){
+  u.rays=target===u.previous?min(3,(u.rays||0)+1):0
+  u.previous=target;shot(target,0,1+.2*u.rays)
+ }else shot(target)
+}
+function shotPoint(s){
+ if(s.id===80||s.id===98)return [s.ox,s.oy]
+ return [s.to.x,s.to.y]
+}
+function contact(s){
+ const i=s.id-79,l=s.level,e=s.to,[x,y]=shotPoint(s)
+ let radius=({1:l>=3?82:63,6:38,10:47,11:l===5?48:0,12:55,13:61,15:54,18:89,19:78})[i]||0
+ let targets=radius?foes.filter(v=>v.hp>0&&gap({x,y},v)<=radius):[e]
+ for(let v of targets){
+  if(v.hp<=0)continue
+  if(!damage(v,s.power*(i===9&&v.hp<=.3*v.max?2:1),s.id,s.origin,{
+    direct:!radius&&!(s.from||ids(i,3,14)&&s.lane),chain:i===2&&!!s.from
+  }))continue
+  if(i===0&&l>=3)debuff(v,'slow',2)
+  if(i===8){
+   if(v.boss)debuff(v,'slow',3.2)
+   else startRush(v,-min(v.d,14+l*6),.29)
+  }
+  if(i===10||i===15){
+   if(i===10)ignite(v)
+   v.ailments??={}
+   v.ailments[i]={left:i===10?2:3,cd:.5,power:s.power*(i===10?.22:.28),origin:s.origin}
+  }
+  if(i===11){
+   debuff(v,'slow',2.4)
+   if(v.wet>0)debuff(v,'freeze',.95)
+  }
+  if(i===12)soak(v,4)
+  if(i===13)debuff(v,'stun',.42)
+  if(i===18){
+   debuff(v,'slow',2)
+   if(!v.boss&&v!==e)startRush(v,max(-65,min(65,(e.d-v.d)*.85)),.37)
+  }
+ }
+ shots.push({kind:'hit',id:s.id,x,y:y-(radius?7:e.boss?35:19),level:l,span:.39,life:.39})
+}
+function lingering(e,dt){
+ if(!e.ailments)return
+ for(let i of [10,15]){
+  if(!live(e))return
+  let dot=e.ailments[i]
+  if(!dot)continue
+  dot.left-=dt;dot.cd-=dt
+  if(dot.cd<=.00001){damage(e,dot.power,79+i,dot.origin,{direct:false,dot:true,burn:i===10});dot.cd+=.5}
+  if(dot.left<=.00001)delete e.ailments[i]
+ }
+}
+function paintShot(s){
+ let i=s.id-79,h=sat(1-s.life/s.span)
+ if(s.kind==='hit'){detonation(i,s.x,s.y,h,s.level,clock);return}
+ let x=s.from?.x??s.x,y=s.from?s.from.y-(s.from.boss?35:19):s.y
+ let [tx,ty]=shotPoint(s)
+ ty-=s.kind==='return'?-pivot(i,s.level)*turretSize(s.to):ids(i,1,19)?7:s.to.boss?35:19
+ flight(i,x,y,tx,ty,h,clock,s.level,s.lane)
+}

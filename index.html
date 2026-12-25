@@ -1,0 +1,85 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
+<meta name="description" content="여섯 영웅과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
+<meta name="theme-color" content="#0b101d">
+<meta name="version" content="0.7">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="preload" as="image" href="./assets/court.webp">
+<link rel="stylesheet" href="./dark/ui.css?v=74300d65c5c8">
+<body>
+<header><div class="bar">
+<svg width="55" height="55" viewBox="0 0 60 60"><path fill="#c08940" d="M30 58L16 47 9 19 1 9 19 16 30 3 41 16 59 9 51 19 44 47Z"/><path fill="#16223a" stroke="#ffdf93" d="M30 53L18 43 12 17 21 21 30 10 40 21 49 17 42 43Z"/><path fill="#ffae49" d="M30 14L38 30 30 46 22 30Z"/><path fill="#fff4ab" d="M30 14V34L22 30Z"/><path fill="#ffdb8a" d="M3 26L18 30 22 42ZM57 26L42 30 38 42Z"/></svg>
+<div class="title">다크 디펜스<small>DARK DEFENSE</small></div>
+<nav><button disabled id="world" class="sel">전장 도감</button><button disabled id="show">유닛 도감</button><button disabled id="fight">전투</button></nav>
+<button disabled class="prime" id="switch">이 전장에서 전투　▸</button>
+</div></header>
+<main>
+<div id="loading" role="status"><h1>다크 디펜스</h1>
+<span id="loadNote">전장과 유닛을 불러오고 있습니다</span>
+<div class="meter"><div id="barFill"></div></div><span id="loaded">0 / 40</span>
+<button class="prime" id="retry" hidden>다시 시도</button>
+<noscript>게임을 실행하려면 자바스크립트를 켜 주세요.</noscript></div>
+<div id="atlas" hidden>
+ <div class="top"><h1 id="worldName"></h1><span class="line"></span><span id="worldCount"></span></div>
+ <div class="layout">
+  <article id="showcase">
+   <div class="stage field">
+    <canvas id="vista" width="1536" height="864"></canvas>
+    <button class="arr prev" id="west" aria-label="이전 전장">‹</button>
+    <button class="arr next" id="east" aria-label="다음 전장">›</button>
+   </div>
+   <div class="controls">
+    <button id="routeToggle" aria-pressed="false">경로 표시</button>
+    <button id="autoTour" aria-pressed="false">자동 넘김</button>
+    <button id="still" aria-pressed="false">Ⅱ 정지</button>
+    <span class="sep"></span>
+    <button id="enlarge" aria-label="전체 화면">전체 화면</button>
+   </div>
+  </article>
+  <aside id="listPanel">
+   <div class="areaChoice"><button id="priorGroup" aria-label="이전 지역">‹</button><select id="region" aria-label="지역 선택"></select><button id="nextGroup" aria-label="다음 지역">›</button></div>
+   <div id="places"></div>
+  </aside>
+ </div>
+</div>
+<div id="gallery" hidden>
+<div class="top"><h1>유닛 도감</h1><span class="line"></span><span id="counter"></span></div>
+<div class="layout">
+<article>
+<div class="stage">
+<canvas id="scene" width="1500" height="1000"></canvas>
+<button class="arr prev" id="prev" aria-label="이전 유닛">‹</button><button class="arr next" id="next" aria-label="다음 유닛">›</button>
+<div class="identity"><span id="tag"></span><h2 id="who">도감 준비 중…</h2></div>
+</div>
+<div id="ranks" class="controls" hidden></div>
+<div id="controls" class="controls"></div>
+</article>
+<aside><div class="tabs" id="cats"></div><div id="roster"></div>
+<div id="notes"></div></aside>
+</div></div>
+<div id="battle" hidden>
+<div class="top"><select id="stagePick" aria-label="전장 선택"></select><span class="line"></span><small id="reserve" hidden></small><b id="cash"></b><b id="hp"></b></div>
+<div class="layout">
+<article>
+<div id="king" hidden><span id="kingName"></span><strong id="kingState"></strong><span id="kingHp"></span><i id="kingBar"></i></div>
+<div class="stage field"><canvas id="map" width="1536" height="864"></canvas><div id="msg" role="status"></div></div>
+<div class="controls" id="gbar"><button id="go" class="prime">시작</button><button id="speed">1×</button><button id="restart">다시</button><button id="base">기초대 50 G</button><button class="prime" id="confirmPad" hidden>설치 확정</button><span id="progress"></span></div>
+<div id="orders" hidden></div><button id="marked" hidden></button>
+<div class="hint" id="hint"></div>
+</article><aside id="shop"></aside>
+</div></div>
+</main>
+<script defer src="./dark/campaign.js?v=147a65b755e0"></script>
+<script defer src="./dark/rig.js?v=a7c8b0267a26"></script>
+<script defer src="./dark/legends.js?v=43b332885926"></script>
+<script defer src="./dark/monsters.js?v=9cfe84ca6122"></script>
+<script defer src="./dark/arsenals.js?v=8e246f17af08"></script>
+<script defer src="./dark/terrain.js?v=7efa9942e77d"></script>
+<script defer src="./dark/weather.js?v=d8482aebc84a"></script>
+<script defer src="./dark/ui.js?v=449f398856f4"></script>
+<script defer src="./dark/powers.js?v=55ac256d3413"></script>
+<script defer src="./dark/magic.js?v=3b0270308715"></script>
+<script defer src="./dark/fire.js?v=265ffd3ab1d1"></script>
+<script defer src="./dark/game.js?v=89ed7e12fd70"></script>
+<script defer src="./dark/tactics.js?v=41a217d4cf7c"></script>
+<script defer src="./dark/atlas.js?v=00cf23ad179b"></script>
+</body></html>

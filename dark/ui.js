@@ -1,0 +1,195 @@
+const $=id=>document.getElementById(id),ctx=$('scene').getContext('2d'),court=new Image(),sheets={}
+const waves=DATA.waves, heroes=[
+ ['바론','땅','돌벽','지상 적을 붙잡는 돌벽을 4초 동안 세웁니다. 보스의 돌진 준비를 끊을 수 있습니다.',18],
+ ['세라','물','밀물','반경 2칸 안의 적을 6초 동안 적셔 받는 피해를 20% 늘리고 이동 속도를 25% 낮춥니다.',14],
+ ['이그나','불','불길','길 3칸을 5초간 태워 초당 32의 피해를 줍니다. 벗어난 뒤에도 2초간 화상이 지속됩니다.',16],
+ ['렌','번개','낙뢰','대상과 주변 적을 최대 6명까지 번개로 공격합니다. 피해는 90이며 젖은 적은 1초간 기절합니다.',14],
+ ['아린','바람','돌풍','반경 2.5칸의 일반 적을 두 칸 밀어내고 모든 방어장치의 정지·결빙·속박을 해제합니다.',20],
+ ['설휘','냉기','빙창','반경 2칸 안에 60의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',18]
+]
+const groups=[['영웅',73,78],['몬스터',1,60],['보스',61,72],['방어장치',79,98]]
+function info(id){
+ if(id>78){let [name,g,d,r,s,desc]=towers[id-79];return [name,g+' G','사거리 '+s+'칸',desc,r+'초마다 공격',tcols[id-79]]}
+ if(id>72){let [name,type,sk,desc,cd]=heroes[id-73];return [name,type+' 속성',sk,desc,'재사용 '+cd+'초',hcols[id-73]]}
+ if(id>60){let w=waves[(id-60)*5-1];return [w.boss.name,w.wave+'판 보스',powerNames[id],w.boss.skill,'체력 '+w.boss.hp,'#ffb881']}
+ let e=waves[id-1].newEnemy;return [e.name,id+'판 · '+e.role,powerNames[id],e.skill,'처치 '+DATA.roles[e.role].gold+' G',shade(cols[id-1],104)]
+}
+let displayLevel=5,forgeTime=1,growing=false
+const towerIcons=new Map()
+function towerIcon(id){
+ if(!towerIcons.has(id)){
+  let el=document.createElement('canvas'),prev=c
+  el.width=el.height=168
+  c=el.getContext('2d');c.lineJoin=c.lineCap='round'
+  begin(84,153,0,1.7);tower(id,.29,-.15,3,-1);end();c=prev
+  towerIcons.set(id,el.toDataURL())
+ }
+ let wrap=document.createElement('i'),icon=document.createElement('img')
+ wrap.className='pic turret';icon.alt='';icon.src=towerIcons.get(id)
+ wrap.style.background='radial-gradient(ellipse at bottom,'+shade(tcols[id-79],-105)+',#11182b 89%)'
+ wrap.append(icon);return wrap
+}
+function pic(id){
+ if(id>78)return towerIcon(id)
+ let [k,n,m,j]=id>72?['heroes',3,2,id-73]:[parts[id][0],4,3,parts[id][1]]
+ let el=document.createElement('i');el.className='pic'
+ let im=document.createElement('img');im.alt='';im.src=sheets[k].src
+ im.style.cssText='position:absolute;width:'+n*100+'%;height:'+m*100+'%;left:'+(-(j%n)*100)+'%;top:'+(-(j/n|0)*100)+'%'
+ if(id<=72){
+  let [x,y,w,h]=cell(k,j)
+  el.style.background='radial-gradient(ellipse at center bottom,'+shade(cols[id-1],-54)+',#171833 78%)'
+  im.style.cssText='position:absolute;width:'+144800/w+'%;height:'+108600/h+'%;left:'+(-x*100/w)+'%;top:'+(-y*100/h)+'%'
+ }
+ el.append(im);return el
+}
+let selected=75,group=0,mode=0,active=false,paused=false,rate=1,time=0,walk=0,phase=0
+const button=(text,fn,cls='')=>{let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;return b}
+function choose(id){
+ if(group!==3)growing=false
+ if(growing)displayLevel=1
+ selected=id;time=phase=walk=0;paused=false
+ let [name,tag,skill,desc,cd,color]=info(id)
+ $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
+ $('notes').innerHTML='<b>'+skill+'<small>'+cd+'</small></b>'+desc
+ $('ranks').hidden=id<79
+ if(id>=79){
+  let i=id-79
+  $('tag').textContent=(i<10?'기계식':'마법')+'　·　레벨 '+displayLevel
+  $('tag').style.color=shade(tcols[i],50)
+  $('notes').innerHTML='<b>'+name+'<small>설치 '+tag+'</small></b><div class="stats">'+statText(i,displayLevel)+'</div>'+desc
+  $('ranks').replaceChildren(...[1,2,3,4,5].map(l=>button('Lv. '+l,()=>{
+    growing=false;displayLevel=l;choose(id);forgeTime=0
+   },l===displayLevel?'sel':'')),button(growing?'강화 중지':'연속 강화',()=>{
+    growing=!growing
+    if(growing){mode=3;forgeTime=0}
+    choose(id)
+   },growing?'sel growth':'growth'))
+ }
+ let [type,start,last]=groups[group];$('counter').textContent=type+'　'+String(id-start+1).padStart(2,'0')+' / '+String(last-start+1).padStart(2,'0')
+ let grid=$('roster')
+ for(let node of grid.children)node.classList.toggle('sel',node.dataset.id==id)
+ let tile=grid.querySelector('.sel')
+ if(tile){let t=tile.getBoundingClientRect(),r=grid.getBoundingClientRect();grid.scrollTop+=min(0,t.top-r.top)+max(0,t.bottom-r.bottom)}
+ controls()
+}
+function catalog(g,id){
+ if(g!=0&&mode==4)mode=0;group=g;let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
+ for(let j=groups[g][1];j<=groups[g][2];j++){
+ let b=button('',()=>choose(j),'card'),s=document.createElement('span');b.dataset.id=j;s.textContent=info(j)[0];b.append(pic(j),s);grid.append(b)
+ }
+ choose(id||groups[g][1])
+}
+function controls(){
+ let btns=['자동','대기',group==3?'조준':'이동',group==3?'발사':group===0?'스킬':'고유 능력'].map((s,i)=>button(s,()=>{mode=i;time=0;paused=false;if(growing){growing=false;choose(selected)}else controls()},mode===i?'sel':''))
+ if(group==0)btns.push(button('원화',()=>{mode=4;controls()},mode==4?'sel':''))
+ if(mode===4){$('controls').replaceChildren(...btns);return}
+ let sep=document.createElement('div');sep.className='sep'
+ $('controls').replaceChildren(...btns,sep,button(rate+'×',()=>{rate=rate==1?.5:rate==.5?2:1;controls()}),button(paused?'▶ 재생':'Ⅱ 정지',()=>{paused=!paused;controls()}))
+}
+function cycle(d){let [,lo,hi]=groups[group];choose(selected+d<lo?hi:selected+d>hi?lo:selected+d)}
+$('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1)
+function switchView(val){
+ if(!stage)return
+ touring=false;$('atlas').hidden=true;$('world').classList.remove('sel')
+ active=val;$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
+$('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
+window.addEventListener('keydown',e=>{if(active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){paused=!paused;controls();e.preventDefault()}})
+function drawScene(dt){
+ c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round';c.drawImage(court,0,0,1000,667)
+ time+=dt;let clock=time%6.6,id=selected
+ if(id>=79){
+  forgeTime+=dt
+  if(growing&&time>=2.12){
+   time-=2.12
+   displayLevel=displayLevel%5+1;forgeTime=0
+   $('tag').textContent=(id<89?'기계식':'마법')+'　·　레벨 '+displayLevel
+   $('notes').querySelector('.stats').textContent=statText(id-79,displayLevel)
+   for(let n=0;n<5;n++)$('ranks').children[n].classList.toggle('sel',n+1===displayLevel)
+  }
+  let i=id-79,m=mode||(clock<.6?1:clock<2.36?2:3)
+  let fired=mode===3?time:clock-2.36
+  let pos=m===3?1:mode===0?sat((clock-1.7)/.66):0
+  if(!mode&&clock>6.25)pos=sat((6.6-clock)/.35)
+  let x=497-129*pos
+  for(let k=0;k<35;k++)el((167*k+12*sin(k+time))%1000,620-(122*k+25*time)%620,1.5,1.9,'#fada7980',null)
+  begin(x,509,0,4.35)
+  shadow(0,1,32,.69)
+  demonstration(i,displayLevel,time,m,fired,106)
+  if(forgeTime<.62)levelBurst(0,0,forgeTime/.62,tcols[i])
+  end();return
+ }
+ if(mode===4&&id>=73&&id<=78&&sheets.heroes.naturalWidth){
+  const n=id-73
+  c.fillStyle='#0b0f21bb';c.fillRect(0,0,1000,667)
+  c.drawImage(sheets.heroes,512*(n%3),512*(n/3|0),512,512,166.5,0,667,667)
+  return
+ }
+ let motion=mode==0?(clock<1.1?1:clock<3.6?2:3):mode
+ let action=(mode===0?clock-3.6:time)%1.5
+ let trigger=motion===3?action/.97:-1
+ if(trigger>1)trigger=-1
+ walk+=((motion===2?1:0)-walk)*(1-exp(-dt*9))
+ phase+=dt*(id<73?cadence(id):7.3)*(1+id%5*.035)*walk
+ let x=(id==75||id==78?448:492)+walk*14*sin(time*1.75),y=id>=73&&id<=78?518:513
+ let s=id>=73?(id==73?5.04:4.54):monsterScale(id)
+ for(let j=0;j<68;j++){
+ let h=(j*239+time*(26+j%19))%639,px=(j*83+13*sin(time+j))%1000
+ c.globalAlpha=.4+.37*sin(time*1.7+j);el(px,639-h,1.5,2.4,'#ffda8c',null)
+ }c.globalAlpha=1
+ let color=info(id)[5]
+ halo(x,y-86,200,color,.16)
+ unit(id,x,y,s,time,phase,walk,trigger,1,-.4+.38*walk*sin(time*3),3)
+ if(motion===3&&action>.32&&action<1.42){
+  let dx=id>=73?x+129:x
+  let m=id>72?2.95:id>60?3.14:4
+  spellArt({id,scale:m,x:dx,y:y-20,sx:x,sy:y-105,life:1.42-action,span:1.10,type:''},true)
+ }
+
+}
+let last=0
+function frame(now){let dt=min(.06,(now-last)/1000);last=now;if(touring)viewLand(dt);else if(active)gameFrame(dt);else if(court.naturalWidth)drawScene(paused?0:dt*rate);requestAnimationFrame(frame)}
+function boot(){
+ catalog(0,75);setup(1);openAtlas(1);$('loading').hidden=true;requestAnimationFrame(frame)
+}
+
+// Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.
+const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
+async function loadGame(){
+ let next=0,done=0
+ const retry=$('retry')
+ retry.onclick=()=>location.reload()
+ async function worker(){
+  while(next<artwork.length){
+   const path=artwork[next++],key=path.split('/').pop()
+   const img=key==='court'?court:(sheets[key]=new Image())
+   img.decoding='async'
+   const src='./assets/'+path+'.webp'
+   for(let pass=0;pass<3;pass++){
+    try{
+     await new Promise((resolve,reject)=>{
+      img.onload=resolve;img.onerror=reject
+      img.src=pass?src+'?retry='+pass:src
+     })
+     if(img.decode)await img.decode()
+     break
+    }catch(error){
+     if(pass===2)throw Error('그림 로드 실패 '+key)
+     await new Promise(resolve=>setTimeout(resolve,(pass+1)*550))
+    }
+   }
+   img.onload=img.onerror=null
+   $('barFill').style.width=(++done/artwork.length*100)+'%'
+   $('loaded').textContent=done+' / '+artwork.length
+  }
+ }
+ await Promise.all(Array.from({length:5},worker))
+ boot()
+ document.querySelectorAll('header button').forEach(b=>b.disabled=false)
+}
+window.addEventListener('DOMContentLoaded',()=>{
+ loadGame().catch(e=>{
+  console.error(e)
+  $('loadNote').textContent='게임을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.'
+  $('retry').hidden=false
+ })
+})
