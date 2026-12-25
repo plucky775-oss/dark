@@ -1,4 +1,4 @@
-// Six modular character rigs. The portrait and equipment atlases have 512px cells.
+// The seven heroes share six articulated armor rigs. The portrait and equipment atlases have 512px cells.
 // Pivots are specified in each asset's pixel space so its shape stays rigid.
 function sprite(key,i,x,y,w,h=w,cx=256,cy=256,left=0,right=512){
  const im=sheets[key]
@@ -73,20 +73,42 @@ function plate(i,x,y,xx,yy,w,tone){
  end()
 }
 function hero(id,t,p,move,wind,a,blink){
- const i=id-73,col=hcols[i],heavy=i==0,knight=i==5
+ const sun=id===99,i=sun?5:id-73,col=hcols[heroIndex(id)],heavy=i==0,knight=i==5
  const near=c.getTransform().a**2>3.5
- const cloth=['#572415','#3c52a3','#561027','#461477','#0a5942','#233774'][i]
+ const cloth=sun?'#673793':['#572415','#3c52a3','#561027','#461477','#0a5942','#233774'][i]
  const breath=sin(t*3+i*.62),bob=.78*breath-2.1*abs(sin(p))*move+wind*2.1+a*1.5
  const tilt=.055*move+.11*a-.07*wind
  const wide=heavy?1.3:knight?1.1:1
  const shoulder=heavy?-64:-73,hip=heavy?-39:-46
  const dx=(a*6-wind*2)+1.4*move*sin(p)
- rune(i,t,a,near)
+ if(sun){
+  begin(dx,shoulder+bob)
+  halo(0,-12,48,gold,.55)
+  begin(0,-14,t*.22)
+  el(0,0,19,19,null,gold,1.5);el(0,0,21,21,null,cream,.72)
+  for(let j=0;j<16;j++){
+   c.rotate(PI/8)
+   poly(cream,-1,-21,0,-(j%2?26:33)-a*8,1,-21)
+  }
+  end()
+  for(let side of [-1,1]){
+   begin(side*5,3,side*(.09*breath-.38*a),side,1)
+   for(let j=0;j<7;j++){
+    begin(1,1+j*.88,.195*j+.06*sin(2*t-.42*j),1-j*.052)
+    path('M0 2 Q18 -8 39 -35 Q36 -5 0 6Z',grad('#fffef1','#d99b45',-25,5),'#a96a1b',.8)
+    ln(cream,1,1,3,22,-10,35,-26)
+    end()
+   }
+   end()
+  }
+  end()
+ }else rune(i,t,a,near)
  halo(0,-48,52,col,.19+.04*breath)
  // Cape suspension point and independent flowing streamers.
  begin(dx-3,shoulder+bob,-.19+move*.29+.052*sin(3.1*t-.54)+.17*a)
  let capeWidth=heavy?58:i==3?66:68
- sprite('capes',i,0,0,capeWidth,capeWidth,466,52, i%3===1?0:6,i%3===1?470:512)
+ const cape=sun?3:i
+ sprite('capes',cape,0,0,capeWidth,capeWidth,466,52,cape%3===1?0:6,cape%3===1?470:512)
  end()
  function leg(k){
   let q=p+(k==1?0:PI),s=sin(q),lift=max(0,s)*move
@@ -200,9 +222,27 @@ function hero(id,t,p,move,wind,a,blink){
  path('M-3 -8L2 -8 1.6 -4 4 1 -4 1 -2 -4Z',grad('#4c2c41',neck,-8,0),'#2d1626',.48)
  let bodyW=[54,41,44,41,41,47][i]
  sprite('suits',i,0,0,bodyW,heavy?44:47,256,85)
+ if(sun){
+  path('M-14 0Q-7 6 2 8Q9 6 13 0L9 10 1 16 -7 10Z',grad('#ffedb1','#844218',1,15),'#743705',.47)
+  for(const k of [-1,1]){
+   begin(1,8,0,k,1)
+   ln(cream,.54,2,1,6,-1,10,-5)
+   ln(gold,.54,3,3,8,0,11,-4)
+   end()
+  }
+  halo(1,9,10,gold,.55);gem(1,9,3.5,gold,1.3)
+ }
  begin(0,headY+.23*breath,-tilt*.74+.028*breath)
  let head=[21.4,16.4,16.8,17.6,16.7,17.1][i]
- sprite('faces',i,0,0,head,head,[268,284,273,263,290,280][i],252)
+ if(sun){
+  // Helmet follows the neck independently of the wing pivots.
+  begin(0,0,0,.081)
+  c.translate(-294,-169)
+  c.clip(new Path2D('M324 274L262 233 232 216 246 197 237 169 211 181 150 120 155 108 133 56 146 60 147 13 211 85 232 133 249 101 270 112 312 52 332 111 345 87 365 135 389 74 418 23 419 100 424 110 404 155 388 173 376 198 372 186 355 245Z'))
+  c.drawImage(sheets.aurel,0,0,627,627)
+  end()
+  star(3,-2,1.3+.4*breath,gold,t)
+ }else sprite('faces',i,0,0,head,head,[268,284,273,263,290,280][i],252)
  // Jewelry glints, periodic and offset from the idle breathing cycle.
  const shine=max(0,sin(t*2.4+i))**9
  if(shine>.01)star([-.6,-2,-2,-3,-3,.7][i],[-3,-4,-2,-5,-2,-4][i],shine*1.21,cream,t*.4)
@@ -212,8 +252,22 @@ function hero(id,t,p,move,wind,a,blink){
  if(i==5){
   let angle=.99-.31*wind+.55*a+.06*f
   begin(...left,angle)
-  sprite('relics',5,0,0,94,103,256,314)
-  halo(0,-48,15,'#47afff',.38);star(0,-62,3,col,t*.4);end()
+  if(sun){
+   limb('#b66712',3,0,29,0,-57)
+   ln(cream,.7,1,29,1,-54)
+   for(let k=-29;k<29;k+=4)ln(gold,.69,-1.5,k+2,1.5,k)
+   gem(0,29,3.4,gold,1.8)
+   el(0,-48,12,12,null,gold,2)
+   path('M0 -78L5 -50 15 -48 4 -44 0 -30 -4 -44 -15 -48 -5 -50Z',cream,gold,1.8)
+   for(let k of [-1,1]){
+    begin(0,-48,0,k,1)
+    path('M0 17L6 9Q14 4 12 -8Q17 0 9 12L3 12Z',gold,'#743705',.42)
+    ln('#fffdf1',.52,0,-27,2,-5,9,0,3,6,0,10)
+    end()
+   }
+   gem(0,-48,5,'#ff7800',1.6);star(0,-49,4.5,cream,t)
+  }else sprite('relics',5,0,0,94,103,256,314)
+  halo(0,-48,15,sun?gold:'#47afff',.38);star(0,-62,3,col,t*.4);end()
  }
  arm(-1,left,false,true)
  if(i===0){
@@ -223,5 +277,5 @@ function hero(id,t,p,move,wind,a,blink){
   star(2,-16,3,cream,t);end()
  }
  end()
- motes(i,t,a,near)
+ if(!sun)motes(i,t,a,near)
 }

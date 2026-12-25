@@ -122,8 +122,8 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 .casting strong{color:var(--tone)}
 .casting i{height:3px;position:absolute;bottom:0;left:0;background:var(--tone)}
 .casting button:last-child{flex:none;font-size:13px;color:#b5c8dd}
-.casting button.sel,.casting button:hover,.casting .targeting,#gbar #base.sel{border-color:#c89653;color:#ffda9a;background:#362b23}
-#reserve{color:#f4a175;font-weight:bold}#gbar #base{color:#ffda94;border-color:#775d3f}
+.casting button.sel,.casting button:hover,.casting .targeting{border-color:#c89653;color:#ffda9a;background:#362b23}
+#reserve{color:#f4a175;font-weight:bold}
 #marked{display:block;margin:5px 12px;color:#ffb59a;font-size:13px;border-color:#844b4e;padding:5px 10px}
 #shop .priority{margin-bottom:10px}#shop .priority button{color:#ecdbba}
 #hint{line-height:1.6}button:disabled{opacity:.53;cursor:default}
@@ -244,6 +244,65 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
  #orders{flex-wrap:wrap}.casting{flex-basis:180px}.casting button{font-size:12px}
  #record,#depth,#depth button{font-size:11px}
 }
+
+/* Free placement and the cumulative roster */
+#placement{display:flex;align-items:center;gap:8px;background:#12272e;border-block:1px solid #407972;padding:10px 14px}
+#placeNote{flex:1;color:#9ff7d7;font-weight:700;font-size:14px}
+#placeNote.invalid{color:#ffa78d}
+#placement button{font-size:14px;padding:8px 12px}
+#cancelPlace,#inspect{border-color:#48556e;color:#d4def0;background:#1a2539}
+#battle #shop .grid.catalog{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+#shop .catalog span{overflow-wrap:anywhere;word-break:keep-all}
+#shop .team span{line-height:1.4}
+#shop .team button:only-child{grid-column:span 2;padding:6px 10px}
+.unlockGoal{display:grid;gap:5px;font-size:13px;margin-bottom:15px;padding:12px 0;border-block:1px solid #374257;color:#c5d3ec}
+.unlockGoal b,.matchChart b{color:#ffe0a3}
+.unlockGoal meter{display:block;width:100%;height:9px}
+.unlockGoal meter::-webkit-meter-bar{background:#26354e;border:none}
+.unlockGoal meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#dfa04e,#ffdc98)}
+.matchChart{margin-top:16px;text-align:left;font-size:13px;line-height:1.9}
+.matchChart strong{display:inline-block;min-width:105px;color:#f8e5be}
+#outcome{--light:#ffc565;--aura:#cc7f2c45;width:min(460px,94vw);max-height:92vh;max-height:92dvh;border:1px solid var(--light);padding:21px 26px 24px;border-radius:16px;text-align:center;background:radial-gradient(ellipse at 50% 4%,var(--aura),transparent 60%),linear-gradient(135deg,#18243c,#0c1222 76%);color:#d9e2ef;box-shadow:0 25px 74px #020411dc,inset 0 0 0 5px #080f1d,inset 0 0 0 6px #ffffff18}
+#outcome.defeat{--light:#ff796e;--aura:#b6243c80}
+#outcome::backdrop{background:#030714b8;backdrop-filter:blur(3px)}
+#outcome.defeat::backdrop{background:radial-gradient(ellipse,#0a08129e 35%,#63121bd4)}
+#seal{height:92px;position:relative;width:100%;margin:0 auto;color:var(--light)}
+#seal svg{height:100%;overflow:visible;filter:drop-shadow(0 0 14px var(--light))}
+#seal i{position:absolute;background:currentColor;left:50%;top:50%;width:4px;height:7px;opacity:0;box-shadow:0 0 7px var(--light)}
+.shard{transform:translate(var(--dx),var(--dy))}
+#resultMap{color:#ded5c7;font-weight:600;font-size:14px;letter-spacing:1px;margin-top:4px}
+#verdict{font-size:clamp(26px,6vw,39px);color:#ffedc2;margin-top:4px;text-shadow:0 3px 10px #221218}
+#resultStars{font-size:28px;color:var(--light);line-height:1.3;letter-spacing:6px;text-shadow:0 0 15px var(--aura)}
+#resultStars i{font-style:normal;color:#55627a}
+.defeat #verdict{color:#ffafa0;font-size:47px;letter-spacing:7px}
+.defeat #resultStars{font-size:17px;letter-spacing:0}
+#report{margin:10px 0;color:#c0cce1;font-size:14px}
+#rewards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;border-block:1px solid #98743b70;padding:14px 0;margin-top:15px}
+#rewards h3{width:100%;margin:0;font-size:15px}
+#rewards>div{display:flex;align-items:center;text-align:left;flex:1;gap:9px;border-radius:8px;padding:8px;background:linear-gradient(110deg,#80501e48,#3e342d36);border:1px solid #a8824f;color:#ffdf91;line-height:1.4}
+#rewards>div.heroPrize{background:linear-gradient(120deg,#66338c6b,#211d3e);border-color:#bf93ec;color:#e7caff}
+#rewards .pic{width:46px;flex-shrink:0}
+#rewards small,#rewards b{display:block}#rewards small{font-size:11px;color:#d1d9e5}
+#pathAhead{margin:16px 0;font-size:13px;color:#bdcadf}
+.resultActions{display:flex;gap:10px}
+.resultActions button{flex:1}
+@media(max-width:540px){
+ #placement{padding:8px;gap:5px}#placement button{font-size:12px;padding:9px 7px}#placeNote{font-size:12px}
+ #outcome{padding:16px}#seal{height:74px}#rewards>div{padding:7px;gap:6px;font-size:13px}
+ #rewards h3{font-size:13px}#rewards .pic{width:36px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #outcome[open]{animation:arrival .35s ease-out}
+ #outcome.defeat[open]{animation:shudder .45s ease-out}
+ #outcome[open] .shard{animation:crack .62s ease-out both}
+ #outcome[open] #seal i{animation:sparks 1.25s var(--d) ease-out both}
+ #outcome[open] #rewards>div{animation:arrival .5s .79s ease-out both}
+ #outcome[open] #rewards>div.heroPrize{animation-delay:1.55s}
+}
+@keyframes arrival{from{opacity:0;transform:translateY(14px) scale(.86)}to{opacity:1;transform:none}}
+@keyframes shudder{0%,40%,75%{transform:translateX(-8px)}20%,60%,89%{transform:translateX(7px)}100%{transform:none}}
+@keyframes crack{0%,15%{transform:none}60%{transform:translate(calc(2 * var(--dx)),calc(2 * var(--dy)))}}
+@keyframes sparks{0%{opacity:0;transform:rotate(var(--a)) translateY(-20px)}20%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(.5);opacity:0}}
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
 #loading h1{font-size:clamp(28px,4.8vw,56px);text-shadow:0 3px 12px #04040c}

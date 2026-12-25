@@ -26,7 +26,10 @@ function sword(x,y,a,t,col,type,s){begin(x,y,a,s)
  poly('#ffffffcc',0,-54,0,-14,-5,-20,-5,-41);poly(col,0,-45,3,-37,2,-16,0,-13)
  path('M-13 -18L-5 -14 0 -16 6 -14 13 -18 10 -10 0 -8 -10 -10Z',gold);gem(0,-12,5,col)
  end()}
-const hcols=['#f1a939','#3ee3ff','#ff5422','#c05bff','#74f4a2','#79dfff']
+const hcols=['#f1a939','#3ee3ff','#ff5422','#c05bff','#74f4a2','#79dfff','#ffde72']
+const isHero=id=>id>=73&&id<=78||id===99
+const isTower=id=>id>=79&&id<=98
+const heroIndex=id=>id===99?6:id-73
 // In contact, the foot travels back at the speed of the ground.
 // The swing half uses a cycloidal recovery with matching endpoint velocities.
 function stride(q){
@@ -41,7 +44,7 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
  begin(x,y,0,size)
  shadow(0,1,id>=73?24:30,.58)
  c.translate(-hit*4*face,0)
- if(id>=79)tower(id,t,ang,level,u)
+ if(isTower(id))tower(id,t,ang,level,u)
  else {
   c.scale(face,1)
   if(id>=73)hero(id,t,p,m,wind,a,blink)
@@ -49,7 +52,7 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
   if(id>=73&&u>.38&&u<.84){
    begin(13,-36,-.75+3*(u-.38))
    c.globalAlpha*=sin((u-.38)/.46*PI)
-   let col=hcols[id-73]
+   let col=hcols[heroIndex(id)]
    if(id!=75&&id!=76)halo(18,0,19,col,.42)
    end()
   }

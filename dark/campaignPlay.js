@@ -1,5 +1,5 @@
-// The old median clear times (1x, seconds) are the pacing reference for five assaults.
-const oldTimes=[66,66,66,68,62,72,71,69,72,77,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98]
+// Base seconds per assault at 1×. Stage 1 is the shorter introduction.
+const assaultSeconds=[32.5,66,66,68,62,72,71,69,72,77,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98]
 const gifts=[
  ['선발대','전투 시작 시 65 G를 받습니다.'],
  ['정밀 조준','모든 방어장치의 사거리가 12% 늘어납니다.'],
@@ -31,7 +31,8 @@ const ultimates=[
  ['홍련 대폭발','넓은 범위를 불태우고 8초간 화염 지대를 남깁니다.'],
  ['뇌신의 창','번개가 최대 열 명을 관통합니다. 젖은 적은 기절합니다.'],
  ['천공의 폭풍','모든 장치의 봉쇄를 해제하고 10초간 공격 간격을 30% 줄입니다.'],
- ['영원의 겨울','전장의 모든 적을 4초간 얼립니다. 젖은 적은 더 오래 얼어붙습니다.']
+ ['영원의 겨울','전장의 모든 적을 4초간 얼립니다. 젖은 적은 더 오래 얼어붙습니다.'],
+ ['태양 강림','모든 적의 보호막을 없애고 빛의 일격으로 2초간 기절시킵니다.']
 ]
 const reactions=[
  ['감전 폭발','물 + 번개','주변 적 최대 5명에게 번개 피해와 짧은 기절',74,76,30],
@@ -60,12 +61,12 @@ function shuffled(n){
 }
 function initRun(endless){
  run={endless,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
-  loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
+  unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
  if(endless)makeAssault(1,0)
- else for(let r=1;r<=5;r++)makeAssault(r,(r-1)*oldTimes[stage.wave-1])
+ else for(let r=1;r<=5;r++)makeAssault(r,(r-1)*assaultSeconds[stage.wave-1])
 }
 function makeAssault(r,from){
- const w=stage,span=oldTimes[w.wave-1],base=run.endless?(r-1)%5+1:r
+ const w=stage,span=assaultSeconds[w.wave-1],base=run.endless?(r-1)%5+1:r
  let boss=run.endless?(r%5?0:61+((r/5-1)%12)):r===5&&w.boss?60+w.wave/5:0
  // Preserve the first encounter, alternate formations and compress the middle of each pack.
  let group=[]
@@ -137,27 +138,27 @@ function reward(e){
  run.kills++
  const amount=e.stats.gold*(e.round>1?.65:1)*(e.elite?1.4:1)*(run.gift===3?1.13:1)+run.carry
  coins+=Math.floor(amount+1e-7);run.carry=amount-Math.floor(amount+1e-7)
- for(let u of allies)if(u.id<79){
+ for(let u of allies)if(isHero(u.id)){
   u.xp=(u.xp||0)+(run.gift===4?2:1)
   let rank=u.xp>=55?2:u.xp>=20?1:0
   if(rank>(u.rank||0)){
    u.rank=rank
    emit(u.id,u,u,1.33);sound.cue('up',u.x)
-   message(heroes[u.id-73][0]+(rank===1?' · 1차 진화':' · 최종 진화 · '+ultimates[u.id-73][0]))
+   message(heroes[heroIndex(u.id)][0]+(rank===1?' · 1차 진화':' · 최종 진화 · '+ultimates[heroIndex(u.id)][0]))
   }
  }
 }
 function damageBonus(e,id,dot,origin){
  const g=run.gear,strong=e.boss||e.elite
- let mult=1
+ let mult=isHero(id)&&!(e.id===22&&dot)?affinity(id,e):1
  if(run.gift===8)mult*=1.08
  if(strong&&run.gift===7)mult*=1.22
  if(g===2&&e.wet>0)mult*=1.18
  if(g===4&&dot)mult*=1.22
- if(g===5&&id>=79&&id<=88||g===9&&id>=89)mult*=1.1
+ if(g===5&&isTower(id)&&id<=88||g===9&&id>=89&&id<=98)mult*=1.1
  if(g===10&&(e.slow>0||e.freeze>0||e.stun>0))mult*=1.2
  if(g===11&&strong)mult*=1.18
- if(origin?.rank&&origin.id<79)mult*=origin.rank===1?1.32:1.75
+ if(origin?.rank&&isHero(origin.id))mult*=origin.rank===1?1.32:1.75
  return mult
 }
 const elements={73:73,74:74,75:75,76:76,77:77,78:78,81:76,89:75,90:78,91:74,92:73,93:77,95:75,98:73}
@@ -198,7 +199,7 @@ function ultimate(u){
  const center=targets.find(e=>e.boss)||targets[0]
  u.ult=45;u.anim=0;u.face=center.x>u.x?1:-1
  let points=targets.filter(e=>nearBy(e,center,id===75?165:140))
- if(ids(id,74,77,78))points=targets
+ if(ids(id,74,77,78,99))points=targets
  if(id===76)points=[center,...targets.filter(e=>e!==center).slice(0,9)]
  if(id===73)hp=min(10,hp+1)
  if(id===75)fields.push({id,d:center.d,x:center.x,y:center.y,color:hcols[2],life:8})
@@ -206,15 +207,16 @@ function ultimate(u){
   run.haste=10
   for(let a of towerList()){a.stun=a.ink=0;emit(id,a,a,.62,'clean')}
  }
- spectacle(ultimates[id-73][0],center,id,id,165)
+ spectacle(ultimates[heroIndex(id)][0],center,id,id,165)
  emit(id,u,center,1.95);sound.skill(id,u.x,center.x)
  for(let f of points){
   if(id===73)debuff(f,'stun',3)
   if(id===74){soak(f,9);debuff(f,'slow',7);if(!f.boss)startRush(f,-120,.5)}
   if(id===76&&f.wet>0)debuff(f,'stun',2.2)
+  if(id===99){f.shield=0;debuff(f,'stun',2)}
   if(id===78)debuff(f,'freeze',f.wet>0?6:4)
   if(f!==center)emit(id,center,f,.57)
-  damage(f,[88,48,158,114,50,66][id-73],id,u,{direct:false})
+  damage(f,[88,48,158,114,50,66,94][heroIndex(id)],id,u,{direct:false})
  }
  hud();return true
 }

@@ -10,18 +10,19 @@ const powerNames=['',
  '벌떼 비행','정화의 종','태엽 질주','시간 간섭','시간 역행',
  '역풍','날개 질주','잔상 회피','하늘 연','바위 절단',
  '활공','햇무리 방패','햇살 기도','천마 비상','수호의 맹세',
- '눈밭 도약','빙판 길','무리의 분노','빙정 장갑','한파',
+ '눈밭 도약','빙판 길','무리의 분노','프로스트 아머','한파',
  '흑월 비행','그림자 장막','탐욕의 자물쇠','추월의 가호','공허의 결계',
  '뿌리 소환','철성의 깃발','산호 방벽','심연의 촉수','화산 돌진','용광로 재생',
  '폭풍 흡수','시간 반전','비취 회오리','일륜 방패','서리 사슬','세 개의 왕관',
  '돌벽','밀물','불길','낙뢰','돌풍','빙창']
+powerNames[99]='광휘의 창'
 const bossStates=['검은 왕관','갈라진 왕관','빛을 삼키는 검']
 const cycles={13:4,14:5,17:6,18:8,29:3,37:6,48:5,55:6,60:5,
  61:12,63:8,64:10,66:10,69:9,71:8,72:10}
 const winds={61:2,63:.55,64:2,65:2,66:.65,68:3,69:2,71:2,72:2}
 const nearBy=(a,b,r)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r
 const live=e=>e.hp>0&&!e.egg
-const towerList=()=>allies.filter(a=>a.id>=79)
+const towerList=()=>allies.filter(a=>isTower(a.id))
 const friends=(e,r=144)=>foes.filter(f=>f!==e&&live(f)&&nearBy(f,e,r))
 const ordered=(a,b)=>b.d-a.d||a.seq-b.seq
 const untargetable=e=>e.hidden>0||e.veil>0
@@ -169,7 +170,7 @@ function damage(e,amount,id,origin=null,flags={}){
  if(i===67&&lightning&&e.t%13<5){e.shield+=amount;proc(e);return false}
  if(i===28&&hit&&e.count<3){e.count++;amount*=.2;proc(e)}
  if(i===62&&e.t%12>=6)amount*=1.3
- if(i===70&&e.t%12<4&&origin&&id>=79){
+ if(i===70&&e.t%12<4&&origin&&isTower(id)){
   let [x1,y1]=pos(e.d-3),[x2,y2]=pos(e.d+3)
   if((origin.x-e.x)*(x2-x1)+(origin.y-e.y)*(y2-y1)>0)amount*=.1
  }
@@ -194,7 +195,7 @@ function damage(e,amount,id,origin=null,flags={}){
   emit(50,g,e,.9,'guard')
   if(g.hp<=0)perish(g)
  }
- if(hit&&id>=73&&id<=98){
+ if(hit&&(isTower(id)||isHero(id))){
   if(e.shield>0||e.armored>0)sound.cue('shield',e.x,.48)
   if(!e.shield||amount>e.shield)sound.hit(id,e.x,origin?.lvl)
  }
@@ -204,7 +205,7 @@ function damage(e,amount,id,origin=null,flags={}){
   copy.max=copy.hp=max(1,Math.round(e.max*.2));proc(e,copy)
  }
  if(i===31&&lightning){e.haste=1;proc(e)}
- if(i===35&&hit&&origin?.id>=79&&++e.count%5===0){lock(e,origin,2);e.anim=0}
+ if(i===35&&hit&&isTower(origin?.id)&&++e.count%5===0){lock(e,origin,2);e.anim=0}
  if(i===46&&e.first){e.first=e.flying=false;proc(e)}
  e.hp-=amount;e.hit=.16
  if(hit&&e.hp>0&&amount>0)infuse(e,elements[id])
@@ -265,7 +266,7 @@ function activeMob(e){
   proc(e);perish(e,true);return
  }
  if(i===39&&e.first){
-  let heroes=allies.filter(a=>a.id<79&&nearBy(e,a,96))
+  let heroes=allies.filter(a=>isHero(a.id)&&nearBy(e,a,96))
   if(heroes.length){e.first=false;for(let a of heroes){a.skill=max(0,a.skill)+3;proc(e,a)}}
  }
  if(i===59){
@@ -377,8 +378,8 @@ function bossStep(e,dt){
  }
 }
 function heroCast(u,at){
- let id=u.id,color=hcols[id-73]
- u.skill=heroes[id-73][4]*(run.gear===8?.82:1);u.anim=0;u.face=at.x<u.x?-1:1
+ let id=u.id,color=hcols[heroIndex(id)]
+ u.skill=heroes[heroIndex(id)][4]*(run.gear===8?.82:1);u.anim=0;u.face=at.x<u.x?-1:1
  sound.skill(id,u.x,at.x)
  emit(id,u,at,1.2)
  if(id===73||id===75){
@@ -399,13 +400,14 @@ function heroCast(u,at){
    if(damage(f,90,id,u,{direct:false,chain:f!==near[0]})&&f.wet>0)debuff(f,'stun',1)
   }
   if(id===77){infuse(f,77);if(!f.boss)startRush(f,-96,.46)}
+  if(id===99){f.shield=0;damage(f,80,id,u,{direct:false})}
   if(id===78&&damage(f,60,id,u,{direct:false}))debuff(f,'freeze',f.wet>0?3.5:2.5)
  }
 }
-function range(u){return u.id<79?144:towers[u.id-79][4]*48*(run.gift===1?1.12:1)*(run.gear===3?1.08:1)*(u.ink>0?.7:1)}
+function range(u){return isHero(u.id)?144:towers[u.id-79][4]*48*(run.gift===1?1.12:1)*(run.gear===3?1.08:1)*(u.ink>0?.7:1)}
 function aim(u,near){
  if(near.includes(mark))return mark
- if(u.id>=79){
+ if(isTower(u.id)){
   let lure=near.find(e=>e.taunt>0&&nearBy(e,u,144))
   if(lure)return lure
   if(u.aim===1)return near.reduce((a,b)=>!a||a.hp<b.hp?b:a,null)
@@ -414,7 +416,7 @@ function aim(u,near){
  return near[0]
 }
 function allyStep(u,dt){
- u.t+=dt;u.anim+=dt*(u.id>=79?1/animDuration(u.id-79):1.3)
+ u.t+=dt;u.anim+=dt*(isTower(u.id)?1/animDuration(u.id-79):1.3)
  u.burst=max(0,(u.burst||0)-dt);u.stun-=dt;u.move-=dt;u.ink-=dt;u.skill-=dt;u.cd-=dt
  if(u.dest){
   let d=gap(u,u.dest),s=min(d,158*dt)
@@ -422,7 +424,7 @@ function allyStep(u,dt){
   else{u.face=u.dest.x<u.x?-1:1;u.x+=(u.dest.x-u.x)*s/d;u.y+=(u.dest.y-u.y)*s/d;u.step+=s*PI/(28*.77);return}
  }
  if(u.stun>0)return
- let id=u.id,hero=id<79
+ let id=u.id,hero=isHero(id)
  if(hero)heroCharge(u,dt)
  if(id===77&&u.auto&&u.skill<=0&&towerList().some(a=>a.stun>0))heroCast(u,u)
  let near=foes.filter(e=>e.hp>0&&!untargetable(e)&&nearBy(u,e,range(u))).sort(ordered)
@@ -437,7 +439,7 @@ function allyStep(u,dt){
  if(u.auto&&u.skill<=0)heroCast(u,e)
  if(u.cd>0||e.hp<=0)return
  u.cd=(run.gear===9?.84:1)*(u.rank===2?.84:1);u.anim=0
- shots.push({x:u.x,y:u.y-39,origin:u,wait:.31,to:e,color:hcols[id-73],id,life:.26,span:.26,level:1,power:20})
+ shots.push({x:u.x,y:u.y-39,origin:u,wait:.31,to:e,color:hcols[heroIndex(id)],id,life:.26,span:.26,level:1,power:20})
 }
 function fieldStep(e,dt){
  let blocked=false,inside=false,ice=false

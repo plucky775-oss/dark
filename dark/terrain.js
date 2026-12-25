@@ -1,5 +1,5 @@
 // Landscapes are painted as fifteen independent 2-by-2 environment sheets.
-// The campaign is the sole source of geometry for the road and build sockets.
+// The campaign is the sole source of geometry for the road.
 const zones=[
  ['#d8b46d','#71521f','#b4f781','earth'],
  ['#bb9073','#533a37','#ffc270','rock'],
@@ -148,14 +148,6 @@ function buildLand(w){
  let map={n,j,w,course,back,accent}
  map.trail=()=>routeLayer??=surface(()=>{
   pave(w,course)
-  for(let [x,y] of w.slots){
-   shadow(x,y+3,31,.7)
-   fieldPiece('garrison',0,x,y,59,54)
-   el(x,y-1,18.6,15,'#101627a6','#ffd6938c',1)
-   for(let [color,size] of [['#0a111f',6],['#f7e6ba',3.5]]){
-    ln(color,size,x-8,y-1,x+8,y-1);ln(color,size,x,y-9,x,y+7)
-   }
-  }
   let [x,y]=w.route.at(-1)
   shadow(x,y+2,38,.65)
   fieldPiece('garrison',0,x,y,78,55)
@@ -174,14 +166,6 @@ function roadPulse(map,t,units){
    ln('#3f2617a8',3,4*k-2,-4,4*k+2,0,4*k-2,4)
    ln('#fff4cf',1.55,4*k-2,-4,4*k+2,0,4*k-2,4)
   }
-  end()
- }
- for(let [x,y] of w.slots){
-  if(units?.some(u=>u.id>=79&&abs(u.x-x)<2&&abs(u.y-y)<2))continue
-  begin(x,y,0,1,.8)
-  c.globalAlpha=.49+.27*sin(t*2+x)
-  el(0,0,25,25,null,'#ffe49e',1.2)
-  for(let j of [-1,1]){let q=t*1.4+y;star(24.6*cos(q)*j,24.6*sin(q)*j,2.5,accent,t)}
   end()
  }
  let [x,y]=w.route.at(-1)

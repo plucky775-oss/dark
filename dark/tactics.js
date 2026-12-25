@@ -1,7 +1,5 @@
 // Purchases are local to a run. Never modify the campaign or the atlas cache.
-const padCost=50
 const complete=()=>state==='won'||state==='lost'
-const sockets=()=>[...stage.slots.map(([x,y])=>({x,y})),...pads]
 function groundAt(p){
  let best=Infinity,point
  for(let i=1;i<route.length;i++){
@@ -16,38 +14,36 @@ function groundAt(p){
 function blockedAt(p){
  if(!p||!Number.isFinite(p.x+p.y)||p.x<33||p.x>927||p.y<65||p.y>514)return '전장 가장자리에서 조금 안쪽으로 옮기세요.'
  if(groundAt(p).distance<50)return '길에서 한 칸 이상 떨어진 곳을 선택하세요.'
- if(sockets().some(a=>nearBy(a,p,61)))return '다른 기초대와 너무 가깝습니다.'
+ if(towerList().some(a=>nearBy(a,p,58)))return '다른 방어장치와 너무 가깝습니다.'
  if(nearBy(p,{x:route.at(-1)[0],y:route.at(-1)[1]},70))return '결정에서 조금 더 떨어진 곳을 선택하세요.'
  return ''
 }
 function clearMode(){
  cursor=anchor=castHero=null
- if(choice===-2||choice===-1){choice=79;focus=null}
+ if(choice===-1){choice=79;focus=null}
 }
 function stopBuilding(){
  clearMode();shop();message(state==='pause'?'일시정지':'',true)
 }
-function padStart(){
- if(complete())return
- if(choice===-2)return stopBuilding()
- clearMode();choice=-2;focus=null;shop()
+function placementAt(id,p){
+ if(isTower(id))return {id,x:p.x,y:p.y,problem:blockedAt(p)}
+ const {point,distance}=groundAt(p)
+ if(distance>56)return {id,x:p.x,y:p.y,problem:'길 위를 눌러 영웅을 배치하세요.'}
+ const heroes=allies.filter(a=>isHero(a.id))
+ const problem=heroes.some(a=>a.id===id)?'이미 출격한 영웅입니다.':
+   heroes.length>=2?'영웅은 최대 두 명까지 출격합니다.':
+   heroes.some(a=>nearBy(a,point,34))?'다른 영웅에게서 더 떨어진 위치를 고르세요.':''
+ return {id,x:point.x,y:point.y,problem}
 }
-function padSelect(p){
- const problem=blockedAt(p)
- cursor=p;anchor=problem?null:{x:p.x,y:p.y}
- $('confirmPad').disabled=!anchor||coins<padCost
- message(problem||(coins<padCost?'골드가 부족합니다. 위치를 예약했습니다.':''));return !problem
-}
-function padBuy(){
- if(choice!==-2||complete()||!anchor)return false
- const problem=blockedAt(anchor)
- if(problem){message(problem);return false}
- if(coins<padCost){message('골드가 부족합니다.');return false}
- let site={...anchor}
- coins-=padCost;pads.push(site);sound.cue('build',site.x,.79,.77)
- effect(site,gold,53);clearMode();choice=79;shop();hud()
- message('기초대 완성　·　장치를 고른 뒤 새 기초대를 누르세요.')
- return true
+function refreshPlacement(){
+ $('placement').hidden=!anchor
+ if(!anchor)return
+ const id=anchor.id,cost=priceOf(id)
+ const warning=anchor.problem||(coins<cost?(cost-coins)+' G 부족':'')
+ $('placeNote').textContent=warning||(info(id)[0]+' · 사거리 '+Number((range(anchor)/48).toFixed(2))+'칸')
+ $('placeNote').classList.toggle('invalid',!!warning)
+ $('confirmPlace').disabled=!!warning
+ $('confirmPlace').textContent=(isHero(id)?'출격':'설치')+' 확정 · '+cost+' G'
 }
 function castStart(u){
  if(complete()||state==='ready')return message('전투가 시작되면 사용할 수 있습니다.')
@@ -70,15 +66,11 @@ function priorities(u){
  return bar
 }
 function refreshOrders(){
- $('base').classList.toggle('sel',choice===-2)
- $('base').textContent=choice===-2?'설치 취소':'기초대 50 G'
- $('base').disabled=complete()
- $('confirmPad').hidden=choice!==-2
- $('confirmPad').disabled=!anchor||coins<padCost
- let heroesInPlay=allies.filter(a=>a.id<79)
+ refreshPlacement()
+ let heroesInPlay=allies.filter(a=>isHero(a.id))
  $('orders').replaceChildren()
  for(let u of heroesInPlay){
-  let i=u.id-73,[name,,spell]=heroes[i],row=document.createElement('div')
+  let i=heroIndex(u.id),[name,,spell]=heroes[i],row=document.createElement('div')
   row.className='casting';row.style.setProperty('--tone',hcols[i])
   let cast=button('',()=>castStart(u),castHero===u?'targeting':'')
   cast.id='spell'+u.id
@@ -100,7 +92,6 @@ function refreshOrders(){
   row.append(cast,flip,ult);$('orders').append(row)
  }
  $('orders').hidden=heroesInPlay.length===0
- if(choice===-2)$('hint').textContent='원하는 빈 땅을 누른 뒤 설치를 확정하세요. 기초대 50 G와 장치 비용은 따로 듭니다. 길과 다른 기초대 근처는 비워 두세요.'
  if(castHero)$('hint').textContent=powerNames[castHero.id]+'　·　표시된 사거리 안에서 시전할 길을 누르세요. 다시 스킬을 누르면 취소됩니다.'
  updateMeters()
 }
@@ -138,14 +129,14 @@ function updateMeters(){
  if(held)$('reserve').textContent='잠금 '+held+' G'
  $('marked').hidden=!mark
  if(mark)$('marked').textContent='조준　'+info(mark.id)[0]+'　×'
- for(let u of allies)if(u.id<79){
+ for(let u of allies)if(isHero(u.id)){
   let cast=$('spell'+u.id)
   if(!cast)continue
   cast.querySelector('small').textContent=castHero===u?'취소':u.skill>0?Math.ceil(u.skill)+'초':u.auto?'준비':'시전'
-  cast.querySelector('i').style.width=100*sat(1-u.skill/(heroes[u.id-73][4]*(run.gear===8?.82:1)))+'%'
+  cast.querySelector('i').style.width=100*sat(1-u.skill/(heroes[heroIndex(u.id)][4]*(run.gear===8?.82:1)))+'%'
   let ult=$('ult'+u.id),evolved=u.rank===2,need=u.rank?55:20
   ult.classList.toggle('lit',evolved&&u.ult<=0)
-  ult.querySelector('strong').textContent=evolved?ultimates[u.id-73][0]:u.rank?'최종 진화':'1차 진화'
+  ult.querySelector('strong').textContent=evolved?ultimates[heroIndex(u.id)][0]:u.rank?'최종 진화':'1차 진화'
   ult.querySelector('small').textContent=evolved?(u.ult>0?Math.ceil(u.ult/(run.gift===4?1.2:1))+'초':u.auto?'자동':'발동'):u.xp+' / '+need+' XP'
   ult.querySelector('i').style.width=100*sat(evolved?1-u.ult/45:u.xp/need)+'%'
  }
@@ -154,11 +145,11 @@ function screenPoint(e){
  let r=board.getBoundingClientRect()
  return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height}
 }
-$('base').onclick=padStart
-$('confirmPad').onclick=padBuy
+$('cancelPlace').onclick=stopBuilding
+$('confirmPlace').onclick=confirmPlacement
 $('marked').onclick=()=>{mark=null;updateMeters()}
-board.onpointermove=e=>{if(choice===-2||castHero)cursor=screenPoint(e)}
+board.onpointermove=e=>{if(castHero)cursor=screenPoint(e)}
 board.onpointerleave=()=>cursor=null
 window.addEventListener('keydown',e=>{
- if(active&&e.key==='Escape'&&(choice<0||castHero))stopBuilding()
+ if(active&&e.key==='Escape'&&(anchor||choice<0||castHero))stopBuilding()
 })

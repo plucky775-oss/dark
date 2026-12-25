@@ -5,12 +5,18 @@ const waves=DATA.waves, heroes=[
  ['이그나','불','불길','길 3칸을 5초간 태워 초당 32의 피해를 줍니다. 벗어난 뒤에도 2초간 화상이 지속됩니다.',16],
  ['렌','번개','낙뢰','대상과 주변 적을 최대 6명까지 번개로 공격합니다. 피해는 90이며 젖은 적은 1초간 기절합니다.',14],
  ['아린','바람','돌풍','반경 2.5칸의 일반 적을 두 칸 밀어내고 모든 방어장치의 정지·결빙·속박을 해제합니다.',20],
- ['설휘','냉기','빙창','반경 2칸 안에 60의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',18]
+ ['설휘','냉기','빙창','반경 2칸 안에 60의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',18],
+ ['아우렐','빛','광휘의 창','반경 2칸 안에 있는 적의 보호막을 깨고 80의 빛 피해를 줍니다.',15]
 ]
 const groups=[['영웅',73,78],['몬스터',1,60],['보스',61,72],['방어장치',79,98]]
+function groupIds(g){
+ const [,lo,hi]=groups[g],list=Array.from({length:hi-lo+1},(_,i)=>lo+i)
+ if(g===0)list.push(99)
+ return list
+}
 function info(id){
- if(id>78){let [name,g,d,r,s,desc]=towers[id-79];return [name,g+' G','사거리 '+s+'칸',desc,r+'초마다 공격',tcols[id-79]]}
- if(id>72){let [name,type,sk,desc,cd]=heroes[id-73];return [name,type+' 속성',sk,desc,'재사용 '+cd+'초',hcols[id-73]]}
+ if(isTower(id)){let [name,g,d,r,s,desc]=towers[id-79];return [name,g+' G','사거리 '+s+'칸',desc,r+'초마다 공격',tcols[id-79]]}
+ if(id>72){let [name,type,sk,desc,cd]=heroes[heroIndex(id)];return [name,type+' 속성',sk,desc,'재사용 '+cd+'초',hcols[heroIndex(id)]]}
  if(id>60){let w=waves[(id-60)*5-1];return [w.boss.name,w.wave+'판 보스',powerNames[id],w.boss.skill,'체력 '+Math.round(w.boss.hp*bossScale(w.wave)),'#ffb881']}
  let e=waves[id-1].newEnemy;return [e.name,id+'판 · '+e.role,powerNames[id],e.skill,'기본 보상 '+DATA.roles[e.role].gold+' G',shade(cols[id-1],104)]
 }
@@ -30,8 +36,8 @@ function towerIcon(id){
  wrap.append(icon);return wrap
 }
 function pic(id){
- if(id>78)return towerIcon(id)
- let [k,n,m,j]=id>72?['heroes',3,2,id-73]:[parts[id][0],4,3,parts[id][1]]
+ if(isTower(id))return towerIcon(id)
+ let [k,n,m,j]=id===99?['aurel',1,1,0]:id>72?['heroes',3,2,id-73]:[parts[id][0],4,3,parts[id][1]]
  let el=document.createElement('i');el.className='pic'
  let im=document.createElement('img');im.alt='';im.src=sheets[k].src
  im.style.cssText='position:absolute;width:'+n*100+'%;height:'+m*100+'%;left:'+(-(j%n)*100)+'%;top:'+(-(j/n|0)*100)+'%'
@@ -52,10 +58,10 @@ function choose(id){
  let [name,tag,skill,desc,cd,color]=info(id)
  $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
  $('notes').innerHTML='<b>'+skill+'<small>'+cd+'</small></b>'+desc
- if(id>=73&&id<79)$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[id-73][0]+'<small>45초</small></b>'+ultimates[id-73][1]+'</div>'
+ if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'<small>45초</small></b>'+ultimates[heroIndex(id)][1]+'</div>'
  if(id>=61&&id<=72)$('notes').innerHTML+='<div class="ultNote">전설 장비 · '+relics[id-61].join(' · ')+'</div>'
- $('ranks').hidden=id<79
- if(id>=79){
+ $('ranks').hidden=!isTower(id)
+ if(isTower(id)){
   let i=id-79
   $('tag').textContent=(i<10?'기계식':'마법')+'　·　레벨 '+displayLevel
   $('tag').style.color=shade(tcols[i],50)
@@ -68,7 +74,9 @@ function choose(id){
     choose(id)
    },growing?'sel growth':'growth'))
  }
- let [type,start,last]=groups[group];$('counter').textContent=type+'　'+String(id-start+1).padStart(2,'0')+' / '+String(last-start+1).padStart(2,'0')
+ if(needs.has(id))$('notes').innerHTML+='<div class="ultNote">'+(isHero(id)?affinityText(id)+'<br>':'')+(available(id)?'전투에서 사용 가능':'서로 다른 전장 '+needs.get(id)+'판 클리어 시 합류')+'</div>'
+ const list=groupIds(group)
+ $('counter').textContent=groups[group][0]+'　'+String(list.indexOf(id)+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')
  let grid=$('roster')
  for(let node of grid.children)node.classList.toggle('sel',node.dataset.id==id)
  let tile=grid.querySelector('.sel')
@@ -77,7 +85,7 @@ function choose(id){
 }
 function catalog(g,id){
  if(g!=0&&mode==4)mode=0;group=g;let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
- for(let j=groups[g][1];j<=groups[g][2];j++){
+ for(let j of groupIds(g)){
  let b=button('',()=>choose(j),'card'),s=document.createElement('span');b.dataset.id=j;s.textContent=info(j)[0];b.append(pic(j),s);grid.append(b)
  }
  choose(id||groups[g][1])
@@ -89,19 +97,23 @@ function controls(){
  let sep=document.createElement('div');sep.className='sep'
  $('controls').replaceChildren(...btns,sep,button(rate+'×',()=>{rate=rate==1?.5:rate==.5?2:1;controls()}),button(paused?'▶ 재생':'Ⅱ 정지',()=>{if(!paused)sound.stop();paused=!paused;controls()}))
 }
-function cycle(d){let [,lo,hi]=groups[group];choose(selected+d<lo?hi:selected+d>hi?lo:selected+d)}
+function cycle(d){
+ const list=groupIds(group)
+ choose(list[(list.indexOf(selected)+d+list.length)%list.length])
+}
 $('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1)
 function switchView(val){
  sound.stop()
  if(!stage)return
  touring=false;$('atlas').hidden=true;$('world').classList.remove('sel')
+ if(!val)choose(selected)
  active=val;$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
 $('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
 window.addEventListener('keydown',e=>{if($('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function drawScene(dt){
  c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round';c.drawImage(court,0,0,1000,667)
  time+=dt;let clock=time%6.6,id=selected
- if(id>=79){
+ if(isTower(id)){
   forgeTime+=dt
   if(growing&&time>=2.12){
    time-=2.12
@@ -122,10 +134,11 @@ function drawScene(dt){
   if(forgeTime<.62)levelBurst(0,0,forgeTime/.62,tcols[i])
   end();return
  }
- if(mode===4&&id>=73&&id<=78&&sheets.heroes.naturalWidth){
+ if(mode===4&&isHero(id)&&sheets.heroes.naturalWidth){
   const n=id-73
   c.fillStyle='#0b0f21bb';c.fillRect(0,0,1000,667)
-  c.drawImage(sheets.heroes,512*(n%3),512*(n/3|0),512,512,166.5,0,667,667)
+  if(id===99)c.drawImage(sheets.aurel,166.5,0,667,667)
+  else c.drawImage(sheets.heroes,512*(n%3),512*(n/3|0),512,512,166.5,0,667,667)
   return
  }
  let motion=mode==0?(clock<1.1?1:clock<3.6?2:3):mode
@@ -134,7 +147,7 @@ function drawScene(dt){
  if(trigger>1)trigger=-1
  walk+=((motion===2?1:0)-walk)*(1-exp(-dt*9))
  phase+=dt*(id<73?cadence(id):7.3)*(1+id%5*.035)*walk
- let x=(id==75||id==78?448:492)+walk*14*sin(time*1.75),y=id>=73&&id<=78?518:513
+ let x=(id==75||id==78?448:492)+walk*14*sin(time*1.75),y=isHero(id)?518:513
  let s=id>=73?(id==73?5.04:4.54):monsterScale(id)
  for(let j=0;j<68;j++){
  let h=(j*239+time*(26+j%19))%639,px=(j*83+13*sin(time+j))%1000
@@ -161,7 +174,7 @@ function boot(){
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.
-const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
+const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
 async function loadGame(){
  let next=0,done=0
  const retry=$('retry')

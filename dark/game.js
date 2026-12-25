@@ -1,15 +1,19 @@
 const board=$('map'),bc=board.getContext('2d')
-let tickDebt=0,serial=0,bursts=[],pads=[],cursor=null,anchor=null,castHero=null
+let tickDebt=0,serial=0,bursts=[],cursor=null,anchor=null,castHero=null
 let fieldTime=0,stage,bg,route,dist,total,foes,allies,shots,fields,coins,hp,state,clock,queue,spawned,choice,focus,mark,tempo=1,timer,clears={}
-try{clears=JSON.parse(localStorage.getItem('dark-defense-stars')||'{}')}catch{}
+try{
+ const saved=JSON.parse(localStorage.getItem('dark-defense-stars'))
+ for(const w of waves)if([1,2,3].includes(saved?.[w.wave]))clears[w.wave]=saved[w.wave]
+}catch{}
 function stages(){
  $('stagePick').innerHTML=waves.map(w=>'<option value="'+w.wave+'">'+String(w.wave).padStart(2,'0')+'　'+w.map+(w.boss?' · 보스':'')+'　'+'★'.repeat(clears[w.wave]||0)+'</option>').join('')
 }
 function setup(n,endless=false){
  if(endless&&!clears[60])return
  if(endless)n=60
+ if($('outcome').open)$('outcome').close()
  sound.stop()
- tickDebt=0;serial=0;bursts=[];pads=[];cursor=anchor=castHero=null
+ tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=null
  stage=waves[n-1];$('stagePick').value=n;bg=buildLand(stage);fieldTime=0
  route=stage.route;dist=[0];for(let i=1;i<route.length;i++)dist.push(dist[i-1]+hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]))
  total=dist.at(-1);foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
@@ -25,23 +29,31 @@ function pos(d){let p=rawPos(d),u=rawPos(d-15),v=rawPos(d+15);return p.map((x,k)
 function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
 function message(s,stay=false){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',2200)}
 function hud(){
- if(choice===-2)$('confirmPad').disabled=!anchor||coins<padCost
+ if(anchor)refreshPlacement()
  battleInfo();$('cash').textContent=coins+' G';$('hp').textContent='♥ '+hp+' / 10';$('progress').textContent='출현 '+spawned+' / '+queue.length
  $('go').textContent=({ready:'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 판':'무한 모드',lost:'재도전'})[state]
 }
 let shopTab=0
 function shop(){
- if(choice>=79)shopTab=choice>=89?1:0
- if(focus?.id>=79)shopTab=focus.id>=89?1:0
+ if(isTower(choice))shopTab=choice>=89?1:0
+ if(isTower(focus?.id))shopTab=focus.id>=89?1:0
+ const count=clearCount(),roster=[...needs.keys()].filter(id=>available(id,count))
+ const devices=roster.filter(isTower).sort((a,b)=>a-b),heroesOpen=roster.filter(isHero)
+ const tabs=[devices.filter(id=>id<89),devices.filter(id=>id>=89)]
  let el=$('shop')
- el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>u.id<79).length+' / 2</h3><div class="grid team"></div>'
- for(let tab=0;tab<2;tab++){
-  el.querySelector('.shopTabs').append(button((tab?'마법':'기계식')+' 장치 10종',()=>{clearMode();shopTab=tab;choice=79+10*tab;focus=null;shop()},tab===shopTab?'sel':''))
+ el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / 2</h3><div class="grid team"></div><div class="unlockGoal"><b>전장 클리어　'+count+' / 60</b><meter min="0" max="60" value="'+count+'"></meter><span>'+nextUnlock(count)+'</span></div>'
+ const split=devices.length>6
+ if(split)for(let tab=0;tab<2;tab++){
+  el.querySelector('.shopTabs').append(button((tab?'마법':'기계식')+' 장치 '+tabs[tab].length+'종',()=>{clearMode();shopTab=tab;choice=tabs[tab][0];focus=null;shop()},tab===shopTab?'sel':''))
  }
- let start=79+10*shopTab
- for(let id of [...Array.from({length:10},(_,j)=>j+start),73,74,75,76,77,78]){
-  let ally=allies.find(u=>u.id==id),hero=id<79
-  let b=button('',()=>{clearMode();if(hero&&ally){focus=ally;choice=0}else{choice=id;focus=null}shop()},choice==id||focus?.id==id?'sel':'')
+ else el.querySelector('.shopTabs').innerHTML='<h3>방어장치　'+devices.length+' / 20</h3>'
+ const visible=split?tabs[shopTab]:devices
+ el.querySelector('.catalog').style.setProperty('--cols',visible.length===6?3:min(5,visible.length))
+ for(let id of [...visible,...heroesOpen]){
+  let ally=allies.find(u=>u.id==id),hero=isHero(id)
+  let b=button('',()=>{clearMode();if(hero&&ally){focus=ally;choice=0}else{choice=id;focus=null}shop()
+   if(!focus&&board.getBoundingClientRect().top<0)board.scrollIntoView({block:'center'})
+  },choice==id||focus?.id==id?'sel':'')
   b.dataset.id=id
   let label=document.createElement('span')
   b.title=info(id)[0]+' · '+info(id)[3]
@@ -49,10 +61,17 @@ function shop(){
   b.append(pic(id),label);el.querySelector(hero?'.team':'.catalog').append(b)
  }
  let item=focus?.id??choice
- if(item>=79)el.querySelector('.buy').textContent=statText(item-79,focus?.lvl||1)
+ const nextHero=milestones.find(([n])=>n>count&&n%10===0)
+ if(nextHero){
+  const note=document.createElement('span')
+  note.textContent='다음 영웅 · '+info(nextHero.at(-1))[0]+'까지 '+(nextHero[0]-count)+'판'
+  el.querySelector('.unlockGoal').append(note)
+ }
+ if(isTower(item))el.querySelector('.buy').textContent=statText(item-79,focus?.lvl||1)
+ if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
  let description=$('hint')
  if(focus){
- let u=focus,hero=u.id<79
+ let u=focus,hero=isHero(u.id)
  description.textContent=hero?info(u.id)[0]+' · '+info(u.id)[3]+'　자동 또는 수동을 선택하세요.':info(u.id)[0]+' · 레벨 '+u.lvl+'　'+info(u.id)[3]
  let line=document.createElement('div');line.className='flex'
  if(hero)line.append(button('위치 이동',()=>{clearMode();choice=-1;description.textContent='새로 이동할 길 위의 위치를 누르세요.'}))
@@ -68,7 +87,7 @@ function shop(){
  }else{
  let s=stage.newEnemy
  el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+'</p>':''))
- description.textContent=choice>=79?info(choice)[0]+'　·　'+info(choice)[3]+'　십자 기단을 누르면 설치됩니다.':'영웅을 배치할 길을 누르세요. 사거리 안에서 적을 만나면 기술을 자동으로 사용합니다.'
+ description.textContent=isTower(choice)?info(choice)[0]+'　·　'+info(choice)[3]+'　빈 땅을 눌러 사거리를 확인하세요. 받침대는 설치비에 포함됩니다.':info(choice)[0]+'　·　'+info(choice)[3]+'　길 위를 눌러 출격 위치를 고르세요.'
  }
  refreshOrders()
 }
@@ -76,37 +95,45 @@ function nearest(list,z){return list.reduce((a,b)=>!a||gap(b,z)<gap(a,z)?b:a,nul
 function deploy(x,y){
  if(['won','lost'].includes(state))return
  let z={x,y},u=nearest(allies,z)
- if(choice===-2)return padSelect(z)
+ // Let a finger select the body as well as the foot of an installed unit.
+ const body=nearest(allies.filter(a=>abs(x-a.x)<21&&y>a.y-53&&y<a.y),z)
  if(castHero)return castAt(z)
- if(!choice||choice>=79&&!sockets().some(p=>nearBy(p,z,22))){
-  let found=nearest(foes.filter(e=>e.hp>0&&abs(x-e.x)<(e.boss?36:22)&&y<=e.y+12&&y>e.y-(e.boss?88:51)),z)
-  if(found&&(!u||gap(z,u)>22)){
+ if(!choice||isTower(choice)){
+  const found=nearest(foes.filter(e=>e.hp>0&&abs(x-e.x)<(e.boss?36:22)&&y<=e.y+12&&y>e.y-(e.boss?88:51)),z)
+  if(found&&(!u||gap(z,u)>22)&&(!choice||groundAt(z).distance<50)){
    if(untargetable(found))return message('은신 중에는 직접 조준할 수 없습니다.')
-   mark=mark===found?null:found;return
+   mark=mark===found?null:found;updateMeters();return
   }
  }
- if(u&&gap(u,z)<27&&choice!=-1){choice=0;focus=u;shop();return}
- if(!choice){let e=nearest(foes,z);if(e&&gap(e,z)<40&&!untargetable(e)){mark=e==mark?null:e;return}choice=79;focus=null;shop();return}
- if(choice>=79){
- let target=nearest(sockets(),z)
- if(gap(target,z)>43){let e=nearest(foes,z);if(e&&gap(e,z)<42&&!untargetable(e)){mark=e==mark?null:e;return}return message('십자 기단을 눌러 설치하세요')}
- z=target;if(allies.some(a=>gap(a,z)<25))return message('이미 사용 중인 기단입니다')
- }else{
- let best=Infinity,spot;for(let d=0;d<total;d+=5){let [x,y]=pos(d),delta=gap({x,y},z);if(delta<best){spot={x,y};best=delta}}
- if(best>56)return message('길 위에 배치하세요')
- z=spot
- if(choice==-1){if(focus.move>0)return message(Math.ceil(focus.move)+'초 뒤 이동 가능');sound.cue('rush',x,.49);focus.dest=z;focus.move=8;choice=0;shop();return}
- if(allies.some(a=>a.id===choice))return message('이미 출격한 영웅입니다.')
- if(allies.filter(u=>u.id<79).length>=2)return message('영웅은 최대 두 명까지 출격합니다')
+ const target=u&&gap(u,z)<27?u:!choice||isTower(choice)&&blockedAt(z)?body:null
+ if(target&&choice!==-1){clearMode();choice=0;focus=target;shop();return}
+ if(!choice){choice=79;focus=null;shop();return}
+ if(choice===-1){
+  const {point,distance}=groundAt(z)
+  if(distance>56)return message('길 위에 배치하세요')
+  if(focus.move>0)return message(Math.ceil(focus.move)+'초 뒤 이동 가능')
+  sound.cue('rush',x,.49);focus.dest={x:point.x,y:point.y};focus.move=8;choice=0;shop();return
  }
- let cost=choice<79?200:towers[choice-79][1]
- if(coins<cost)return message('골드가 부족합니다')
+ if(!available(choice))return message('아직 합류하지 않은 유닛입니다.')
+ anchor=placementAt(choice,z)
+ message('');refreshPlacement()
+}
+function confirmPlacement(){
+ if(complete()||!anchor||anchor.id!==choice||!available(choice))return false
+ anchor=placementAt(choice,anchor)
+ refreshPlacement()
+ const cost=priceOf(choice)
+ if(anchor.problem||coins<cost)return false
+ const z={x:anchor.x,y:anchor.y}
  coins-=cost
  let a={...z,id:choice,xp:0,rank:0,ult:0,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
- sound.cue(choice<79?'join':'build',a.x);allies.push(a);effect(a,gold,46);if(choice<79)choice=79;shop();hud()
+ sound.cue(isHero(choice)?'join':'build',a.x);allies.push(a);effect(a,gold,46)
+ clearMode();if(isHero(choice))choice=79
+ shop();hud();return true
 }
 board.onclick=e=>{let r=board.getBoundingClientRect();deploy((e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height)}
 $('go').onclick=()=>{
+ if(state==='ready'&&anchor)return message('먼저 배치를 확정하거나 취소하세요.')
  if(state=='ready'&&!allies.length)return message('먼저 방어장치나 영웅을 배치하세요')
  if(state==='lost')return setup(stage.wave,run.endless)
  if(state==='won')return stage.wave===60?setup(60,true):setup(stage.wave+1)
@@ -138,10 +165,13 @@ function tick(dt){
  shots=shots.filter(s=>s.life>0);foes=foes.filter(f=>f.hp>0)
  if(run.endless&&hp>0&&spawned===queue.length&&!foes.length){newDepth();return}
  if(hp<=0||spawned==queue.length&&!foes.length){
- sound.score(0);sound.cue(hp>0?'win':'loss',480,.85)
- state=hp>0?'won':'lost';let stars=hp==10?3:hp>=6?2:1
- if(hp>0&&!run.endless){clears[stage.wave]=max(stars,clears[stage.wave]||0);try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{}stages();$('stagePick').value=stage.wave}
- shop();message(hp>0?'방어 성공　'+'★'.repeat(stars):'결정이 파괴되었습니다',true);hud()
+ const won=hp>0,stars=won?(hp===10?3:hp>=6?2:1):0
+ state=won?'won':'lost'
+ clearMode();focus=null;choice=79
+ if(won&&!run.endless)recordVictory(stars)
+ shop();message(won?stage.wave+'판 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
+ presentResult(won,stars)
+ sound.outcome(won,run.unlocked)
  }
 }
 function paintField(){
@@ -151,10 +181,10 @@ function paintField(){
  if(focus){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
- let enemy=u.id<73,s=enemy?u.boss?1.18:u.elite?.82:.68:u.id<79?.77+.042*u.rank:turretSize(u)
+ let enemy=u.id<73,s=enemy?u.boss?1.18:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
  let target=enemy?min(1,u.vel/26):u.dest?1:0
- if(!enemy&&u.id<79)el(u.x,u.y,20,7,'#122543bb',hcols[u.id-73],2.6)
+ if(!enemy&&isHero(u.id))el(u.x,u.y,20,7,'#122543bb',hcols[heroIndex(u.id)],2.6)
  if(u.egg>0){eggArt(u);continue}
  if(u.rank)drawEvolved(u)
  if(u.veil>0){begin();c.globalAlpha=.33}
@@ -192,7 +222,7 @@ function paintField(){
  if(u.cast)ln(soul(u.id),2.6,u.x-w/2,y+6,u.x-w/2+w*(1-u.cast.left/u.cast.duration),y+6)
  if(mark===u)el(u.x,u.y,26,10,null,'#ff3e2a',3)
  ln(dark,6,u.x-w/2,y,u.x+w/2,y);ln(u.shield>0?'#66dfff':u.boss?'#ffa534':'#fa555d',3,u.x-w/2,y,u.x-w/2+w*max(0,u.hp/u.max),y)
- }else if(u.id>78)for(let i=0;i<u.lvl;i++)gem(u.x+8*(i-(u.lvl-1)/2),u.y+6,4,gold)
+ }else if(isTower(u.id))for(let i=0;i<u.lvl;i++)gem(u.x+8*(i-(u.lvl-1)/2),u.y+6,4,gold)
  }
  for(let fx of bursts)spellArt(fx)
  for(let s of shots){

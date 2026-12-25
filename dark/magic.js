@@ -9,13 +9,14 @@ const motifs=['',
  'ice','snow','claw','ice','ice','moon','mist','coin','shadow','void',
  'vine','shield','bubble','ink','magma','fire','bolt','clock','wind','sun','ice','void',
  'rock','tide','fire','bolt','wind','ice']
+motifs[99]='sun'
 const hues={leaf:'#94f977',speed:'#ffde7a',guard:'#ffee85',bloom:'#d789fc',vine:'#a1ff65',rock:'#ffc477',
  wheel:'#ffb36b',burrow:'#d9a566',wings:'#b9cbff',shell:'#73ffaa',spike:'#ff8064',bubble:'#75edff',tide:'#42caff',
  mist:'#a4bbff',ink:'#9758f5',lantern:'#7affd4',ghost:'#75e6ff',fire:'#ff6c26',egg:'#ffb23b',torch:'#ffad32',
  magma:'#ff5319',gear:'#ffcf63',blast:'#ff873c',shield:'#95c7ff',bolt:'#c587ff',cloud:'#7d9eff',sting:'#c06aff',
  hive:'#ffba38',bell:'#f4cb5e',clock:'#ffc05e',wind:'#73ffc8',kite:'#64eabf',cut:'#7bffa2',feather:'#fff0c0',
  sun:'#ffdf6c',ice:'#94e5ff',snow:'#c7faff',claw:'#c3dcff',moon:'#cb97ff',coin:'#ffdf59',shadow:'#d897ff',void:'#ba71fc'}
-function magicColor(id){return id>=73?hcols[id-73]:id>60?soul(id):hues[motifs[id]]}
+function magicColor(id){return id>=73?hcols[heroIndex(id)]:id>60?soul(id):hues[motifs[id]]}
 function traced(x,y,xx,yy,t,col,r=2){
  let z=sin(t)*11
  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(.5*(x+xx)+z,.5*(y+yy)-26,xx,yy)
@@ -318,30 +319,21 @@ function eggArt(e){
  end()
 }
 function foundationArt(){
- let type=choice===-2
- if(type){
-  begin();c.fillStyle='#04091939';c.fillRect(0,0,960,540)
-  c.beginPath();for(let p of route)c.lineTo(...p)
-  paint(null,'#ff51382c',100)
-  for(let p of sockets())el(p.x,p.y,60,60,'#e0594817','#ffc48759',1.3)
-  end()
- }
- for(let p of pads){
-  fieldPiece('garrison',0,p.x,p.y,59,54)
-  el(p.x,p.y,26,20,'#1216276f','#74e1f9',1.4)
-  if(!allies.some(a=>a.id>78&&nearBy(a,p,2))){
-   ln(cream,3,p.x-8,p.y,p.x+8,p.y);ln(cream,3,p.x,p.y-8,p.x,p.y+8)
-   begin(p.x,p.y);glimmer(25,20,fieldTime*1.3,'#86ffff',3);end()
-  }
- }
- if(type)for(let p of [cursor,anchor]){
-  if(!p)continue
-  let problem=blockedAt(p),col=problem?'#ff6d56':'#73ffbf'
-  begin(p.x,p.y);c.globalAlpha=p===anchor?1:.68
-  fieldPiece('garrison',0,0,0,59,54)
-  el(0,0,30,24,col+'42',col,2.5)
+ for(const p of towerList())fieldPiece('garrison',0,p.x,p.y,59,54)
+ if(anchor){
+  const {id,x,y,problem}=anchor,r=range(anchor)
+  const col=problem?'#ff7460':'#78ffcf'
+  begin(x,y)
+  el(0,0,r,r,col+'22','#051524aa',4)
+  c.setLineDash([11,5]);c.lineDashOffset=-fieldTime*15
+  el(0,0,r,r,null,col,2.4);c.setLineDash([])
+  el(0,0,29,21,col+'38',col,2.2)
   if(problem){ln(col,4,-9,-9,9,9);ln(col,4,9,-9,-9,9)}
-  else{glimmer(31,23,fieldTime,col);ln(white,3,-9,0,-3,6,9,-7)}
+  else{
+   glimmer(30,21,fieldTime,col)
+   c.globalAlpha=.66
+   unit(id,0,0,isHero(id)?.77:turretSize(anchor),fieldTime,0,0,-1,-1,-.35)
+  }
   end()
  }
  if(castHero&&cursor){

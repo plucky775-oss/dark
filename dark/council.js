@@ -65,7 +65,8 @@ function openCouncil(tab,start=false){
    line.innerHTML=crest([1,2,4,6,8,10][a-73],hcols[b-73])+'<span><strong>'+name+'</strong><small>'+pair+' · '+desc+'</small></span>'
    box.append(line)
   }
-  footer.innerHTML='땅　지진 토템 · 성운 관측소　 /　물　해일 제단<br>불　용염포 · 태양 신전　 /　번개　전격탑<br>바람　질풍 칼날　 /　냉기　빙정 첨탑'
+  footer.innerHTML='땅　지진 토템 · 성운 관측소　 /　물　해일 제단<br>불　용염포 · 태양 신전　 /　번개　전격탑<br>바람　질풍 칼날　 /　냉기　프로스트 스파이어'
+  footer.innerHTML+='<div class="matchChart"><b>영웅 상성 · 보스는 비행 중에도 보스로 판정</b>'+[...needs.keys()].filter(isHero).map(id=>'<div><strong>'+info(id)[0]+' · '+heroes[heroIndex(id)][1]+'</strong> '+affinityText(id)+'</div>').join('')+'</div>'
  }else{
   $('cTitle').textContent=run.endless?'일반 전장으로 돌아가기':'무한 모드'
   $('lead').textContent=(run.endless?'60판 준비 화면으로 돌아갑니다.':'60판 전장에서 방어선을 유지하며 끝없이 싸웁니다. 다섯 공세마다 다른 보스가 등장합니다.')+(state==='live'||state==='pause'?' 진행 중인 전투는 종료됩니다.':'')
@@ -96,10 +97,10 @@ function battleInfo(){
  const box=$('results'),ended=complete()
  box.hidden=!ended&&run.loot<0
  const loot=run.loot<0?'':(run.fresh?'전설 획득　':'중복 +80 G　')+relics[run.loot][0]
- box.innerHTML=(ended?'<b>'+(run.endless?'무한 '+run.done+'차 방어':state==='won'?'방어 성공':'방어 실패')+'</b><span>처치 '+run.kills+'　조합 '+run.combo+'　'+clockText(clock)+'</span>':'')+(loot?'<strong>'+loot+'</strong>':'')
+ box.innerHTML=(ended?'<b>'+(run.endless?'무한 '+run.done+'차 방어':state==='won'?stage.wave+'판 클리어':'패배 · 결정 파괴')+'</b><span>처치 '+run.kills+'　조합 '+run.combo+'　'+clockText(clock)+'</span>':'')+(loot?'<strong>'+loot+'</strong>':'')
 }
 function drawEvolved(u){
- let t=u.t,col=hcols[u.id-73]
+ let t=u.t,col=hcols[heroIndex(u.id)]
  begin(u.x,u.y)
  sigil(23+3*u.rank,t,col,6)
  if(u.rank===2){
@@ -117,7 +118,7 @@ function drawEvolved(u){
 }
 function drawReactions(){
  for(const f of run.fx){
-  let t=(clock-f.start)/1.28,col=hcols[f.a-73],edge=hcols[f.b-73],r=f.r*(1-(1-t)**4)
+  let t=(clock-f.start)/1.28,col=hcols[heroIndex(f.a)],edge=hcols[heroIndex(f.b)],r=f.r*(1-(1-t)**4)
   begin(f.x,f.y-9)
   c.globalAlpha=sat((1-t)*2)
   el(0,0,r,r*.48,null,col,2.5)
@@ -133,3 +134,47 @@ function drawReactions(){
   end()
  }
 }
+
+function presentResult(won,stars){
+ const box=$('outcome'),seal=$('seal'),prizes=$('rewards')
+ box.className=won?'victory':'defeat'
+ $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':stage.wave+'판')+'　/　'+stage.map
+ $('verdict').textContent=won?'스테이지 클리어!':'패배'
+ $('resultStars').innerHTML=won?'<span aria-label="별 '+stars+'개">'+'★'.repeat(stars)+'<i>'+'★'.repeat(3-stars)+'</i></span>':'수호 결정이 파괴되었습니다'
+ $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'내구도 '+hp+' / 10':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
+ // Separate crystal facets fall apart on defeat. The intact emblem is crowned on victory.
+ const facets=['M50 17L31 48 45 45 53 51Z','M50 17L53 51 67 45Z','M30 54L45 51 51 87Z','M45 51L53 57 69 51 51 87Z']
+ seal.innerHTML='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="currentColor" stroke-opacity=".38" fill="none" stroke-dasharray="48 5"/>'+
+ (won?'<path fill="#e9ae53" d="M50 12L72 50 50 88 28 50Z"/><path fill="#ffffbc" d="M50 12V51L28 50Z"/><path fill="#fff29c" d="M72 50L50 88V51Z"/><path fill="#b97021" d="M50 51V88L28 50Z"/><path fill="#fff4bc" d="M27 45L1 31 12 49 26 56 8 51 22 65 32 67ZM73 45L99 31 88 49 74 56 92 51 78 65 68 67Z"/>':
+ facets.map((d,i)=>'<path class="shard" fill="'+['#ffb39b','#d94749','#902238','#ef545d'][i]+'" style="--dx:'+(i%2?4:-4)+'px;--dy:'+(i<2?-2:4)+'px" d="'+d+'"/>').join(''))+'</svg>'
+ for(let i=0;i<24;i++){
+  const spark=document.createElement('i')
+  spark.style.cssText='--a:'+(i*137.5)+'deg;--r:'+(50+i%6*13)+'px;--d:'+(i%8*.065)+'s'
+  seal.append(spark)
+ }
+ prizes.replaceChildren();prizes.hidden=!run.unlocked.length
+ if(run.unlocked.length){
+  const title=document.createElement('h3')
+  title.textContent=run.unlocked.some(isHero)?'축하합니다! 새 영웅과 방어장치가 합류했습니다.':'축하합니다! 새 방어장치를 사용할 수 있습니다.'
+  prizes.append(title)
+  for(const id of run.unlocked){
+   const tile=document.createElement('div'),label=document.createElement('span')
+   tile.className=isHero(id)?'heroPrize':''
+   label.innerHTML='<small>'+(isHero(id)?info(id)[1]+' 영웅':id<89?'기계식 장치':'마법 장치')+'</small><b>'+info(id)[0]+'</b>'
+   tile.append(pic(id),label);prizes.append(tile)
+  }
+ }
+ const count=clearCount()
+ if(run.loot>=0){
+  const loot=document.createElement('div')
+  loot.textContent=relics[run.loot][0]+' · '+(run.fresh?'전설 장비 획득':'중복 보상 +80 G')
+  $('report').append(loot)
+ }
+ $('pathAhead').textContent=run.unsaved?'기록을 저장하지 못했습니다. 브라우저 저장 설정을 확인하세요.':
+  won?('전장 '+count+' / 60　·　'+nextUnlock(count)):run.endless?'최고 기록　'+collection.best+'차 방어':'적이 몰리는 굽이에 사거리가 겹치도록 배치해 보세요.'
+ $('advance').textContent=won?stage.wave===60?'무한 모드 ▸':'다음 판 ▸':'재도전'
+ box.showModal();box.scrollTop=0
+}
+$('inspect').onclick=()=>$('outcome').close()
+$('outcome').onclose=()=>{if(complete())sound.stop()}
+$('advance').onclick=()=>{$('outcome').close();$('go').click()}
