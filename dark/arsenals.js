@@ -306,7 +306,7 @@ function detonation(i,x,y,f,l,t,size=1){
 }
 // Canonical showcase timeline. The same weapons, projectile and hit effects
 // are used on the battlefield, where actual enemies supply target coordinates.
-function demonstration(i,l,t,motion,elapsed,distance=104){
+function demonstration(i,l,t,motion,elapsed,distance=104,step=0){
  const cycle=2.12,v=elapsed%cycle,d=motion===3?v:-1
  let theta=motion===2?-.24+.31*sin(3.2*t):-.15
  let h=pivot(i,l),count=burstCount(i,l)
@@ -322,6 +322,8 @@ function demonstration(i,l,t,motion,elapsed,distance=104){
  let bounces=i==2||i==7,pieces=bounces?3:i==17?3:count
  for(let k=0;k<pieces;k++){
   let dt=d-fireAt-k*(bounces?.17:delay),dur=bounces?.2:max(.22,towers[i][9]*1.3)
+  if(dt>=0&&dt<step&&(k===0||delay))sound.fire(i+79,320,l)
+  if(dt>=dur&&dt-dur<step)sound.hit(i+79,660,l)
   let xx=tx+(bounces?[0,5,-7][k]:i===19?-k*14:0),yy=ty+(bounces?[0,18,31][k]:i==17?(k-1)*18:i==6?(k-1)*10:i===5?(k-2)*4:0)
   let mx=bounces&&k?tx+(k===2?5:0):sx,my=bounces&&k?ty+(k===2?18:0):sy
   flight(i,mx,my,xx,yy,dt/dur,t,l,k)

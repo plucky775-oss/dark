@@ -1,15 +1,29 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
 <meta name="description" content="여섯 영웅과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <meta name="theme-color" content="#0b101d">
-<meta name="version" content="0.7">
+<meta name="version" content="0.8">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=74300d65c5c8">
+<link rel="stylesheet" href="./dark/ui.css?v=be88f4f4bab9">
 <body>
 <header><div class="bar">
 <svg width="55" height="55" viewBox="0 0 60 60"><path fill="#c08940" d="M30 58L16 47 9 19 1 9 19 16 30 3 41 16 59 9 51 19 44 47Z"/><path fill="#16223a" stroke="#ffdf93" d="M30 53L18 43 12 17 21 21 30 10 40 21 49 17 42 43Z"/><path fill="#ffae49" d="M30 14L38 30 30 46 22 30Z"/><path fill="#fff4ab" d="M30 14V34L22 30Z"/><path fill="#ffdb8a" d="M3 26L18 30 22 42ZM57 26L42 30 38 42Z"/></svg>
 <div class="title">다크 디펜스<small>DARK DEFENSE</small></div>
 <nav><button disabled id="world" class="sel">전장 도감</button><button disabled id="show">유닛 도감</button><button disabled id="fight">전투</button></nav>
+<div id="soundBox">
+ <button id="soundButton" aria-label="소리 설정" title="소리 설정" aria-expanded="false" aria-controls="soundPanel">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+   <path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class="waves" d="M16 9Q19 12 16 15M19 5.5Q25 12 19 18.5"/><path class="quiet" d="M16 9L22 15M22 9L16 15"/>
+  </svg>
+ </button>
+ <section id="soundPanel" aria-label="소리 설정" hidden>
+  <div><b>소리 설정</b><button id="mute" aria-pressed="false">전체 음소거</button></div>
+  <label>효과음 <input type="range" min="0" max="100" id="effects"><output for="effects" id="effectsVal"></output></label>
+  <label>영웅 음성 <input type="range" min="0" max="100" id="voices"><output for="voices" id="voicesVal"></output></label>
+  <div><button id="audition">소리 듣기</button><button id="soundClose">닫기</button></div>
+  <small id="soundNote" role="status"></small>
+ </section>
+</div>
 <button disabled class="prime" id="switch">이 전장에서 전투　▸</button>
 </div></header>
 <main>
@@ -72,14 +86,15 @@
 <script defer src="./dark/rig.js?v=a7c8b0267a26"></script>
 <script defer src="./dark/legends.js?v=43b332885926"></script>
 <script defer src="./dark/monsters.js?v=9cfe84ca6122"></script>
-<script defer src="./dark/arsenals.js?v=8e246f17af08"></script>
+<script defer src="./dark/arsenals.js?v=42df490fb89d"></script>
 <script defer src="./dark/terrain.js?v=7efa9942e77d"></script>
 <script defer src="./dark/weather.js?v=d8482aebc84a"></script>
-<script defer src="./dark/ui.js?v=449f398856f4"></script>
-<script defer src="./dark/powers.js?v=55ac256d3413"></script>
+<script defer src="./dark/sounds.js?v=0031e7dd59e9"></script>
+<script defer src="./dark/ui.js?v=176b07904952"></script>
+<script defer src="./dark/powers.js?v=4d1493778fb3"></script>
 <script defer src="./dark/magic.js?v=3b0270308715"></script>
 <script defer src="./dark/fire.js?v=265ffd3ab1d1"></script>
-<script defer src="./dark/game.js?v=89ed7e12fd70"></script>
-<script defer src="./dark/tactics.js?v=41a217d4cf7c"></script>
-<script defer src="./dark/atlas.js?v=00cf23ad179b"></script>
+<script defer src="./dark/game.js?v=c8c8a6e3877e"></script>
+<script defer src="./dark/tactics.js?v=712affb103f0"></script>
+<script defer src="./dark/atlas.js?v=1cf28b57b415"></script>
 </body></html>

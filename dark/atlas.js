@@ -48,6 +48,7 @@ function visit(n){
  viewLand(0)
 }
 function openAtlas(n){
+ sound.stop()
  if(!stage)return
  active=false;touring=true;slideshow=false
  $('battle').hidden=$('gallery').hidden=true;$('atlas').hidden=false

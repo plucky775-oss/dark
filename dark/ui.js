@@ -45,6 +45,7 @@ function pic(id){
 let selected=75,group=0,mode=0,active=false,paused=false,rate=1,time=0,walk=0,phase=0
 const button=(text,fn,cls='')=>{let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;return b}
 function choose(id){
+ sound.stop()
  if(group!==3)growing=false
  if(growing)displayLevel=1
  selected=id;time=phase=walk=0;paused=false
@@ -80,20 +81,21 @@ function catalog(g,id){
  choose(id||groups[g][1])
 }
 function controls(){
- let btns=['자동','대기',group==3?'조준':'이동',group==3?'발사':group===0?'스킬':'고유 능력'].map((s,i)=>button(s,()=>{mode=i;time=0;paused=false;if(growing){growing=false;choose(selected)}else controls()},mode===i?'sel':''))
- if(group==0)btns.push(button('원화',()=>{mode=4;controls()},mode==4?'sel':''))
+ let btns=['자동','대기',group==3?'조준':'이동',group==3?'발사':group===0?'스킬':'고유 능력'].map((s,i)=>button(s,()=>{sound.stop();mode=i;time=0;paused=false;if(growing){growing=false;choose(selected)}else controls()},mode===i?'sel':''))
+ if(group==0)btns.push(button('원화',()=>{sound.stop();mode=4;controls()},mode==4?'sel':''))
  if(mode===4){$('controls').replaceChildren(...btns);return}
  let sep=document.createElement('div');sep.className='sep'
- $('controls').replaceChildren(...btns,sep,button(rate+'×',()=>{rate=rate==1?.5:rate==.5?2:1;controls()}),button(paused?'▶ 재생':'Ⅱ 정지',()=>{paused=!paused;controls()}))
+ $('controls').replaceChildren(...btns,sep,button(rate+'×',()=>{rate=rate==1?.5:rate==.5?2:1;controls()}),button(paused?'▶ 재생':'Ⅱ 정지',()=>{if(!paused)sound.stop();paused=!paused;controls()}))
 }
 function cycle(d){let [,lo,hi]=groups[group];choose(selected+d<lo?hi:selected+d>hi?lo:selected+d)}
 $('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1)
 function switchView(val){
+ sound.stop()
  if(!stage)return
  touring=false;$('atlas').hidden=true;$('world').classList.remove('sel')
  active=val;$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
 $('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
-window.addEventListener('keydown',e=>{if(active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){paused=!paused;controls();e.preventDefault()}})
+window.addEventListener('keydown',e=>{if(e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function drawScene(dt){
  c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round';c.drawImage(court,0,0,1000,667)
  time+=dt;let clock=time%6.6,id=selected
@@ -114,7 +116,7 @@ function drawScene(dt){
   for(let k=0;k<35;k++)el((167*k+12*sin(k+time))%1000,620-(122*k+25*time)%620,1.5,1.9,'#fada7980',null)
   begin(x,509,0,4.35)
   shadow(0,1,32,.69)
-  demonstration(i,displayLevel,time,m,fired,106)
+  demonstration(i,displayLevel,time,m,fired,106,dt)
   if(forgeTime<.62)levelBurst(0,0,forgeTime/.62,tcols[i])
   end();return
  }
@@ -139,6 +141,10 @@ function drawScene(dt){
  let color=info(id)[5]
  halo(x,y-86,200,color,.16)
  unit(id,x,y,s,time,phase,walk,trigger,1,-.4+.38*walk*sin(time*3),3)
+ if(motion===3&&action>=.32&&action-dt<.32){
+  if(id>=73)sound.skill(id,430,610)
+  else sound.creature(id,480)
+ }
  if(motion===3&&action>.32&&action<1.42){
   let dx=id>=73?x+129:x
   let m=id>72?2.95:id>60?3.14:4

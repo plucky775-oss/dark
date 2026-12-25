@@ -6,6 +6,7 @@ function stages(){
  $('stagePick').innerHTML=waves.map(w=>'<option value="'+w.wave+'">'+String(w.wave).padStart(2,'0')+'　'+w.map+(w.boss?' · 보스':'')+'　'+'★'.repeat(clears[w.wave]||0)+'</option>').join('')
 }
 function setup(n){
+ sound.stop()
  tickDebt=0;serial=0;bursts=[];pads=[];cursor=anchor=castHero=null
  stage=waves[n-1];$('stagePick').value=n;bg=buildLand(stage);fieldTime=0
  route=stage.route;dist=[0];for(let i=1;i<route.length;i++)dist.push(dist[i-1]+hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]))
@@ -61,8 +62,8 @@ function shop(){
  let cost=upgradeCost[u.lvl]
  if(cost)el.querySelector('.buy').textContent+='　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1)
  else el.querySelector('.buy').textContent+='　·　최고 레벨'
- if(cost)line.append(button('강화 '+cost+' G',()=>{if(complete()||u.lvl>=5||!allies.includes(u))return;if(coins<cost)return message('골드가 부족합니다');coins-=cost;u.lvl++;u.value+=cost;u.burst=.62;effect(u,tcols[u.id-79],58);shop();hud()}))
- line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;coins+=Math.floor(u.value*.7);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
+ if(cost)line.append(button('강화 '+cost+' G',()=>{if(complete()||u.lvl>=5||!allies.includes(u))return;if(coins<cost)return message('골드가 부족합니다');coins-=cost;u.lvl++;sound.cue('up',u.x,.72,.86+u.lvl*.045);u.value+=cost;u.burst=.62;effect(u,tcols[u.id-79],58);shop();hud()}))
+ line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
  }
  el.append(line)
  }else{
@@ -95,7 +96,7 @@ function deploy(x,y){
  let best=Infinity,spot;for(let d=0;d<total;d+=5){let [x,y]=pos(d),delta=gap({x,y},z);if(delta<best){spot={x,y};best=delta}}
  if(best>56)return message('길 위에 배치하세요')
  z=spot
- if(choice==-1){if(focus.move>0)return message(Math.ceil(focus.move)+'초 뒤 이동 가능');focus.dest=z;focus.move=8;choice=0;shop();return}
+ if(choice==-1){if(focus.move>0)return message(Math.ceil(focus.move)+'초 뒤 이동 가능');sound.cue('rush',x,.49);focus.dest=z;focus.move=8;choice=0;shop();return}
  if(allies.some(a=>a.id===choice))return message('이미 출격한 영웅입니다.')
  if(allies.filter(u=>u.id<79).length>=2)return message('영웅은 최대 두 명까지 출격합니다')
  }
@@ -103,12 +104,14 @@ function deploy(x,y){
  if(coins<cost)return message('골드가 부족합니다')
  coins-=cost
  let a={...z,id:choice,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
- allies.push(a);effect(a,gold,46);if(choice<79)choice=79;shop();hud()
+ sound.cue(choice<79?'join':'build',a.x);allies.push(a);effect(a,gold,46);if(choice<79)choice=79;shop();hud()
 }
 board.onclick=e=>{let r=board.getBoundingClientRect();deploy((e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height)}
 $('go').onclick=()=>{
  if(state=='ready'&&!allies.length)return message('먼저 방어장치나 영웅을 배치하세요')
  if(state=='lost'||state=='won')return setup(state=='won'&&stage.wave<60?stage.wave+1:stage.wave)
+ if(state==='live')sound.stop()
+ else if(state==='ready')sound.cue('start')
  state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
 }
 $('speed').onclick=()=>{tempo=tempo==1?2:tempo==2?3:1;$('speed').textContent=tempo+'×'}
@@ -125,6 +128,7 @@ function tick(dt){
  fields=fields.filter(f=>f.life>0)
  for(let s of shots){
  if(s.wait>0){s.wait-=dt;continue}
+ if(s.life===s.span&&s.to&&!s.from&&(!s.kind||s.kind==='flight'))sound.fire(s.id,s.x,s.level)
  s.life-=dt
  if(s.life<=0){
   if(s.kind==='flight')contact(s)
@@ -132,6 +136,7 @@ function tick(dt){
  }}
  shots=shots.filter(s=>s.life>0);foes=foes.filter(f=>f.hp>0)
  if(hp<=0||spawned==queue.length&&!foes.length){
+ sound.cue(hp>0?'win':'loss',480,.85)
  state=hp>0?'won':'lost';let stars=hp==10?3:hp>=6?2:1
  if(hp>0){clears[stage.wave]=max(stars,clears[stage.wave]||0);try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{}stages();$('stagePick').value=stage.wave}
  message(hp>0?'방어 성공　'+'★'.repeat(stars):'결정이 파괴되었습니다',true);hud()

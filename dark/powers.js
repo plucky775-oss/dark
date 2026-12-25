@@ -50,6 +50,7 @@ function spawn(id,d=0,extra=false){
  if(id===58){e.bank=min(coins,20);coins-=e.bank;hud()}
  if(id===59)e.ahead=new Set(foes.filter(f=>f.d>d).map(f=>f.seq))
  e.flying=airborne(e);foes.push(e)
+ if(boss)sound.cue('roar',x,.8,.84+(id%5)*.07)
  if(id===72)phaseChange(e)
  if(ids(id,1,3,7,9,15,16,28,33,42,43,44,46,54,56,58,62,67,70,72))emit(id,e)
  return e
@@ -77,7 +78,11 @@ function perish(e,suicide=false){
   return
  }
  e.gone=true;e.hp=0;refund(e)
- if(!e.extra&&!suicide)coins+=e.stats.gold
+ if(!e.extra&&!suicide){
+  coins+=e.stats.gold
+  if(e.boss)sound.creature(i,e.x)
+  else if(e.stats.gold)sound.cue('coins',e.x,.23,1.04+(i%5)*.06)
+ }
  if(mark===e)mark=null
  if(i===4){proc(e);for(let f of friends(e,96))heal(e,f,.10)}
  if(i===12){proc(e);lock(e,nearest(towerList().filter(a=>nearBy(e,a,120)),e),1)}
@@ -150,7 +155,7 @@ function damage(e,amount,id,origin=null,flags={}){
  }
  if(i===3&&e.first){e.first=false;proc(e);return false}
  if(e.armor>0){
-  if(hit){e.armor--;emit(63,e,e,.61,'block')}
+  if(hit){sound.cue('shield',e.x);e.armor--;emit(63,e,e,.61,'block')}
   return false
  }
  if(flags.burn){
@@ -184,6 +189,10 @@ function damage(e,amount,id,origin=null,flags={}){
   amount*=.5;g.hp-=amount;g.hit=.16
   emit(50,g,e,.9,'guard')
   if(g.hp<=0)perish(g)
+ }
+ if(hit&&id>=73&&id<=98){
+  if(e.shield>0||e.armored>0)sound.cue('shield',e.x,.48)
+  if(!e.shield||amount>e.shield)sound.hit(id,e.x,origin?.lvl)
  }
  if(e.shield>0){let block=min(amount,e.shield);e.shield-=block;amount-=block}
  if(i===26&&e.first&&!e.extra){
@@ -313,11 +322,13 @@ function prepare(e,duration){
   for(let a of list)for(let b of list)if(a!==b&&gap(a,b)<d){targets=[a,b];d=gap(a,b)}
   if(list.length===1)targets=list
  }
+ sound.creature(i,e.x)
  e.cast={left:duration,duration,targets,charge:i===65||i===72&&e.phase===2}
  e.anim=0
 }
 function release(e){
  let {targets,charge}=e.cast
+ sound.cue(charge?'rush':'alert',e.x,.65,.91+(e.id%4)*.07)
  e.cast=null;e.anim=.42
  proc(e);e.anim=.42
  switch(e.id){
@@ -362,6 +373,7 @@ function bossStep(e,dt){
 function heroCast(u,at){
  let id=u.id,color=hcols[id-73]
  u.skill=heroes[id-73][4];u.anim=0;u.face=at.x<u.x?-1:1
+ sound.skill(id,u.x,at.x)
  emit(id,u,at,1.2)
  if(id===73||id===75){
   let d=at.d
@@ -500,7 +512,7 @@ function enemyStep(e,dt){
  if(abs(fx-x)>1)e.face=fx<x?-1:1
  e.x=x;e.y=y
  if(e.d>=total){
-  refund(e);hp=max(0,hp-e.stats.damage);e.hp=0
+  sound.cue('alert',e.x,.74);refund(e);hp=max(0,hp-e.stats.damage);e.hp=0
   if(mark===e)mark=null
   effect(e,'#ff5d42',66);hud()
  }

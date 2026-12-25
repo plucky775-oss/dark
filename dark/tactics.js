@@ -44,7 +44,7 @@ function padBuy(){
  if(problem){message(problem);return false}
  if(coins<padCost){message('골드가 부족합니다.');return false}
  let site={...anchor}
- coins-=padCost;pads.push(site)
+ coins-=padCost;pads.push(site);sound.cue('build',site.x,.79,.77)
  effect(site,gold,53);clearMode();choice=79;shop();hud()
  message('기초대 완성　·　장치를 고른 뒤 새 기초대를 누르세요.')
  return true
