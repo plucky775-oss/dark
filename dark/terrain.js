@@ -26,9 +26,15 @@ function landscape(n){
  const w=sheet.naturalWidth*.5,h=sheet.naturalHeight*.5
  c.drawImage(sheet,(q%2)*w+5,(q>>1)*h+6,w-10,h-12,0,0,960,540)
 }
-function roadCache(w){
- let points=w.route.map(r=>[...r]),ds=[0]
- points[0][0]=-38
+function roadCache(road){
+ let points=road.points.slice(0,road.join+1).map(r=>[...r]),ds=[0]
+ const gate=points[0].slice()
+ const side=gateSide(gate)
+ if(side==='서쪽')points[0][0]=-38
+ else if(side==='동쪽')points[0][0]=998
+ else if(side==='북쪽')points[0][1]=-38
+ else points[0][1]=578
+ const approach=hypot(gate[0]-points[0][0],gate[1]-points[0][1])
  for(let j=1;j<points.length;j++)ds[j]=ds[j-1]+hypot(points[j][0]-points[j-1][0],points[j][1]-points[j-1][1])
  const len=ds.at(-1)
  function linear(d){
@@ -46,7 +52,7 @@ function roadCache(w){
   let angle=atan2(by-yy,bx-xx)
   return [x-sin(angle)*side,y+cos(angle)*side,angle]
  }
- return {len,at}
+ return {len,at,approach,gate,end:points.at(-1),index:road.index}
 }
 function pave(w,line){
  const n=w.wave,{len,at}=line
@@ -60,7 +66,7 @@ function pave(w,line){
  const r=wood?17:dirt?19:18
  let spine=new Path2D()
  for(let d=0;d<len;d+=3){let [x,y]=at(d);spine.lineTo(x,y)}
- spine.lineTo(...w.route.at(-1))
+ spine.lineTo(...line.end)
  begin()
  c.lineJoin=c.lineCap='round'
  function stroke(width,color,shift=0){
@@ -137,7 +143,7 @@ function surface(render){
  render();c=prev;return out
 }
 function buildLand(w){
- let n=w.wave,j=(n-1)/5|0,course=roadCache(w),accent=zones[j][2]
+ let n=w.wave,j=(n-1)/5|0,courses=roadsFor(w).map(roadCache),accent=zones[j][2]
  const back=surface(()=>{
   landscape(n)
   let g=c.createRadialGradient(480,270,107,480,270,570)
@@ -145,31 +151,79 @@ function buildLand(w){
   c.fillStyle=g;c.fillRect(0,0,960,540)
  })
  let routeLayer
- let map={n,j,w,course,back,accent}
+ let map={n,j,w,courses,back,accent}
  map.trail=()=>routeLayer??=surface(()=>{
-  pave(w,course)
+  for(let i=courses.length-1;i>=0;i--)pave(w,courses[i])
+  if(courses.length>1){
+   // A brass compass marks a junction, not a buildable pad.
+   const seen=new Set()
+   for(const road of courses.slice(1)){
+    const [x,y]=road.end
+    if(seen.has(x+','+y)||x===w.route.at(-1)[0]&&y===w.route.at(-1)[1])continue
+    seen.add(x+','+y)
+    const [,,a]=road.at(road.len)
+    begin(x,y,a)
+    el(0,0,20,20,'#473120',gold,1.2)
+    el(0,0,16,16,'#1a2433','#ca9657',1.6)
+    for(let j=0;j<8;j++){
+     c.rotate(PI/4);poly(j%2?'#d79642':'#ffefbe',-3,0,0,j%2?-10:-15,3,0)
+    }
+    el(0,0,4,4,'#86deff',cream,1.2);end()
+   }
+  }
   let [x,y]=w.route.at(-1)
   shadow(x,y+2,38,.65)
   fieldPiece('garrison',0,x,y,78,55)
-  fieldPiece('garrison',2,12,w.route[0][1]+8,58,72,.48,.84)
+  for(const {gate:[x,y]} of courses){
+   fieldPiece('garrison',2,x||12,y+8,58,72,.48,.84)
+  }
  })
  return populate(map)
 }
 function roadPulse(map,t,units){
- let {w,course,accent}=map
+ const {w,courses}=map,multi=courses.length>1
  c.drawImage(map.trail(),0,0,960,540)
- for(let d=(t*32)%171;d<course.len-49;d+=171){
-  let [x,y,angle]=course.at(d)
-  begin(x,y,angle)
-  c.globalAlpha=.84*min(1,d/30,(course.len-49-d)/30)
-  for(let k of [-1,1]){
-   ln('#3f2617a8',3,4*k-2,-4,4*k+2,0,4*k-2,4)
-   ln('#fff4cf',1.55,4*k-2,-4,4*k+2,0,4*k-2,4)
+ const battle=multi&&units===allies&&stage===w&&!complete()
+ const next=battle?queue[spawned]:null
+ for(const road of courses){
+  const {len,approach,gate}=road
+  const [gx,gy]=gate
+  const period=multi?116:171
+  const start=multi?approach+10:0
+  for(let d=start+(t*32)%period;d<len-28;d+=period){
+   let [x,y,angle]=road.at(d)
+   begin(x,y,angle)
+   c.globalAlpha=.95*min(1,(d-start)/18,(len-28-d)/24)
+   for(let k of [-1,1]){
+    ln('#382013cc',4,5*k-3,-5,5*k+2,0,5*k-3,5)
+    ln(multi?'#fff8bd':'#fff4cf',2,5*k-3,-5,5*k+2,0,5*k-3,5)
+   }
+   end()
+  }
+  halo(gx||13,gy-16,35,'#ff3122',.62+.2*sin(t*5))
+  if(!multi)continue
+  // Pulses light up every gate in the next simultaneous group.
+  let pending=null
+  if(next)for(let j=spawned;j<queue.length&&queue[j].at===next.at;j++){
+   if(queue[j].lane===road.index)pending=queue[j]
+  }
+  const soon=pending&&pending.at-clock<2.4
+  const boss=battle&&run.incomingBoss?.lane===road.index&&run.incomingBoss.at>=clock&&run.incomingBoss.at-clock<=6
+  const color=boss?'#ff86e2':soon?'#ffb661':'#fa6b50'
+  begin(gx,gy-16)
+  if(soon||boss){
+   const p=t*1.25%1
+   begin();c.globalAlpha=1-p
+   el(0,0,14+17*p,17+17*p,null,color,3);end()
+   halo(0,0,29,color,.48)
+  }
+  for(let j=0;j<4;j++){
+   const a=t*1.5+j*PI*.5
+   star(16*cos(a),19*sin(a),1.9+sin(t*3+j)*.7,color,t)
   }
   end()
  }
  let [x,y]=w.route.at(-1)
- halo(13,w.route[0][1]-16,35,'#ff3122',.62+.2*sin(t*5))
  let f=sin(t*2.6)
  halo(x,y-31,55,'#24d9ff',.57+.15*f)
  fieldPiece('garrison',1,x,y-32+3*f,68,76)

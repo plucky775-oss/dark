@@ -24,7 +24,7 @@ const nearBy=(a,b,r)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r
 const live=e=>e.hp>0&&!e.egg
 const towerList=()=>allies.filter(a=>isTower(a.id))
 const friends=(e,r=144)=>foes.filter(f=>f!==e&&live(f)&&nearBy(f,e,r))
-const ordered=(a,b)=>b.d-a.d||a.seq-b.seq
+const ordered=(a,b)=>roadDelta(b,a)||a.seq-b.seq
 const untargetable=e=>e.hidden>0||e.veil>0
 function emit(id,from,to=from,scale=1,type=''){
  if(bursts.length>=96)bursts.shift()
@@ -35,14 +35,14 @@ function proc(e,to=e,type=''){
  e.anim=.04
  emit(e.id,e,to,e.boss?1.45:1,type)
 }
-function spawn(id,d=0,extra=false,entry=null){
+function spawn(id,d=0,extra=false,entry=null,lane=entry?.lane??0){
  const boss=id>60,stats=boss?{hp:1,speed:.5,gold:0,damage:10}:DATA.roles[waves[id-1].newEnemy.role]
  const round=entry?.round||run.round,elite=!!entry?.elite
  const base=boss?waves[(id-60)*5-1].boss.hp:stage.baseHp*stats.hp
  const scale=run.endless&&boss?Math.max(1,2100/base):1
  const life=Math.round(base*strength(round,boss)*scale*(elite?1.55:1))
- let [x,y]=pos(d)
- let e={id,x,y,d,seq:++serial,round,elite,hp:life,max:life,stats,boss,extra,t:0,age:0,step:0,face:1,anim:2,
+ let [x,y]=pos(d,lane)
+ let e={id,x,y,d,lane,seq:++serial,round,elite,hp:life,max:life,stats,boss,extra,t:0,age:0,step:0,face:gateSide(lanes[lane].points[0])==='동쪽'?-1:1,anim:2,
   hit:0,freeze:0,stun:0,slow:0,wet:0,fire:0,fireCD:0,shield:0,cd:cycles[id]??Infinity,
   cast:null,rush:null,hidden:0,veil:id===16?3:0,count:0,armor:0,first:true,seed:(serial*2.37)%6,vel:0,
   phase:0,bank:0,egg:0,taunt:0,armored:0,haste:0,breeze:0,healing:0,rest:0,wing:0,
@@ -52,7 +52,7 @@ function spawn(id,d=0,extra=false,entry=null){
  if(id===18)e.cd=3
  if(id===40)e.past=[{t:0,hp:life}]
  if(id===58){e.bank=min(coins,20);coins-=e.bank;hud()}
- if(id===59)e.ahead=new Set(foes.filter(f=>f.d>d).map(f=>f.seq))
+ if(id===59)e.ahead=new Set(foes.filter(f=>alongRoad(e,f)&&roadDelta(f,e)>0).map(f=>f.seq))
  e.flying=airborne(e);foes.push(e)
  if(boss)sound.cue('roar',x,.8,.84+(id%5)*.07)
  if(id===72)phaseChange(e)
@@ -90,9 +90,9 @@ function perish(e,suicide=false){
  if(mark===e)mark=null
  if(i===4){proc(e);for(let f of friends(e,96))heal(e,f,.10)}
  if(i===12){proc(e);lock(e,nearest(towerList().filter(a=>nearBy(e,a,120)),e),1)}
- if(i===52){proc(e);fields.push({id:i,x:e.x,y:e.y,life:3,d:e.d})}
+ if(i===52){proc(e);fields.push({id:i,lane:e.lane,x:e.x,y:e.y,life:3,d:e.d})}
  for(let f of foes)if(live(f)){
-  if(f.id===20&&e.d>f.d&&f.count<5){f.count++;proc(f)}
+  if(f.id===20&&alongRoad(e,f)&&roadDelta(e,f)>0&&f.count<5){f.count++;proc(f)}
   if(f.id===53&&i===53&&f.count<4){f.count++;proc(f)}
  }
  effect(e,'#ffe089',e.boss?90:27);hud()
@@ -171,7 +171,7 @@ function damage(e,amount,id,origin=null,flags={}){
  if(i===28&&hit&&e.count<3){e.count++;amount*=.2;proc(e)}
  if(i===62&&e.t%12>=6)amount*=1.3
  if(i===70&&e.t%12<4&&origin&&isTower(id)){
-  let [x1,y1]=pos(e.d-3),[x2,y2]=pos(e.d+3)
+  let [x1,y1]=pos(e.d-3,e.lane),[x2,y2]=pos(e.d+3,e.lane)
   if((origin.x-e.x)*(x2-x1)+(origin.y-e.y)*(y2-y1)>0)amount*=.1
  }
  if(i===5&&e.group>=3)amount*=.8
@@ -201,7 +201,7 @@ function damage(e,amount,id,origin=null,flags={}){
  }
  if(e.shield>0){let block=min(amount,e.shield);e.shield-=block;amount-=block}
  if(i===26&&e.first&&!e.extra){
-  e.first=false;let copy=spawn(26,max(0,e.d-22),true)
+  e.first=false;let copy=spawn(26,max(0,e.d-22),true,null,e.lane)
   copy.max=copy.hp=max(1,Math.round(e.max*.2));proc(e,copy)
  }
  if(i===31&&lightning){e.haste=1;proc(e)}
@@ -254,13 +254,13 @@ function auras(){
 function airborne(e){
  let i=e.id
  return !!(e.wing||ids(i,9,36,43,44)||i===33&&e.t<4||i===42&&e.t<5||
-  i===46&&e.first||i===49&&e.hp<=e.max*.5||i===56&&e.d<total*.3||i===67&&e.t%13<5)
+  i===46&&e.first||i===49&&e.hp<=e.max*.5||i===56&&e.d<roadOf(e).length*.3||i===67&&e.t%13<5)
 }
 function activeMob(e){
  let i=e.id
- if(i===8&&e.first&&e.d>=total/2){e.first=false;e.hidden=2;proc(e)}
- if(i===2&&e.first&&e.d>=dist[1]){e.first=false;e.haste=2;proc(e)}
- if(i===10&&e.first&&e.d>=.7*total){e.first=false;e.haste=3;proc(e)}
+ if(i===8&&e.first&&e.d>=roadOf(e).length/2){e.first=false;e.hidden=2;proc(e)}
+ if(i===2&&e.first&&e.d>=roadOf(e).dist[1]){e.first=false;e.haste=2;proc(e)}
+ if(i===10&&e.first&&e.d>=.7*roadOf(e).length){e.first=false;e.haste=3;proc(e)}
  if(i===27&&e.age>=8-1e-6){
   for(let a of towerList())if(nearBy(e,a,144))lock(e,a,3)
   proc(e);perish(e,true);return
@@ -271,8 +271,10 @@ function activeMob(e){
  }
  if(i===59){
   for(let f of foes)if(f!==e&&live(f)){
-   if(f.d>e.d)e.ahead.add(f.seq)
-   if(f.d<e.d&&e.ahead.delete(f.seq)){e.armored=1;proc(e)}
+   if(!alongRoad(e,f))continue
+   const delta=roadDelta(f,e)
+   if(delta>0)e.ahead.add(f.seq)
+   if(delta<0&&e.ahead.delete(f.seq)){e.armored=1;proc(e)}
   }
  }
  if(i===40){
@@ -283,7 +285,7 @@ function activeMob(e){
  e.cd+=cycles[i]
  let pool=friends(e),target
  if(i===13){
-  target=pool.sort((a,b)=>a.shield/a.max-b.shield/b.max||b.d-a.d)[0]
+  target=pool.sort((a,b)=>a.shield/a.max-b.shield/b.max||ordered(a,b))[0]
   if(target)target.shield=max(target.shield,target.max*.25)
  }
  if(i===14)startRush(e,48,.41)
@@ -317,7 +319,7 @@ function phaseChange(e){
 }
 function summon(e,id,n){
  for(let k=0;k<n;k++){
-  let f=spawn(id,max(0,e.d-21*k),true)
+  let f=spawn(id,max(0,e.d-21*k),true,null,e.lane)
   emit(e.id,e,f,.86,'summon')
  }
 }
@@ -345,7 +347,7 @@ function release(e){
   case 66:if(e.wet<=0)e.healing=4;else emit(74,e);break
   case 68:for(let f of foes)if(live(f)&&!f.boss)heal(e,f,1);break
   case 69:
-   for(let f of foes)if(live(f)&&!f.boss&&f.d<=e.d&&e.d-f.d<=144&&f.freeze<=0){
+   for(let f of foes)if(live(f)&&!f.boss&&alongRoad(e,f)&&roadDelta(e,f)>=0&&roadDelta(e,f)<=144&&f.freeze<=0){
     startRush(f,144,.59);emit(e.id,e,f)
    }
    break
@@ -384,8 +386,8 @@ function heroCast(u,at){
  emit(id,u,at,1.2)
  if(id===73||id===75){
   let d=at.d
-  fields.push({x:at.x,y:at.y,id,life:id===73?4:5,d,color,blocked:new Set()})
-  if(id===73)for(let e of foes)if(e.cast?.charge&&e.d<=d+18&&d<=e.d+192)cancelCharge(e)
+  fields.push({x:at.x,y:at.y,lane:at.lane,id,life:id===73?4:5,d,color,blocked:new Set()})
+  if(id===73)for(let e of foes)if(e.cast?.charge&&alongRoad(e,at)&&roadDelta(at,e)>=-18&&roadDelta(at,e)<=192)cancelCharge(e)
   return
  }
  if(id===77)for(let a of allies)if(a.stun>0){
@@ -444,8 +446,8 @@ function allyStep(u,dt){
 function fieldStep(e,dt){
  let blocked=false,inside=false,ice=false
  for(let f of fields){
-  if(f.life<=0)continue
-  let diff=abs(e.d-f.d)
+  if(f.life<=0||!alongRoad(e,f))continue
+  let diff=abs(roadDelta(e,f))
   if(f.id===75&&diff<=72)inside=true
   if(f.id===52&&diff<=63)ice=true
   if(f.id!==73||e.flying||diff>26)continue
@@ -509,7 +511,7 @@ function enemyStep(e,dt){
  else activeMob(e)
  if(!live(e))return
  const i=e.id
- let v=total/(stage.travel||26)*e.stats.speed*moveFactor(e)*ground
+ let v=roadOf(e).length/(stage.travel||26)*e.stats.speed*moveFactor(e)*ground
  if(e.healing>0||e.rest>0||e.cast?.charge||e.rush?.charge)v=0
  e.vel+=(v-e.vel)*(1-exp(-dt*14));if(v===0)e.vel=0
  let extra=rushStep(e,dt)
@@ -517,10 +519,10 @@ function enemyStep(e,dt){
  e.d=max(0,e.d+dt*e.vel+extra)
  let halfStep=ids(i,6,25,55,61,66)?18:i==7&&e.t<4?75:parts[i][0]==='beasts'?24:22
  e.step+=(dt*e.vel+max(0,min(extra,dt*120)))*PI/(halfStep*(e.boss?1.18:.68))
- let [x,y]=pos(e.d),[fx]=pos(e.d+8)
+ let [x,y]=pos(e.d,e.lane),[fx]=pos(e.d+8,e.lane)
  if(abs(fx-x)>1)e.face=fx<x?-1:1
  e.x=x;e.y=y
- if(e.d>=total){
+ if(e.d>=roadOf(e).length){
   sound.cue('alert',e.x,.74);refund(e);hp=max(0,hp-e.stats.damage);e.hp=0
   if(mark===e)mark=null
   effect(e,'#ff5d42',66);hud()

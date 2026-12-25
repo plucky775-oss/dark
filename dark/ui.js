@@ -170,7 +170,9 @@ function drawScene(dt){
 let last=0
 function frame(now){let dt=min(.06,(now-last)/1000);last=now;if(touring)viewLand(dt);else if(active)gameFrame(dt);else if(court.naturalWidth)drawScene(paused?0:dt*rate);requestAnimationFrame(frame)}
 function boot(){
- catalog(0,75);setup(1);openAtlas(1);$('loading').hidden=true;requestAnimationFrame(frame)
+ const requested=Number(/^#stage=(\d{1,2})$/.exec(window.location.hash)?.[1])
+ const initial=waves[requested-1]?.wave||1
+ catalog(0,75);setup(initial);openAtlas(initial);$('loading').hidden=true;requestAnimationFrame(frame)
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.

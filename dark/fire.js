@@ -70,7 +70,10 @@ function contact(s){
   if(i===13)debuff(v,'stun',.42)
   if(i===18){
    debuff(v,'slow',2)
-   if(!v.boss&&v!==e)startRush(v,max(-65,min(65,(e.d-v.d)*.85)),.37)
+   if(!v.boss&&v!==e){
+    const delta=alongRoad(e,v)?roadDelta(e,v):groundAt(e,[roadOf(v)]).point.d-v.d
+    startRush(v,max(-65,min(65,delta*.85)),.37)
+   }
   }
  }
  shots.push({kind:'hit',id:s.id,x,y:y-(radius?7:e.boss?35:19),level:l,span:.39,life:.39})

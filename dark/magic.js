@@ -240,7 +240,7 @@ function statusArt(e,t){
  }
  if(e.stun>0)glimmer(r,r*.3,5*t,gold,5)
  if(i===70&&e.on){
-  let [x,y]=pos(e.d+6)
+  let [x,y]=pos(e.d+6,e.lane)
   begin(0,-31,atan2(y-e.y,x-e.x))
   for(let n=0;n<3;n++){c.beginPath();c.arc(0,0,54+n*3,-PI*.43,PI*.43);paint(null,n===1?'#fff9ae':'#f09b41',1.6)}
   end()
@@ -262,7 +262,7 @@ function showCast(u){
  if(charge||u.id===69){
   let length=charge?192:-144
   for(let k=0;k<9;k++){
-   let d=u.d+length*k/8,[x,y]=pos(d),[xx,yy]=pos(d+7)
+   let d=u.d+length*k/8,[x,y]=pos(d,u.lane),[xx,yy]=pos(d+7,u.lane)
    begin(x,y,atan2(yy-y,xx-x));c.globalAlpha=.62+.36*sin(10*t-k*.61)
    ln('#190c23',6,-6,-7,4,0,-6,7);ln(charge?'#ff653e':'#77ffb1',3,-6,-7,4,0,-6,7)
    end()
@@ -278,7 +278,7 @@ function drawPowerGround(){
  for(let f of fields){
   let {x,y}=f
   if(f.id===73){
-   let [xx,yy]=pos(f.d+3)
+   let [xx,yy]=pos(f.d+3,f.lane)
    begin(x,y,atan2(yy-y,xx-x)+PI/2,1,.74)
    el(0,0,40,14,'#1a0d1cbf','#dd9f4e',2)
    for(let k=-2;k<=2;k++){
@@ -292,7 +292,7 @@ function drawPowerGround(){
    let fire=f.id===75
    begin();c.globalAlpha=sat(f.life*3)
    for(let k=-6;k<=6;k++){
-    let [ax,ay]=pos(f.d+k*(fire?12:10))
+    let [ax,ay]=pos(f.d+k*(fire?12:10),f.lane)
     if(fire){
      halo(ax,ay-8,24,'#ff5815',.33);flame(ax,ay,clock+k,.73+.39*sin(clock*6+k))
     }else{

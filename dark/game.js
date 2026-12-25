@@ -1,12 +1,12 @@
 const board=$('map'),bc=board.getContext('2d')
 let tickDebt=0,serial=0,bursts=[],cursor=null,anchor=null,castHero=null
-let fieldTime=0,stage,bg,route,dist,total,foes,allies,shots,fields,coins,hp,state,clock,queue,spawned,choice,focus,mark,tempo=1,timer,clears={}
+let fieldTime=0,stage,bg,lanes,foes,allies,shots,fields,coins,hp,state,clock,queue,spawned,choice,focus,mark,tempo=1,timer,clears={}
 try{
  const saved=JSON.parse(localStorage.getItem('dark-defense-stars'))
  for(const w of waves)if([1,2,3].includes(saved?.[w.wave]))clears[w.wave]=saved[w.wave]
 }catch{}
 function stages(){
- $('stagePick').innerHTML=waves.map(w=>'<option value="'+w.wave+'">'+String(w.wave).padStart(2,'0')+'　'+w.map+(w.boss?' · 보스':'')+'　'+'★'.repeat(clears[w.wave]||0)+'</option>').join('')
+ $('stagePick').innerHTML=waves.map(w=>'<option value="'+w.wave+'">'+String(w.wave).padStart(2,'0')+'　'+w.map+(w.branches?' · '+gateLabel(w):'')+(w.boss?' · 보스':'')+'　'+'★'.repeat(clears[w.wave]||0)+'</option>').join('')
 }
 function setup(n,endless=false){
  if(endless&&!clears[60])return
@@ -15,21 +15,30 @@ function setup(n,endless=false){
  sound.stop()
  tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=null
  stage=waves[n-1];$('stagePick').value=n;bg=buildLand(stage);fieldTime=0
- route=stage.route;dist=[0];for(let i=1;i<route.length;i++)dist.push(dist[i-1]+hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]))
- total=dist.at(-1);foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
+ lanes=roadsFor(stage)
+ foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
  initRun(endless)
+ const sideNames=gateNotes(stage)
+ $('map').setAttribute('aria-label',stage.map+' · '+sideNames+'에서 적 진입')
+ $('fronts').hidden=lanes.length===1
+ $('fronts').title=sideNames
  message('');shop();hud()
 }
-function rawPos(d){
- d=min(total,max(0,d));let j=1;while(dist[j]<d)j++
- let f=(d-dist[j-1])/(dist[j]-dist[j-1])
- return route[j-1].map((v,k)=>v+(route[j][k]-v)*f)
-}
-function pos(d){let p=rawPos(d),u=rawPos(d-15),v=rawPos(d+15);return p.map((x,k)=>(x*2+u[k]+v[k])/4)}
 function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
 function message(s,stay=false){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',2200)}
 function hud(){
  if(anchor)refreshPlacement()
+ if(lanes.length>1){
+  const next=queue[spawned]
+  const boss=run.incomingBoss,warning=boss&&boss.at>=clock&&boss.at-clock<=6
+  let text=gateLabel(stage)+' 방어'
+  if(state==='live'&&next){
+   const simultaneous=queue[spawned+1]?.at===next.at
+   text=warning?'보스 '+gateSide(lanes[boss.lane].points[0]):simultaneous?'동시 진입':'다음 '+gateSide(lanes[next.lane].points[0])
+  }
+  $('fronts').textContent=text
+  $('fronts').classList.toggle('bossGate',!!warning)
+ }
  battleInfo();$('cash').textContent=coins+' G';$('hp').textContent='♥ '+hp+' / 10';$('progress').textContent='출현 '+spawned+' / '+queue.length
  $('go').textContent=({ready:'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 판':'무한 모드',lost:'재도전'})[state]
 }
@@ -42,6 +51,14 @@ function shop(){
  const tabs=[devices.filter(id=>id<89),devices.filter(id=>id>=89)]
  let el=$('shop')
  el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / 2</h3><div class="grid team"></div><div class="unlockGoal"><b>전장 클리어　'+count+' / 60</b><meter min="0" max="60" value="'+count+'"></meter><span>'+nextUnlock(count)+'</span></div>'
+ if(lanes.length>1){
+  const plan=document.createElement('div')
+  plan.className='routeInfo'
+  plan.innerHTML='<b>'+gateLabel(stage)+' 방어</b>　'+gateNotes(stage)+'<small>'+(stage.wave===60?'양쪽 합류 지점과 중앙 결정을 함께 지키세요.':'합류 지점 근처에 사거리가 겹치게 배치하세요.')+'</small>'
+  const boss=run.incomingBoss
+  if(boss)plan.insertAdjacentHTML('beforeend','<strong>보스 진입 · '+gateSide(lanes[boss.lane].points[0])+'</strong>')
+  el.querySelector('.unlockGoal').after(plan)
+ }
  const split=devices.length>6
  if(split)for(let tab=0;tab<2;tab++){
   el.querySelector('.shopTabs').append(button((tab?'마법':'기계식')+' 장치 '+tabs[tab].length+'종',()=>{clearMode();shopTab=tab;choice=tabs[tab][0];focus=null;shop()},tab===shopTab?'sel':''))

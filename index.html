@@ -1,10 +1,10 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
 <meta name="description" content="일곱 영웅과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <meta name="theme-color" content="#0b101d">
-<meta name="version" content="1.1">
+<meta name="version" content="1.2">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=32aeb2867f03">
+<link rel="stylesheet" href="./dark/ui.css?v=d2c89d8c506a">
 <body>
 <header><div class="bar">
 <svg width="55" height="55" viewBox="0 0 60 60"><path fill="#c08940" d="M30 58L16 47 9 19 1 9 19 16 30 3 41 16 59 9 51 19 44 47Z"/><path fill="#16223a" stroke="#ffdf93" d="M30 53L18 43 12 17 21 21 30 10 40 21 49 17 42 43Z"/><path fill="#ffae49" d="M30 14L38 30 30 46 22 30Z"/><path fill="#fff4ab" d="M30 14V34L22 30Z"/><path fill="#ffdb8a" d="M3 26L18 30 22 42ZM57 26L42 30 38 42Z"/></svg>
@@ -77,7 +77,7 @@
 <div class="layout">
 <article>
 <div id="warbar">
- <div class="waveLabel"><strong id="roundLabel"></strong><div id="waveTicks"></div><span id="elapsed"></span></div>
+ <div class="waveLabel"><strong id="roundLabel"></strong><div id="waveTicks"></div><span id="fronts" hidden></span><span id="elapsed"></span></div>
  <div id="tools"><button id="blessing">특수 능력</button><button id="relic">전설 장비</button><button id="codex">조합표</button></div>
 </div>
 <div id="king" hidden><span id="kingName"></span><strong id="kingState"></strong><span id="kingHp"></span><i id="kingBar"></i></div>
@@ -106,22 +106,23 @@
  <div id="pathAhead"></div>
  <div class="resultActions"><button id="inspect">전장 보기</button><button id="advance" autofocus class="prime"></button></div>
 </dialog>
-<script defer src="./dark/campaign.js?v=3290f4f41e26"></script>
+<script defer src="./dark/campaign.js?v=43a3745163d2"></script>
 <script defer src="./dark/rig.js?v=ec8e1e441c63"></script>
 <script defer src="./dark/legends.js?v=adb6e33fb833"></script>
 <script defer src="./dark/monsters.js?v=9cfe84ca6122"></script>
 <script defer src="./dark/arsenals.js?v=c1d9761b3962"></script>
-<script defer src="./dark/terrain.js?v=31e872a99552"></script>
+<script defer src="./dark/terrain.js?v=75cdeece509f"></script>
 <script defer src="./dark/weather.js?v=d8482aebc84a"></script>
 <script defer src="./dark/sounds.js?v=072be3a85f36"></script>
-<script defer src="./dark/ui.js?v=81e1c0726ec6"></script>
-<script defer src="./dark/campaignPlay.js?v=b04e97c41732"></script>
+<script defer src="./dark/ui.js?v=db03a7bf0c36"></script>
+<script defer src="./dark/campaignPlay.js?v=4d3722cf66de"></script>
 <script defer src="./dark/progression.js?v=cffc5179b7f1"></script>
-<script defer src="./dark/powers.js?v=7f0862179400"></script>
-<script defer src="./dark/magic.js?v=e03b0f97c222"></script>
-<script defer src="./dark/fire.js?v=353a6e486d82"></script>
-<script defer src="./dark/game.js?v=54b07191ac88"></script>
-<script defer src="./dark/tactics.js?v=f08b7682be57"></script>
-<script defer src="./dark/atlas.js?v=9f376674befd"></script>
+<script defer src="./dark/routes.js?v=2a3b216c484c"></script>
+<script defer src="./dark/powers.js?v=f266f7d36f73"></script>
+<script defer src="./dark/magic.js?v=ccbe823efdb6"></script>
+<script defer src="./dark/fire.js?v=3cebcaa8cb3b"></script>
+<script defer src="./dark/game.js?v=52b5298dc10e"></script>
+<script defer src="./dark/tactics.js?v=10d29742c363"></script>
+<script defer src="./dark/atlas.js?v=7ea63f3c2da6"></script>
 <script defer src="./dark/council.js?v=dfc5789a45ae"></script>
 </body></html>

@@ -1,5 +1,5 @@
 // The atlas previews a different map without replacing a battle in progress.
-let touring=false,panorama,atlasClock=0,tourClock=0,slideshow=false,showRoad=false,still=false
+let touring=false,panorama,atlasClock=0,tourClock=0,slideshow=false,showRoad=null,still=false
 const vistaCtx=$('vista').getContext('2d')
 vistaCtx.setTransform(1.6,0,0,1.6,0,0)
 vistaCtx.lineJoin=vistaCtx.lineCap='round'
@@ -17,6 +17,12 @@ function landList(j){
   c.scale(.3,.3);c.imageSmoothingQuality='high';landscape(w.wave);c=prev
   copy.innerHTML='<b><i>'+padded(w.wave)+'</i>'+w.map+'</b><small>'+places[w.wave-1][0]+'</small>'
   row.append(thumb,copy)
+  if(w.branches){
+   const label=document.createElement('em')
+   label.textContent=gateLabel(w)
+   label.title=gateNotes(w)
+   row.append(label)
+  }
   if(w.boss){
    let badge=document.createElement('strong')
    badge.textContent='보스';row.append(badge)
@@ -42,8 +48,10 @@ function visit(n){
   row.setAttribute('aria-current',here?'true':'false')
  }
  $('worldName').textContent=w.map
- $('worldCount').textContent='전장　'+padded(n)+'  /  60'
- $('vista').setAttribute('aria-label',w.region+' · '+w.map+' · '+places[n-1][0])
+ $('worldCount').title=w.branches?gateNotes(w):''
+ atlasControls()
+ $('worldCount').textContent=(w.branches?gateLabel(w)+'　':'전장　')+padded(n)+'  /  60'
+ $('vista').setAttribute('aria-label',w.region+' · '+w.map+' · '+gateNotes(w)+' · '+places[n-1][0])
  $('switch').textContent=stage.wave===n&&state==='live'?'전투 계속　▸':'이 전장에서 전투　▸'
  viewLand(0)
 }
@@ -67,14 +75,15 @@ function viewLand(dt){
   if(slideshow&&(tourClock+=dt)>=6){visit(panorama.n+1);return}
  }
  c=vistaCtx
- drawLand(panorama,atlasClock,showRoad,[])
+ drawLand(panorama,atlasClock,roadVisible(),[])
 }
+const roadVisible=()=>showRoad??!!panorama?.w.branches
 function atlasControls(){
- for(let [id,flag] of [['routeToggle',showRoad],['autoTour',slideshow],['still',still]]){
+ for(let [id,flag] of [['routeToggle',roadVisible()],['autoTour',slideshow],['still',still]]){
   $(id).classList.toggle('sel',flag);$(id).setAttribute('aria-pressed',String(flag))
  }
  $('still').textContent=still?'▶ 재생':'Ⅱ 정지'
- $('routeToggle').textContent=showRoad?'경로 숨기기':'경로 표시'
+ $('routeToggle').textContent=roadVisible()?'경로 숨기기':'경로 표시'
  $('autoTour').textContent=slideshow?'자동 넘김 끄기':'자동 넘김'
 }
 function atlasKeys(e){
@@ -98,6 +107,6 @@ $('priorGroup').onclick=()=>visit(5*panorama.j-4)
 $('nextGroup').onclick=()=>visit(5*panorama.j+6)
 $('west').onclick=()=>visit(panorama.n-1)
 $('east').onclick=()=>visit(panorama.n+1)
-$('routeToggle').onclick=()=>{showRoad=!showRoad;atlasControls()}
+$('routeToggle').onclick=()=>{showRoad=!roadVisible();atlasControls()}
 $('autoTour').onclick=()=>{slideshow=!slideshow;tourClock=0;if(slideshow)still=false;atlasControls()}
 $('still').onclick=()=>{still=!still;atlasControls()}

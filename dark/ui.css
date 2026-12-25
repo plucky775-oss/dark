@@ -306,6 +306,15 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 @keyframes crack{0%,15%{transform:none}60%{transform:translate(calc(2 * var(--dx)),calc(2 * var(--dy)))}}
 @keyframes sparks{0%{opacity:0;transform:rotate(var(--a)) translateY(-20px)}20%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(.5);opacity:0}}
 
+/* Multiple entrances */
+#places em{position:absolute;top:5px;left:5px;padding:3px 7px;background:#211329ed;border:1px solid #ff9879;color:#ffce9e;border-radius:4px 0 5px;font-size:11px;font-weight:700;font-style:normal}
+#fronts{padding:2px 7px;border:1px solid #8b5845;border-radius:5px;color:#ffd092;background:#40262c;font-size:12px;font-weight:bold;white-space:nowrap}
+#fronts.bossGate{color:#ffb2e8;border-color:#dc66b1;background:#461e49}
+.routeInfo{font-size:13px;color:#ffd698;border-left:2px solid #ee9667;padding:8px 10px;background:#2c2531;border-radius:2px 6px 6px 2px;margin:0 0 14px}
+#shop .routeInfo small{font-size:12px;color:#d0dbea;margin-top:2px}
+.routeInfo strong{display:block;color:#ffb2e8;font-size:12px;margin-top:3px}
+@media(max-width:1100px){.waveLabel{gap:6px}#fronts{font-size:11px}}
+
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
 #loading h1{font-size:clamp(28px,4.8vw,56px);text-shadow:0 3px 12px #04040c}
 #loading .meter{height:5px;width:min(400px,78%);background:#303348;overflow:hidden;border-radius:4px}

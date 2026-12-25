@@ -77,7 +77,12 @@ function makeAssault(r,from){
   for(let j=0;j<pack.length;j++){
    let id=pack[j],elite=r>1&&(j===pack.length-1||base>=4&&j===4)
    let gap=j===pack.length-1?4.2:ids(id,5,36)&&pack[j+1]===id?.51:w.spawnInterval*(base===2&&j%4===0?.6:1)
-   group.push({id,round:r,elite,gap})
+   // Start each assault from a different gate. The first volley enters from
+   // every side, then short alternating squads keep pack abilities useful.
+   const count=lanes.length,lead=(r-1+k)%count
+   const offset=j<count?j:count+Math.floor((j-count)/(base===4?1:3))
+   const lane=(lead+offset)%count
+   group.push({id,round:r,elite,gap,lane})
   }
  }
  // Spread out Nibel and the freeze casters so that both cannot lock the line at once.
@@ -87,8 +92,12 @@ function makeAssault(r,from){
  let at=from
  for(let j=0;j<group.length;j++){
   const entry=group[j]
-  if(boss&&j===Math.floor(group.length*bossArrival))queue.push({id:boss,at:at-.38,round:r})
-  entry.at=at;queue.push(entry);at+=entry.gap*factor
+  if(boss&&j===Math.floor(group.length*bossArrival)){
+   run.incomingBoss={id:boss,at:at-.38,round:r,lane:((boss-61)+Math.floor((r-1)/5))%lanes.length}
+   queue.push(run.incomingBoss)
+  }
+  entry.at=j<lanes.length?from:at
+  queue.push(entry);at+=entry.gap*factor
  }
 }
 function bossScale(wave){return wave===60?1.64:wave===55?1.84:2.42-.16*wave/60}
@@ -118,10 +127,11 @@ function chooseGift(i){
 function newDepth(){
  run.done=run.round
  if(run.done>collection.best){collection.best=run.done;persistLoot()}
- queue=[];spawned=0
+ queue=[];spawned=0;run.incomingBoss=null
  makeAssault(run.round+1,clock+4)
  message('무한 '+run.done+'차 방어 성공 · 4초 후 다음 공세')
  sound.cue('up')
+ if(run.incomingBoss||run.done%5===0)shop()
  hud()
 }
 function dropRelic(e){
@@ -202,7 +212,7 @@ function ultimate(u){
  if(ids(id,74,77,78,99))points=targets
  if(id===76)points=[center,...targets.filter(e=>e!==center).slice(0,9)]
  if(id===73)hp=min(10,hp+1)
- if(id===75)fields.push({id,d:center.d,x:center.x,y:center.y,color:hcols[2],life:8})
+ if(id===75)fields.push({id,lane:center.lane,d:center.d,x:center.x,y:center.y,color:hcols[2],life:8})
  if(id===77){
   run.haste=10
   for(let a of towerList()){a.stun=a.ink=0;emit(id,a,a,.62,'clean')}

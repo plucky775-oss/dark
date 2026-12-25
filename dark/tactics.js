@@ -1,21 +1,10 @@
 // Purchases are local to a run. Never modify the campaign or the atlas cache.
 const complete=()=>state==='won'||state==='lost'
-function groundAt(p){
- let best=Infinity,point
- for(let i=1;i<route.length;i++){
-  let [x,y]=route[i-1],dx=route[i][0]-x,dy=route[i][1]-y
-  let f=sat(((p.x-x)*dx+(p.y-y)*dy)/(dx*dx+dy*dy))
-  let q={x:x+dx*f,y:y+dy*f,d:dist[i-1]+(dist[i]-dist[i-1])*f}
-  let delta=gap(p,q)
-  if(delta<best){best=delta;point=q}
- }
- return {point,distance:best}
-}
 function blockedAt(p){
  if(!p||!Number.isFinite(p.x+p.y)||p.x<33||p.x>927||p.y<65||p.y>514)return '전장 가장자리에서 조금 안쪽으로 옮기세요.'
  if(groundAt(p).distance<50)return '길에서 한 칸 이상 떨어진 곳을 선택하세요.'
  if(towerList().some(a=>nearBy(a,p,58)))return '다른 방어장치와 너무 가깝습니다.'
- if(nearBy(p,{x:route.at(-1)[0],y:route.at(-1)[1]},70))return '결정에서 조금 더 떨어진 곳을 선택하세요.'
+ if(nearBy(p,{x:stage.route.at(-1)[0],y:stage.route.at(-1)[1]},70))return '결정에서 조금 더 떨어진 곳을 선택하세요.'
  return ''
 }
 function clearMode(){
