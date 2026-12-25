@@ -490,6 +490,8 @@ function fieldStep(e,dt){
 }
 function moveFactor(e){
  let i=e.id,f=(e.slow>0?.75:1)*(e.tailwind||e.breeze>0?1.25:1)
+ if(e.rankType==='runner')f*=i===2?1.15:1.65
+ if(e.rankType==='captain')f*=.89
  if(i===20)f*=1+.1*e.count
  if(i===36&&e.group>=4)f*=1.35
  if(i===38&&e.t>=4-1e-6){

@@ -59,17 +59,34 @@ const perk=i=>run.perks.includes(i)
 const chargeRate=()=>1+training.levels[1]*.03+(perk(6)?.25:0)
 const ultRate=()=>chargeRate()*(run.gift===4?1.2:1)
 const rapidRate=()=>1+training.levels[3]*.02+(perk(8)?.07:0)
+const draftSeconds=8
+let handsFree=false
+try{handsFree=localStorage.getItem('dark-defense-auto-perks')==='1'}catch{}
+function recommended(offers,initial=false){
+ const choices=initial?[1,2,8,0,3,4,7,6,5]:[
+  hp<=6?3:-1,4,8,0,stage.boss?5:-1,allies.some(u=>isHero(u.id))?1:-1,2,9,5,6,7,11,3,10
+ ]
+ return choices.find(i=>offers.includes(i))??offers[0]
+}
 function offerDraft(round){
  // Endless replenishes one-use supplies after the first five assaults.
  const pool=shuffled(perks.length).filter(i=>!perk(i)&&(!ids(i,1,6)||allies.some(u=>isHero(u.id))))
  const offers=pool.slice(0,3)
  for(const i of [2,3,11])if(offers.length<3&&!offers.includes(i))offers.push(i)
- run.draft={round,offers}
- openDraft(run.draft)
+ run.draft={round,offers,auto:recommended(offers),left:draftSeconds}
+ if(handsFree)takePerk(run.draft,run.draft.auto)
+}
+function advanceDraft(dt){
+ const d=run.draft
+ if(!d)return
+ // Keep the same selection time at 1×, 2× and 3×. A new assault
+ // always settles any remaining choice before offering another.
+ d.left-=dt
+ if(d.left<=1e-7)takePerk(d,d.auto)
 }
 function takePerk(draft,i){
- if(!draft||run.draft!==draft||!draft.offers.includes(i)||state!=='live')return false
- run.draft=null;run.prepared=draft.round
+ if(!draft||run.draft!==draft||!draft.offers.includes(i)||!['live','pause'].includes(state))return false
+ run.draft=null;run.lastPerk=i;run.picks++
  if(!perk(i))run.perks.push(i)
  if(i===2)coins+=75
  if(i===3){coins+=max(0,hp+3-10)*15;hp=min(10,hp+3)}

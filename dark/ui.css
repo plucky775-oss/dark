@@ -331,7 +331,6 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #choices.training svg{width:34px;height:34px}
 #choices.training small,#choices.training em{font-size:12px}
 #choices.training strong{font-size:15px}
-#choices.draft small{word-break:keep-all}#choices.draft button{background:radial-gradient(ellipse at top,#3d345d,#1b203b 72%);border-color:#847197}
 #after button+button{margin-left:8px}
 #growth{font-weight:700;color:#ffdb89;margin:10px auto;line-height:1.6}
 #king.formTwo{border-color:#de6699;background:linear-gradient(120deg,#501e44,#2d1937)}
@@ -352,6 +351,38 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
  #choices .pic{width:33px;height:33px}
  #choices.forge button,#choices.confirmForge button{padding:8px;gap:6px}
  #after button{font-size:12px;padding:8px 7px}
+}
+
+/* Inline upgrades have the same footprint before, during and after a pick. */
+#perkBar{height:88px;position:relative;border-top:1px solid #39435a;background:linear-gradient(105deg,#1c233b,#12182a 70%);padding:6px 12px 9px}
+#perkStatus{height:100%;display:flex;align-items:center;gap:8px;justify-content:space-between}
+#perkBar strong,#perkBar small{display:block;font-size:14px;line-height:1.45;color:#ffe7b8}
+#perkBar small{color:#c4cfe4;font-size:12px;margin-top:2px}
+#autoPerks{display:flex;align-items:center;flex:none;gap:8px;padding:9px;font-size:13px;border-color:#485370;color:#d2dcf2}
+#autoPerks i{border-radius:12px;background:#44516a;height:18px;width:32px;padding:3px}
+#autoPerks i:before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:#edf2ff}
+#autoPerks[aria-pressed=true]{color:#ffe4a6;border-color:#9f814f}
+#autoPerks[aria-pressed=true] i{background:#c79750}
+#autoPerks[aria-pressed=true] i:before{margin-left:auto}
+#perkStatus:not([hidden])+#offerHeading{display:none}
+#offerHeading{display:flex;justify-content:space-between;align-items:center;height:20px;margin-bottom:3px}
+#offerHeading strong,#pickClock{font-size:12px;color:#ffda90}
+#livePicks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#livePicks button{display:flex;justify-content:center;text-align:left;align-items:center;gap:9px;background:linear-gradient(115deg,#322e50,#212841);border:1px solid #605d85;padding:2px;height:49px;line-height:1.2}
+#livePicks button.recommended{border-color:#ffce77;background:linear-gradient(115deg,#4f382e,#30283a);box-shadow:inset 0 0 10px #ffbe431a}
+#livePicks button:hover{border-color:#fff0bf}
+#livePicks svg{width:31px}
+#livePicks small{margin:0}
+.pickTime{position:absolute;bottom:0;left:0;height:3px;background:#ffd483;width:100%;transform-origin:left}
+@media(max-width:1000px){
+ #livePicks button{gap:4px}#livePicks svg{width:23px}
+ #perkBar strong{font-size:12px}#perkBar small{font-size:11px}
+}
+@media(max-width:540px){
+ #perkBar{padding:5px 5px 8px}
+ #autoPerks{gap:4px;padding:10px 5px;font-size:11px}
+ #livePicks{gap:4px}#livePicks button{text-align:center;padding:0;letter-spacing:-.35px}
+ #livePicks svg{display:none}#livePicks small{font-size:10px}
 }
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}

@@ -19,8 +19,49 @@ function crest(k,col){
  ]
  return '<svg viewBox="0 0 44 44" aria-hidden="true" style="color:'+col+'"><path d="M22 1L41 12V32L22 43L3 32V12Z" fill="currentColor" opacity=".11"/><path d="M22 1L41 12V32L22 43L3 32V12Z" fill="none" stroke="currentColor" opacity=".62"/><path d="'+icons[k]+'" transform="translate(6 6)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 }
-function openDraft(draft){
- openCouncil('draft',draft)
+// Only rebuild the buttons when the offer changes so taps and focus survive frames.
+const perkBrief=['장치 피해 +7%','영웅 피해 +18%','즉시 +75 G','내구도 +3','사거리 +7%','정예·보스 +14%','스킬 충전 +25%','둔화 적 등 +16%','장치 공속 +7%','결정 근처 +24%','봉쇄 시간 −35%','조합 +70% · 30 G']
+let displayedOffer,barKey=''
+$('autoPerks').onclick=()=>{
+ handsFree=!handsFree
+ try{localStorage.setItem('dark-defense-auto-perks',handsFree?'1':'0')}catch{}
+ if(handsFree&&run.draft)takePerk(run.draft,run.draft.auto)
+ drawUpgradeBar()
+}
+function drawUpgradeBar(){
+ const d=run.draft,box=$('livePicks')
+ if(displayedOffer!==d){
+  displayedOffer=d
+  $('perkStatus').hidden=!!d;box.hidden=!d
+  box.replaceChildren()
+  if(d){
+   for(const i of d.offers){
+    const [name,desc,k]=perks[i],best=i===d.auto
+    const b=button('',()=>{if(takePerk(d,i))drawUpgradeBar()},best?'recommended':'')
+    b.dataset.perk=i
+    b.title=desc
+    b.setAttribute('aria-label',name+' · '+desc+(best?' · 추천':''))
+    b.innerHTML=crest(k,crestColors[k])+'<span><strong>'+name+'</strong><small>'+perkBrief[i]+'</small></span>'
+    box.append(b)
+   }
+   box.append(Object.assign(document.createElement('i'),{className:'pickTime'}))
+  }
+ }
+ if(d){
+  const text=Math.ceil(d.left)+'초 뒤 금색 강화 자동 적용'
+  if($('pickClock').textContent!==text)$('pickClock').textContent=text
+  box.lastChild.style.transform='scaleX('+sat(d.left/draftSeconds)+')'
+  return
+ }
+ const key=[stage.wave,state,run.gift,run.options,run.round,run.lastPerk,handsFree,run.endless].join('/')
+ if(key===barKey)return
+ barKey=key
+ const ready=state==='ready',i=run.lastPerk
+ const chosen=run.gift<0?recommended(run.options,true):run.gift
+ $('perkTitle').textContent=i!==null?perks[i][0]+' 적용':(run.gift<0?'시작 시 자동 선택 · ':'특수 능력 · ')+gifts[chosen][0]
+ $('perkTip').textContent=i!==null?perks[i][1]:ready?(run.gift<0?'상단의 능력 선택에서 직접 고를 수 있어요':gifts[chosen][1]):stage.wave<=10?'푸른 보호막 뒤로 금빛 잔상을 남기는 돌격병이 따라옵니다':handsFree?'공세마다 추천 강화를 즉시 받습니다':'2차 공세부터 여기서 강화를 선택하세요'
+ $('autoPerks').setAttribute('aria-pressed',String(handsFree))
+ $('perkBar').hidden=complete()
 }
 function showForge(u,container){
  const ok=u.lvl>=2&&candidates(u).length>0
@@ -47,8 +88,6 @@ function towerCard(box,u,title,desc,action){
 }
 function openCouncil(tab,start=false){
  const box=$('choices'),footer=$('after')
- if(run.draft&&tab!=='draft')return
- $('dismiss').hidden=tab==='draft'
  box.replaceChildren();footer.replaceChildren()
  book.scrollTop=0
  box.className=tab
@@ -60,23 +99,9 @@ function openCouncil(tab,start=false){
   return b
  }
  $('kicker').textContent=(run.endless?'∞ 무한 방어':String(stage.wave).padStart(2,'0')+'판')+'　·　'+stage.map
- if(tab==='draft'){
-  const draft=start
-  box.className='gift draft'
-  $('cTitle').textContent=draft.round+'차 공세 · 강화 선택'
-  $('lead').textContent='전투가 멈췄습니다. 한 가지를 고르면 즉시 다음 공세가 시작됩니다.'
-  for(const i of draft.offers){
-   const [name,detail,icon]=perks[i]
-   const b=card(icon,name,detail,ids(i,2,3)?'즉시 받기':'이번 전투에 적용',()=>{
-    if(takePerk(draft,i)){book.close();shop();message(name+' 적용')}
-   })
-   b.dataset.perk=i
-  }
-  const ev=run.events.find(v=>v.round===draft.round)
-  footer.textContent=(ev?'이번 공세 · '+incidents[ev.i][0]+'　':'')+(run.perks.length?'보유 강화 · '+run.perks.map(i=>perks[i][0]).join(' / '):'전투가 끝나면 공세 강화가 초기화됩니다.')
- }else if(tab==='bonuses'){
+ if(tab==='bonuses'){
   $('cTitle').textContent='공세 강화'
-  $('lead').textContent='1차 공세는 특수 능력을 선택해 시작합니다. 이후 매 공세 직전에 세 가지 중 하나를 고르세요.'
+  $('lead').textContent='2차 공세부터 전장 아래에서 하나를 고르세요. 8초가 지나면 금색으로 표시한 강화를 받습니다. 자동 강화를 켜면 즉시 받습니다.'
   const list=run.perks.length?run.perks:perks.map((_,i)=>i)
   box.className='codex'
   for(const i of list){
@@ -156,10 +181,9 @@ function openCouncil(tab,start=false){
   $('cTitle').textContent=run.gift<0?'특수 능력을 하나 고르세요':'이번 전투의 특수 능력'
   $('lead').textContent=run.gift<0?'무작위로 뽑힌 세 가지 중 하나를 고르면 이번 판이 끝날 때까지 유지됩니다.':'새 전투를 준비할 때 다시 선택할 수 있습니다.'
   for(let i of run.gift<0?run.options:[run.gift]){
-   const b=card([9,8,6,1,11,0,2,5,4][i],...gifts[i],run.gift<0?start?'선택 후 시작':'선택':'적용 중',()=>{
+   const b=card([9,8,6,1,11,0,2,5,4][i],...gifts[i],run.gift<0?'선택':'적용 중',()=>{
     if(!chooseGift(i))return
     book.close();sound.cue('up');shop();hud()
-    if(start)$('go').click()
    })
    if(run.gift>=0)b.onclick=()=>book.close()
   }
@@ -195,7 +219,6 @@ function openCouncil(tab,start=false){
  }
  if(!book.open){sound.stop();book.showModal();book.scrollTop=0}
 }
-book.addEventListener('cancel',e=>{if(run?.draft)e.preventDefault()})
 $('training').onclick=()=>openCouncil('training')
 $('bonuses').onclick=()=>openCouncil('bonuses')
 $('forge').onclick=()=>openCouncil('forge')

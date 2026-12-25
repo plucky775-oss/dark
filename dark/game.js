@@ -163,7 +163,7 @@ $('go').onclick=()=>{
  if(state=='ready'&&!allies.length)return message('먼저 방어장치나 영웅을 배치하세요')
  if(state==='lost')return setup(stage.wave,run.endless)
  if(state==='won')return stage.wave===60?setup(60,true):setup(stage.wave+1)
- if(state==='ready'&&run.gift===-1)return openCouncil('gift',true)
+ if(state==='ready'&&run.gift===-1)chooseGift(recommended(run.options,true))
  if(state==='live')sound.stop()
  else if(state==='ready'){coins+=training.levels[4]*10;if(run.gear===0)coins+=45;sound.cue('start')}
  state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
@@ -172,13 +172,9 @@ $('speed').onclick=()=>{tempo=tempo==1?2:tempo==2?3:1;$('speed').textContent=tem
 $('restart').onclick=()=>setup(stage.wave,run.endless)
 $('stagePick').onchange=e=>setup(+e.target.value)
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
-function tick(dt){
- if(run.draft||state!=='live')return
- const q=queue[spawned]
- if(q&&q.round>run.prepared&&q.at<=clock+dt){
-  offerDraft(q.round)
-  return
- }
+function tick(dt,speed=tempo){
+ if(state!=='live')return
+ advanceDraft(dt/speed)
  clock+=dt;encounterStep();run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
  while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
  auras()
@@ -198,7 +194,7 @@ function tick(dt){
  if(run.endless&&hp>0&&spawned===queue.length&&!foes.length){newDepth();return}
  if(hp<=0||spawned==queue.length&&!foes.length){
  const won=hp>0,stars=won?(hp===10?3:hp>=6?2:1):0
- run.film=null;run.films=[];state=won?'won':'lost'
+ run.draft=null;run.film=null;run.films=[];state=won?'won':'lost'
  clearMode();focus=null;choice=79
  if(won&&!run.endless){
   run.earned=max(0,stars-(clears[stage.wave]||0))
@@ -219,7 +215,7 @@ function paintField(){
  if(focus){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
- let enemy=u.id<73,s=enemy?u.boss?1.18:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
+ let enemy=u.id<73,s=enemy?u.boss?1.18:u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
  let target=enemy?min(1,u.vel/26):u.dest?1:0
  if(!enemy&&isHero(u.id))el(u.x,u.y,20,7,'#122543bb',hcols[heroIndex(u.id)],2.6)
@@ -288,11 +284,10 @@ function gameFrame(dt){
  if(!$('council').open&&(state==='ready'||state==='live'))fieldTime+=dt*rateNow
  if(state==='live'&&!$('council').open){
   tickDebt+=dt*rateNow
-  while(tickDebt>=.025-1e-9&&state==='live'&&!run.draft){tick(.025);tickDebt-=.025}
-  if(run.draft)tickDebt=0
+  while(tickDebt>=.025-1e-9&&state==='live'){tick(.025,rateNow);tickDebt-=.025}
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
- updateMeters();paintField();drawReactions()
+ updateMeters();paintField();drawReactions();drawUpgradeBar()
  c.setTransform(1.6,0,0,1.6,0,0);drawFilm();incidentLabel()
 }
 stages()

@@ -1,5 +1,5 @@
 // Base seconds per assault at 1×. Stage 1 is the shorter introduction.
-const assaultSeconds=[32.5,66,66,68,62,72,71,69,72,77,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98]
+const assaultSeconds=[26,40,43,44,47,48,49,51,53,56,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98]
 const gifts=[
  ['선발대','전투 시작 시 65 G를 받습니다.'],
  ['정밀 조준','모든 방어장치의 사거리가 12% 늘어납니다.'],
@@ -60,10 +60,24 @@ function shuffled(n){
  return order
 }
 function initRun(endless){
- run={endless,perks:[],prepared:1,draft:null,events:[],earned:0,film:null,films:[],round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
+ run={endless,perks:[],picks:0,lastPerk:null,draft:null,events:[],earned:0,film:null,films:[],round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
   unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
  if(endless)makeAssault(1,0)
  else for(let r=1;r<=5;r++)makeAssault(r,(r-1)*assaultSeconds[stage.wave-1])
+}
+// The first two regions alternate shielded vanguards, short rushes
+// and a captain with escorts. Use existing species in their original order.
+const openingHealth=[2.50,2.08,1.86,2.15,2.31,1.85,2.11,2.25,2.28,2.18]
+function openingEntry(entry,k,j,n){
+ const r=entry.round
+ const captain=k===2&&j===n-3&&(r===3||r===5&&!stage.boss)
+ const guard=!captain&&(j===0&&k>0||r>=3&&j===Math.floor(n/2))
+ const runner=!guard&&!captain&&(j===1||j===n-2||r===4&&j%3===2)
+ if(captain)entry.rank='captain'
+ else if(guard)entry.rank='guard'
+ else if(runner)entry.rank='runner'
+ if(j===0||j===1||j===n-3)entry.gap=.52
+ if(j===n-1)entry.gap=2.15
 }
 function makeAssault(r,from){
  planIncidents(r,from)
@@ -83,7 +97,9 @@ function makeAssault(r,from){
    const count=lanes.length,lead=(r-1+k)%count
    const offset=j<count?j:count+Math.floor((j-count)/(base===4?1:3))
    const lane=(lead+offset)%count
-   group.push({id,round:r,elite,gap,lane})
+   const entry={id,round:r,elite,gap,lane}
+   if(w.wave<=10)openingEntry(entry,k,j,pack.length)
+   group.push(entry)
   }
  }
  // Spread out Nibel and the freeze casters so that both cannot lock the line at once.
@@ -94,14 +110,14 @@ function makeAssault(r,from){
  for(let j=0;j<group.length;j++){
   const entry=group[j]
   if(boss&&j===Math.floor(group.length*bossArrival)){
-   run.incomingBoss={id:boss,at:at-.38,round:r,lane:((boss-61)+Math.floor((r-1)/5))%lanes.length}
+   run.incomingBoss={id:boss,at:at-(w.wave<=10?.14:.38),round:r,lane:((boss-61)+Math.floor((r-1)/5))%lanes.length}
    queue.push(run.incomingBoss)
   }
   entry.at=j<lanes.length?from:at
   queue.push(entry);at+=entry.gap*factor
  }
 }
-function bossScale(wave){return (wave===60?1.64:wave===55?1.84:2.42-.16*wave/60)*(1.05+.40*sat((46-wave)/32))}
+function bossScale(wave){return (wave===60?1.64:wave===55?1.84:2.42-.16*wave/60)*(1.05+.40*sat((46-wave)/32))*(wave===5?1.23:wave===10?1.37:1)}
 function strength(r,boss){
  const late=stage.wave/60
  if(boss)return bossScale(stage.wave)*(1.12**Math.max(0,r-5))
@@ -112,13 +128,21 @@ function strength(r,boss){
 }
 function beginEntry(q){
  if(run.round!==q.round){
+  if(run.draft)takePerk(run.draft,run.draft.auto)
   if(run.endless)run.loot=-1
   run.round=q.round
   hp=min(10,hp+(run.gift===5?2:0)+(run.gear===1?1:0))
-  message(q.round+'차 공세 · '+(q.round===5&&!run.endless?'최후의 방어':'적 증원'))
+  offerDraft(q.round)
   sound.cue('start',480,.5)
  }
- spawn(q.id,0,false,q)
+ const enemy=spawn(q.id,0,false,q)
+ if(stage.wave<=10&&!enemy.boss){
+  enemy.rankType=q.rank
+  const hpBoost=openingHealth[stage.wave-1]*(q.rank==='captain'?(q.round===5?4.2:3.1):1)
+  enemy.hp=enemy.max=Math.round(enemy.max*hpBoost)
+  if(q.rank==='guard')enemy.shield=Math.round(enemy.max*.48)
+  if(q.rank==='captain')sound.cue('roar',enemy.x,.6)
+ }
 }
 function chooseGift(i){
  if(state!=='ready'||run.gift!==-1||!run.options.includes(i))return false

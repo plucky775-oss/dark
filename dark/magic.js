@@ -206,6 +206,19 @@ function spellArt(b,preview=false){
 function statusArt(e,t){
  let i=e.id,z=magicColor(i),r=e.boss?45:20,h=e.boss?40:19
  begin(e.x,e.y)
+ if(e.rankType==='captain'){
+  el(0,1,25,8,'#ffae3329','#ffbd58',1.6)
+  begin(0,-66+1.5*sin(t*4))
+  poly('#ffbe4d',-11,-6,-5,-1,0,-10,5,-1,11,-6,8,4,-8,4)
+  ln('#fff3b0',2,-7,5,7,5)
+  star(0,-2,3,'#fffce8',t)
+  end()
+ }else if(e.rankType==='runner'){
+  for(let j=0;j<3;j++){
+   let x=-(11+7*sin(j+t*12))*e.face,y=-j*7-6
+   ln('#ffbd48c9',1.8,x,y,x-e.face*(22-j*4),y+1)
+  }
+ }
  if(e.wet>0){
   el(0,0,r*1.1,r*.35,'#36baff44','#b7ffff',1)
   glimmer(r,r*.35,t*2,'#80ecff',4)
