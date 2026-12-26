@@ -109,6 +109,11 @@ function openCouncil(tab){
    row.innerHTML=crest([6,9,4][i],color)+'<span><strong>'+title+'</strong><small>'+desc+'</small></span>'
    box.append(row)
   }
+  if(!run.endless){
+   const row=document.createElement('div')
+   row.innerHTML=crest(7,'#edacff')+'<span><strong>균열 · 3~5웨이브</strong><small>3·5차 공세에 길 중간에서 적이 나옵니다. 열리기 8초 전부터 신의 손길로 봉인할 수 있습니다.</small></span>'
+   box.append(row)
+  }
   footer.textContent=chapterOf(stage.wave)===1?'체력이 절반이 되면 뿌리 결계가 펼쳐집니다. 꽃봉오리를 둘 다 누르면 결계가 깨지고 오르목이 기절합니다.':'보스는 체력이 절반으로 줄면 변신하고 9초마다 추가 기술을 사용합니다.'
   if(run.incomingBoss){
    const [title,spell]=forms[run.incomingBoss.id-61]
@@ -143,6 +148,7 @@ function openCouncil(tab){
   $('cTitle').textContent='합체 도감 · 15종'
   $('lead').textContent='레벨 2 이상 장치 두 대와 80G가 필요합니다. 처음 누른 칸에 합쳐집니다. 두 무기는 계속 공격하고, 4초마다 합체 기술을 씁니다. 5회 충전되면 장치 아래 번개를 눌러 강화 기술을 쓸 수 있습니다. 두 장치 모두 설치 10초 후부터 자폭할 수 있고, 두 무기의 효과가 함께 발동합니다.'
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">신의 손길 · 60초마다</h3><p>전장을 누른 채 조준하고 손을 떼세요. 반경 2.5칸 안의 일반 적에게 최대 체력의 80%, 정예에게 50%, 보스에게 8% 피해를 줍니다. 보호막이 먼저 피해를 받습니다.</p><p>장치는 50%, 합체 장치는 35%, 영웅은 40%를 잃습니다. 0%가 되면 10초간 쉬고 완전히 회복합니다. 붉게 빛나는 장치를 5초 안에 자폭시키면 피해가 2배, 반경이 1.3배가 됩니다.</p>')
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">3웨이브부터 · 균열과 결전탄</h3><p>3차와 5차 공세에는 길 한가운데 보랏빛 균열이 열립니다. 8초 안에 신의 손길로 균열을 맞히면 적은 원래 입구에서 출발합니다. 아군 피해에 주의하세요.</p><p>최고 레벨 장치를 누르고 220 G로 결전탄을 장전하세요. 15초 동안 사격 피해가 65% 증가합니다. 합체 장치는 두 무기가 모두 5레벨이면 함께 강화됩니다. 재사용은 장전 후 30초입니다.</p>')
   for(const [idx,[name,desc,color,a,b,,icon]] of designs.entries()){
    const row=document.createElement('div')
    row.innerHTML=crest(icon,color)+'<span><strong style="color:'+color+'">'+name+'</strong>　'+schools[a]+' + '+schools[b]+'<small>'+desc+'</small><small class="blastBook">자폭 · '+finishers[idx][0]+'</small></span>'
@@ -246,6 +252,8 @@ function presentResult(won,stars){
  $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'스테이지 최고 기록 ★ '+chapterStars(chapterOf(stage.wave))+' / 15':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
  const ops=run.ops,stats=ops.links.map((n,i)=>n?crossfire[i].name+' '+n+'회':'').filter(Boolean)
  stats.push('지휘 '+ops.casts.reduce((a,b)=>a+b,0)+'회')
+ if(ops.seals)stats.push('균열 봉인 '+ops.seals+'회')
+ if(ops.salvos)stats.push('결전탄 '+ops.salvos+'회')
  if(ops.hands)stats.push('신의 손길 '+ops.hands+'회')
  if(ops.blasts)stats.push('자폭 '+ops.blasts+'회 · '+(ops.blastKills||0)+'명 처치')
  if(ops.lastStrikes)stats.push('최후의 일격! '+ops.lastStrikes+'회')

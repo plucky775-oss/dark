@@ -124,7 +124,7 @@ const mobile=(()=>{
   }else{
    const title=document.createElement('strong'),copy=document.createElement('small')
    title.textContent=name||(choice>0?info(choice)[0]:'장치를 선택하세요')
-   copy.textContent=buy.textContent.replace(title.textContent+' · ','').replace(buy.firstElementChild?.textContent||'', '').trim()
+   copy.textContent=buy.textContent.replace(buy.firstElementChild?.textContent||'', '').replace(title.textContent+' · ','').trim()
    summary.append(title,copy)
    const tip=document.createElement('p')
    const pair=shopBox.querySelector('.pairGuide')
@@ -149,7 +149,9 @@ const mobile=(()=>{
   const armed=run.ops.armed
   const tip=handAim?'길게 눌러 조준 · 손을 떼면 아군도 피해를 입어요':
    repairing(focus)?(isHero(focus.id)?'영웅 회복 중':'장치 수리 중')+' · '+Math.ceil(focus.repairUntil-clock)+'초':
-   blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:focus?.core?designs[focus.design][0]+' · '+designs[focus.design][1]:
+   blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:
+   salvoTier(focus)?focus.cell+' · 결전탄 15초간 사격 피해 +65% · 재사용 30초':
+   focus?.core?designs[focus.design][0]+' · '+designs[focus.design][1]:
    anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
    armed>=0?commands[armed].hint:

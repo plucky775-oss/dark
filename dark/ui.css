@@ -484,6 +484,14 @@ button:disabled{opacity:.53;cursor:default}
 #shop .purpose{display:block;letter-spacing:.15px;margin-bottom:2px;font-size:13px}
 #choices.codex .combineTitle{grid-column:1/-1;color:#ffdfa3;padding:12px 0 0}
 
+/* Reserve the top row so opening and sealing a rift never shifts the target. */
+#battle .top #incident{flex:1;min-width:0;border-radius:5px}
+#battle .top:has(#incident:not([hidden])) :is(.line,#landName){display:none}
+@media(max-width:940px){
+ #battle .top:has(#incident:not([hidden])) select{max-width:26%}
+ #battle .top #incident{font-size:11px;gap:6px;padding:5px 7px}
+}
+
 /* Keep the map and touch controls inside the visible part of a phone screen. */
 .playingPhone,.playingPhone body{height:100%;overflow:hidden;overscroll-behavior:none}
 .playingPhone header,.playingPhone main{display:none}
@@ -911,6 +919,17 @@ button:disabled{opacity:.53;cursor:default}
  #pRun #gridMode[aria-pressed=true]{color:#9bf8ff;border-color:#67bdbf}
  #pRun #go{flex:1.6}
  #pRun #pZoom{flex:.89}
+}
+
+#shop .blastActions .salvoKey,#pocket #pDetail .blastActions .salvoKey{
+ background:linear-gradient(125deg,#254269,#19263d);border-color:#66dceb;color:#b7fbff;box-shadow:none
+}
+#shop .blastActions .salvoKey.charged,#pocket #pDetail .blastActions .salvoKey.charged{
+ opacity:1;background:#124451;color:#ecfffe;border-color:#a6ffff
+}
+
+@container (width < 290px){
+ #pocket #pDetail .blastActions button{white-space:normal;word-break:keep-all;font-size:11px;line-height:1.15;padding:2px 1px}
 }
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}

@@ -12,7 +12,35 @@ function planIncidents(round,from){
  const lane=Math.floor(Math.random()*lanes.length)
  run.events.push({i,at,lane,round})
 }
+// Divert one existing squad per breach. Match its actual road, keep the
+// opening salvo intact and never reschedule a monster or move a living one.
+function planRift(group,from,span){
+ const wave=waveOf(stage.wave),limit=wave-1
+ // The winged horse can sprint at 2.4× speed. Keep it on the full road.
+ const eligible=group.filter(q=>q.at>=from+span*.23&&!q.elite&&q.id!==49&&q.rank!=='captain'&&q.rank!=='runner')
+ let squad=[]
+ for(const q of eligible){
+  const pack=eligible.filter(v=>v.lane===q.lane&&v.at>=q.at&&v.at<=q.at+7).slice(0,limit)
+  if(pack.length>squad.length)squad=pack
+  if(squad.length===limit)break
+ }
+ if(!squad.length)return
+ const {at,lane}=squad[0],d=lanes[lane].length*[.36,.46,.55][wave-3]
+ const [x,y]=pos(d,lane)
+ const gate={at,lane,d,x,y,count:squad.length,end:squad.at(-1).at+1.1}
+ run.rifts.push(gate)
+ for(const q of squad)q.rift=gate
+}
+const riftWarning=8
+function activeRift(){
+ return !complete()&&run.rifts.find(r=>!r.sealed&&clock>=r.at-riftWarning&&clock<r.end)
+}
 function encounterStep(){
+ const gate=activeRift()
+ if(gate&&!gate.warn){
+  gate.warn=true
+  sound.cue('alert',gate.x,.75)
+ }
  const ev=run.events[0]
  if(!ev||ev.at-clock>6)return
  if(!ev.warn){

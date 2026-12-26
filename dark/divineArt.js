@@ -133,6 +133,12 @@ function drawHandTarget(){
   end()
   deckMark(u.x,max(16,u.y-66),(u.integrity??100)<=handRisk(u)?'정지 10초':'−'+handRisk(u)+'%','#ffaaa1',1.15)
  }
+ const gate=activeRift()
+ const seal=gate&&!gate.open&&clock<gate.at&&inHand(p,gate)
+ if(seal){
+  el(gate.x,gate.y,45,32,'#06453555','#85ffdc',4)
+  deckMark(gate.x,gate.y,'봉인', '#85ffdc',s)
+ }
  const text='적 '+targets.length+'명  ·  아군 '+friends.length+'명'+(friends.length?' 피해':' 안전')
  // Keep the risk count in the visible portion of the map when panned.
  const boardBox=board.getBoundingClientRect()

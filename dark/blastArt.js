@@ -30,6 +30,15 @@ function syncBlastButton(){
   const text='범위 내 '+count+'명'+(b.charged?' · '+Math.ceil(b.unit.overloadUntil-clock)+'초':'')
   if(node&&node.textContent!==text)node.textContent=text
  }else{
+  const load=$('salvo')
+  if(load){
+   const active=max(salvoLeft(focus),focus.core?salvoLeft(focus.core):0),wait=salvoWait(focus)
+   const label=active?'결전탄 '+active+'초':wait?'대기 '+wait+'초':'결전탄 '+salvoPrice+'G'
+   if(load.textContent!==label)load.textContent=label
+   load.classList.toggle('charged',!!active)
+   const disabled=!canSalvo(focus)
+   if(load.disabled!==disabled)load.disabled=disabled
+  }
   const node=$('armBlast')
   if(!node)return
   const wait=blastWait(focus)

@@ -115,7 +115,7 @@ function carryWave(stars){
  saveStage()
  showWave()
  shop();hud()
- const next=stage.boss?'보스 · '+stage.boss.name:'WAVE '+waveOf(stage.wave)+' 준비'
+ const next=stage.boss?'보스 · '+stage.boss.name:waveOf(stage.wave)===3?'균열 출현 · 최고 레벨 장치에 결전탄 개방':'WAVE '+waveOf(stage.wave)+' 준비'
  message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+next+(rewards.length?' · '+rewards.map(id=>info(id)[0]).join(', ')+' 합류':'')+(run.unsaved?' · 저장 실패':''))
  sound.cue('up',480)
  if(rewards.length)sound.unlock(rewards)
@@ -158,7 +158,7 @@ function hud(){
   let text=gateLabel(battleMap)+' 방어'
   if(state==='live'&&next){
    const simultaneous=queue[spawned+1]?.at===next.at
-   text=warning?'보스 '+gateSide(lanes[boss.lane].points[0]):simultaneous?'동시 진입':'다음 '+gateSide(lanes[next.lane].points[0])
+   text=next.rift&&!next.rift.sealed?'균열 진입':warning?'보스 '+gateSide(lanes[boss.lane].points[0]):simultaneous?'동시 진입':'다음 '+gateSide(lanes[next.lane].points[0])
   }
   $('fronts').textContent=text
   $('fronts').classList.toggle('bossGate',!!warning)
@@ -231,7 +231,14 @@ function shop(){
  if(cost&&!u.core)el.querySelector('.buy').append('　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1))
  else if(!cost)el.querySelector('.buy').append('　·　최고 레벨')
  if(cost)line.append(button('강화 '+cost+' G',()=>{if(!improve(u))message('골드가 부족합니다')}))
- line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;if(mobile.enabled&&!window.confirm(info(u.id)[0]+' 판매를 확정할까요?'))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
+ else if(salvoTier(u)){
+  const load=button('',()=>{if(buySalvo(u))syncBlastButton()},'salvoKey')
+  load.id='salvo'
+  load.title='결전탄 · 15초간 사격 피해 +65% · 재사용 30초'
+  el.querySelector('.buy').append(' · 결전탄 15초간 사격 피해 +65%')
+  line.append(load)
+ }
+ line.append(button('판매 '+Math.floor(u.value*.7)+'G',()=>{if(complete()||!allies.includes(u))return;if(mobile.enabled&&!window.confirm(info(u.id)[0]+' 판매를 확정할까요?'))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
  }
  }
  if(!blastAim&&u.integrity<100){
@@ -369,7 +376,7 @@ function finishBattle(won){
  if(run.bossSlain){
   // Cancel all remaining spawns and effects without granting phantom kills.
   queue.length=spawned;mark=null;run.incomingBoss=run.impact=null
-  run.events=[];run.ops.fx=[];run.fx=[];foes=[];fields=[];shots=[];bursts=[]
+  run.events=[];run.rifts=[];run.ops.fx=[];run.fx=[];foes=[];fields=[];shots=[];bursts=[]
  }
  clearMode();focus=null;choice=79
  if(won&&!run.endless){
@@ -440,6 +447,7 @@ function paintField(){
  if(enemy){
  const size=bossSize(u),w=u.boss?68*bossMagnification:31
  const y=max(10,u.y-(u.boss?112*size:59)),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
+ if(u.fromRift)gem(u.x-22,y,5,'#de90ff',1.35)
  if(u.elite)gem(u.x-38,y,4,'#ffb246',1.5)
  if(u.armor>0){
   el(u.x,u.y-42*size,57*size,44*size,'#ff6ddc22','#ffd17a',1.4)
@@ -484,8 +492,10 @@ function gameFrame(dt){
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
  updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0)
+ drawRiftBadge()
  if(fusion)drawFusion()
  else for(const u of allies){
+  if(u.salvoUntil>clock||u.core?.salvoUntil>clock)drawSalvo(u)
   drawAllyHealth(u)
   if(ultimateReady(u))readySparkles(u)
   if(u.core&&!complete()&&!repairing(u))drawCoreCharge(u)

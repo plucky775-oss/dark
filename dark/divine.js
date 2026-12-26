@@ -45,6 +45,13 @@ function castHand(p){
  run.ops.hands=(run.ops.hands||0)+1
  for(const u of friends)damageAlly(u)
  handImpact={x:p.x,y:p.y,time:0,hits:friends.map(u=>({x:u.x,y:u.y,loss:handRisk(u),down:repairing(u)}))}
+ const gate=activeRift()
+ if(gate&&!gate.open&&clock<gate.at&&inHand(p,gate)){
+  gate.sealed=true
+  run.ops.seals=(run.ops.seals||0)+1
+  effect(gate,'#7dffdd',88)
+  message('균열 봉인! 적이 원래 입구로 돌아갑니다')
+ }
  sound.hand(p.x)
  for(const v of targets){
   if(complete())break

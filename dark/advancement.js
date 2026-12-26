@@ -183,6 +183,7 @@ function fuse(a,b){
  // Retain the damage on both components when the chassis is combined.
  a.integrity=Math.round(((a.integrity??100)+(b.integrity??100))/2)
  a.overloadUntil=max(a.overloadUntil||0,b.overloadUntil||0)
+ a.salvoAt=max(a.salvoAt||0,b.salvoAt||0)
  a.core=b;a.design=forgeType(a,b);a.flare=0;a.pulses=0
  a.value+=b.value+forgeCost;a.burst=.62
  b.x=a.x;b.y=a.y;b.cell=a.cell;b.satellite=true
@@ -205,6 +206,28 @@ function improve(a){
  for(const gun of targets)gun.lvl++
  a.burst=.62;sound.cue('up',a.x,.72,.86+a.lvl*.045)
  effect(a,tcols[a.id-79],58);shop();hud();return true
+}
+// A charge is paid once per emplacement. Projectiles snapshot the bonus
+// when fired, so selling or merging a battery cannot multiply its duration.
+const salvoPrice=220,salvoTime=15,salvoCooldown=30
+const salvoTier=u=>isTower(u?.id)&&!run.endless&&waveOf(stage.wave)>=3&&u.lvl===5&&(!u.core||u.core.lvl===5)
+const salvoWait=u=>max(0,Math.ceil((u.salvoAt||0)-clock-1e-7))
+const salvoLeft=u=>max(0,Math.ceil((u.salvoUntil||0)-clock-1e-7))
+function canSalvo(u){
+ return state==='live'&&salvoTier(u)&&allies.includes(u)&&!repairing(u)&&!salvoWait(u)&&coins>=salvoPrice
+}
+function buySalvo(u){
+ if(!canSalvo(u))return false
+ coins-=salvoPrice
+ for(const gun of u.core?[u,u.core]:[u]){
+  gun.salvoUntil=clock+salvoTime
+  gun.salvoAt=clock+salvoCooldown
+ }
+ run.ops.salvos=(run.ops.salvos||0)+1
+ effect(u,'#68efff',84);sound.cue('up',u.x,.79,1.23)
+ message(u.cell+' · 결전탄 장전! 15초간 사격 피해 +65%')
+ hud()
+ return true
 }
 function extraVolley(a,e,near,dt){
  const b=a.core

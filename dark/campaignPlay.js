@@ -68,7 +68,7 @@ function initRun(endless){
 }
 function planWave(from){
  queue=[];spawned=0
- run.round=1;run.events=[];run.incomingBoss=null
+ run.round=1;run.events=[];run.rifts=[];run.incomingBoss=null
  if(run.endless)makeAssault(1,from)
  else for(let r=1;r<=5;r++)makeAssault(r,from+(r-1)*assaultSeconds[stage.wave-1])
 }
@@ -134,6 +134,7 @@ function makeAssault(r,from){
   entry.at=j<lanes.length?from:at
   queue.push(entry);at+=entry.gap*factor
  }
+ if(!run.endless&&waveOf(w.wave)>=3&&(r===3||r===5))planRift(group,from,span)
 }
 function openingStrength(n,r){
  const late=n/60
@@ -165,7 +166,17 @@ function beginEntry(q){
   if(run.endless||waveOf(stage.wave)===1||q.round===3)offerDraft(q.round)
   sound.cue('start',480,.5)
  }
- const enemy=spawn(q.id,0,false,q)
+ const rift=q.rift
+ const diverted=rift&&!rift.sealed
+ const enemy=spawn(q.id,diverted?rift.d:0,false,q)
+ if(diverted){
+  enemy.fromRift=true
+  if(!rift.open){
+   rift.open=true
+   effect(enemy,'#da91ff',68)
+   sound.cue('rush',enemy.x,.73)
+  }
+ }
  if(stage.wave<=10&&!enemy.boss){
   enemy.rankType=q.rank
   if(q.rank==='guard')enemy.shield=Math.round(enemy.max*.48)
@@ -201,7 +212,12 @@ function dropRelic(e){
 function reward(e){
  if(e.boss){dropRelic(e);return}
  run.kills++
- const amount=e.stats.gold*(e.round>1?.65:1)*(e.elite?1.4:1)*(run.gift===3?1.13:1)+run.carry
+ const wave=waveOf(stage.wave)
+ // Keep the full bounty for elite kills, including their 40% bonus.
+ // Preserve purchasing power against the flying wave in the last regions.
+ const rate=run.endless||wave<3||e.elite?1:(stage.wave<=5?[.88,.77,.68]:
+  stage.wave>45?[1,1,.96]:[.96,.93,.90])[wave-3]
+ const amount=e.stats.gold*rate*(e.round>1?.65:1)*(e.elite?1.4:1)*(run.gift===3?1.13:1)+run.carry
  coins+=Math.floor(amount+1e-7);run.carry=amount-Math.floor(amount+1e-7)
  for(let u of allies)if(isHero(u.id)){
   u.xp=(u.xp||0)+(run.gift===4?2:1)

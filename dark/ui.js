@@ -70,6 +70,8 @@ function choose(id){
  $('notes').innerHTML='<b>'+skill+(cd?'<small>'+cd+'</small>':'')+'</b>'+desc
  if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'</b>'+ultimates[heroIndex(id)][1]+'<br>기본 공격 40 · 궁극기 충전 90초<br>최종 진화 후 반짝이는 영웅을 누르면 발동합니다.</div>'
  if(id>=61&&id<=72){
+  const speed=marchRate[id-61]
+  if(speed>1)$('notes').innerHTML+='<div class="ultNote"><b>진격 · 캠페인</b>경로의 절반까지 이동 속도 +'+Math.round(100*(speed-1))+'%</div>'
   const [title,move]=forms[id-61]
   $('notes').innerHTML+='<div class="ultNote"><b>2단계 · '+title+'<small>체력 50%</small></b>'+move+' · '+formDetails[id-61]+'</div>'
  }
@@ -80,6 +82,7 @@ function choose(id){
   $('tag').textContent=(i<10?'기계식':'마법')+' · '+schools[schoolOf(id)]+'　·　레벨 '+displayLevel
   $('tag').style.color=shade(tcols[i],50)
   $('notes').innerHTML='<b>'+name+'<small>설치 '+tag+'</small></b><div class="stats">'+statText(i,displayLevel)+'</div>'+desc
+  if(displayLevel===5)$('notes').innerHTML+='<div class="ultNote"><b>결전탄 · 220 G</b>캠페인 3웨이브부터 15초간 사격 피해 +65% · 재사용 30초</div>'
   const b=payload({id,lvl:1})
   $('notes').innerHTML+='<div class="ultNote"><b>자폭 · '+b.name+'</b>'+b.detail+' · 설치 10초 후 사용 가능 · 보스 피해 50% · 환급 없음</div>'
   $('ranks').replaceChildren(...[1,2,3,4,5].map(l=>button('Lv. '+l,()=>{

@@ -181,7 +181,56 @@ function goblinArt(u){
  ln(dark,1.7,-4,6,2,7,8,5);poly(cream,4,7,6,3,7,6)
  end();end();end()
 }
+function drawSalvo(u){
+ const left=max(u.salvoUntil||0,u.core?.salvoUntil||0)-clock
+ const t=reducedMotion()?0:glowTime
+ begin(u.x,u.y+1,0,1,.54)
+ el(0,0,36,36,'#52f8ff28','#0b253a',6)
+ c.beginPath();c.arc(0,0,36,-PI/2,TAU*sat(left/salvoTime)-PI/2)
+ paint(null,'#95ffff',4)
+ for(let i=0;i<3;i++){
+  begin(0,0,t*2+i*TAU/3)
+  gem(36,0,6,'#cffeff',1.45)
+  end()
+ }
+ end()
+}
+function drawRift(gate){
+ const ink='#de90ff',t=reducedMotion()?0:glowTime
+ begin(gate.x,gate.y,0,1,.69)
+ halo(0,0,72,'#d448ff',.9)
+ el(0,0,34,34,'#180c31eb','#502372',7)
+ el(0,0,33,33,null,ink,2)
+ begin(0,0,t*1.8)
+ for(let i=0;i<6;i++){
+  c.rotate(PI/3)
+  poly('#aa50ee',5,0,26,9,27,2,13,-6)
+  ln('#fff1ff',2,27,2,13,-6,4,0)
+  gem(40,0,5,ink,1.5)
+ }
+ end()
+ if(!gate.open){
+  c.beginPath();c.arc(0,0,46,-PI/2,TAU*sat((gate.at-clock)/riftWarning)-PI/2)
+  paint(null,'#fff0af',4)
+ }
+ end()
+}
+function drawRiftBadge(){
+ const gate=activeRift()
+ if(!gate||gate.open)return
+ const y=gate.y<82?59:-61
+ begin(gate.x,gate.y+y,0,board.clientWidth<600?1.23:1)
+ const color='#efb4ff'
+ ln('#36134b',6,0,-y*.3,0,-y*.7)
+ ln(color,2,0,-y*.3,0,-y*.7)
+ outlineHex(0,0,22,'#230f3a',color,2)
+ c.textAlign='center';c.fillStyle=white;c.font='bold 24px sans-serif'
+ c.fillText(max(1,Math.ceil(gate.at-clock)),0,8)
+ end()
+}
 function drawIncident(){
+ const gate=activeRift()
+ if(gate)drawRift(gate)
  const ev=run.events[0],t=fieldTime
  if(ev?.warn){
   const left=max(0,ev.at-clock)
@@ -215,6 +264,15 @@ function drawIncident(){
 }
 function incidentLabel(){
  const ev=run.events[0],box=$('incident')
+ const gate=activeRift()
+ if(gate&&!gate.open){
+  const title='균열 · '+max(1,Math.ceil(gate.at-clock))+'초'
+  const desc='적 '+gate.count+'명 · '+((run.ops.handAt||0)>=gate.at?'후방에 장치를 배치하세요':'신의 손길로 봉인 · 아군 주의')
+  box.hidden=false;box.style.setProperty('--alert','#edacff')
+  if(box.firstChild.textContent!==title)box.firstChild.textContent=title
+  if(box.lastChild.textContent!==desc)box.lastChild.textContent=desc
+  return
+ }
  box.hidden=complete()||!ev?.warn
  if(box.hidden)return
  const [name,desc,color]=incidents[ev.i]

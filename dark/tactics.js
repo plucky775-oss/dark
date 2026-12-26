@@ -226,6 +226,7 @@ function bossLabel(e){
  }
  if(e.stun>0||e.freeze>0)return e.freeze>0?'빙결':'기절'
  if(e.rush?.charge)return '돌진'
+ if(bossMarch(e)>1)return '진격 +'+Math.round(100*(bossMarch(e)-1))+'%'
  switch(e.id){
   case 62:return e.t%12<6?'장갑 75%':'약점 노출'
   case 63:if(e.armor)return '산호 방벽 '+e.armor+'회';break

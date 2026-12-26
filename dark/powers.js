@@ -519,8 +519,15 @@ function fieldStep(e,dt){
  }
  return blocked?0:ice?1.35:1
 }
+// The opening march ends at mid-route. Later bosses with tight travel
+// margins already have dedicated rush, freeze or shield mechanics.
+const marchRate=[1.32,1,1.08,1.12,1.18,1,1.06,1,1.12,1,1,1]
+function bossMarch(e){
+ return !run.endless&&e.boss&&e.d<roadOf(e).length*.5?marchRate[e.id-61]:1
+}
 function moveFactor(e){
  let i=e.id,f=(e.chill>0?(e.boss?.72:.55):e.slow>0?.75:1)*(e.tailwind||e.breeze>0?1.25:1)
+ if(e.boss)f*=bossMarch(e)
  if(e.rankType==='runner')f*=i===2?1.15:1.65
  if(e.rankType==='captain')f*=.89
  if(i===20)f*=1+.1*e.count
