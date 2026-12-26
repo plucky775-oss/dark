@@ -41,9 +41,10 @@ function grovePrompt(e){
  if(next&&clock<next.at)return '다음 꽃봉오리 '+Math.ceil(next.at-clock)+'초'
  return '꽃봉오리 터치 '+g.nodes.filter(n=>n.cut).length+'/2 · '+Math.ceil(g.start+groveDuration-clock)+'초'
 }
-function showPairGuide(el,item,count){
+function showPairGuide(el,item){
+ if(isHero(item))return
  const owned=new Set(towerList().flatMap(u=>[u.id,u.core?.id]))
- const options=crossfire.filter(x=>x.ids.every(id=>available(id,count)))
+ const options=crossfire.filter(x=>x.ids.every(id=>available(id)))
  const ready=x=>x.ids.every(id=>owned.has(id))
  const priority=x=>Number(x.ids.includes(item))*5+Number(ready(x))*2+Number(x.ids.some(id=>owned.has(id)))
  const link=options.sort((a,b)=>priority(b)-priority(a))[0]

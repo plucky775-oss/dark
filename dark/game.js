@@ -5,6 +5,7 @@ try{
  const saved=JSON.parse(localStorage.getItem('dark-defense-stars'))
  for(const w of waves)if([1,2,3].includes(saved?.[w.wave]))clears[w.wave]=saved[w.wave]
 }catch{}
+const legacyUnits=migrateRoster()
 loadTraining()
 // One campaign slot. A previous stage's deployment is never loaded by index.
 const campaignSlot='dark-defense-campaign-v1'
@@ -37,6 +38,8 @@ function readCampaign(){
 function resumeCampaign(){
  const saved=readCampaign()
  if(saved){
+  // Badges are cosmetic only. A save can never grant units through this field.
+  recentPrizes=Array.isArray(saved.recruits)?saved.recruits.filter(id=>available(id)&&needs.get(id)===chapterOf(saved.next??saved.wave)-1):[]
   if(saved.next){
    startAt(saved.next)
    message(waveLabel(saved.next)+' · 다음 스테이지를 준비하세요')
@@ -69,7 +72,7 @@ function saveStage(preparing=false){
   return v
  }
  const data=JSON.stringify({preparing,longCooldowns:true,map:battleMap.wave,wave:stage.wave,coins,hp,clock,
-  units:allies.map(clean),earned:run.earned,options,gift,gear,perks,lastPerk,picks,carry,combo,kills,
+  recruits:recentPrizes,units:allies.map(clean),earned:run.earned,options,gift,gear,perks,lastPerk,picks,carry,combo,kills,
   ops:{...ops,fx:[],armed:-1}})
  if(!preparing)checkpoint=data
  writeCampaign(data)
@@ -104,7 +107,7 @@ function startChapter(j){
 }
 function startAt(n){
  if(!setup(n,false,n+Math.floor(Math.random()*5)))return false
- if(n===1)writeCampaign(null)
+ if(n===1){recentPrizes=[];writeCampaign(null)}
  else saveStage(true)
  return true
 }
@@ -124,7 +127,6 @@ function nextBattle(){
 function carryWave(stars){
  const justWon=waveOf(stage.wave)
  recordVictory(stars)
- const rewards=run.unlocked
  // The board, hero settings, XP, upgrades, fusions and purse are kept in place.
  stage=waves[stage.wave]
  run.unlocked=[];run.round=1;run.impact=null;run.fx=[];run.haste=0
@@ -142,9 +144,8 @@ function carryWave(stars){
  showWave()
  shop();hud()
  const next=stage.boss?'보스 · '+stage.boss.name:waveOf(stage.wave)===3?'균열 출현 · 최고 레벨 장치에 결전탄 개방':'WAVE '+waveOf(stage.wave)+' 준비'
- message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+next+(rewards.length?' · '+rewards.map(id=>info(id)[0]).join(', ')+' 합류':'')+(run.unsaved?' · 저장 실패':''))
+ message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+next+(run.unsaved?' · 저장 실패':''))
  sound.cue('up',480)
- if(rewards.length)sound.unlock(rewards)
 }
 function showWave(){
  refreshChapter()
@@ -207,11 +208,15 @@ let shopTab=0
 function shop(){
  if(isTower(choice))shopTab=choice>=89?1:0
  if(isTower(focus?.id))shopTab=focus.id>=89?1:0
- const count=clearCount(),roster=[...needs.keys()].filter(id=>available(id,count))
+ const count=bossCount(),roster=[...needs.keys()].filter(available)
  const devices=roster.filter(isTower).sort((a,b)=>a-b),heroesOpen=roster.filter(isHero)
+ const recent=id=>recentPrizes.includes(id)
+ // Preserve the default selected crossbow in the first mobile slot.
+ devices.sort((a,b)=>(b===79?2:+recent(b))-(a===79?2:+recent(a)))
+ heroesOpen.sort((a,b)=>+recent(b)-+recent(a))
  const tabs=[devices.filter(id=>id<89),devices.filter(id=>id>=89)]
  let el=$('shop')
- el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / '+heroesOpen.length+'</h3><div class="grid team"></div><div class="unlockGoal"><b>웨이브 클리어　'+count+' / 60</b><meter min="0" max="60" value="'+count+'"></meter><span>'+nextUnlock(count)+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
+ el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / '+heroesOpen.length+'</h3><div class="grid team"></div><div class="unlockGoal"><b>보스 처치　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
  if(lanes.length>1){
   const plan=document.createElement('div')
   plan.className='routeInfo'
@@ -234,6 +239,7 @@ function shop(){
    if(!hero&&towerList().length>=buildCells.length)message(fullDeckMessage())
   },choice==id||focus?.id==id?'sel':'')
   b.dataset.id=id
+  if(recent(id)&&!ally)b.classList.add('newRecruit')
   let label=document.createElement('span')
   b.title=info(id)[0]+' · '+info(id)[3]
   label.innerHTML=info(id)[0]+'<small>'+(hero?(ally?'출격 중':'200 G'):towers[id-79][1]+' G')+'</small>'
@@ -248,7 +254,7 @@ function shop(){
   label.append(tag,(focus?.cell?focus.cell+' · ':'')+statText(item-79,focus?.lvl||1))
  }
  if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
- if(!focus?.core&&!blastAim)showPairGuide(el,item,count)
+ if(!focus?.core&&!blastAim)showPairGuide(el,item)
  if(focus){
  let u=focus,hero=isHero(u.id)
  let line=document.createElement('div');line.className='flex'
@@ -349,6 +355,7 @@ function confirmPlacement(){
  if(anchor.problem||coins<cost)return false
  const z={x:anchor.x,y:anchor.y,cell:anchor.cell}
  coins-=cost
+ recentPrizes=recentPrizes.filter(id=>id!==choice)
  let a={...z,id:choice,builtAt:clock,xp:0,rank:0,ult:0,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
  sound.cue(isHero(choice)?'join':'build',a.x);allies.push(a);effect(a,gold,46)
  clearMode();if(isHero(choice))choice=79
@@ -426,7 +433,7 @@ function finishBattle(won){
   recordVictory(stars)
   checkpoint=null
   // Closing the result before pressing Next must not repeat a defeated boss.
-  writeCampaign(stage.wave===waves.length?null:JSON.stringify({next:stage.wave+1}))
+  writeCampaign(stage.wave===waves.length?null:JSON.stringify({next:stage.wave+1,recruits:recentPrizes}))
  }else if(!won)grantEffort()
  shop();message(won?chapterName(chapterOf(stage.wave))+' 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
  presentResult(won,stars)

@@ -43,12 +43,12 @@ const fusionBook=(()=>{
   $('tag').style.color=shade(color,45)
   $('scene').setAttribute('aria-label',name+' · '+info(id)[0]+' + '+info(core.id)[0])
   $('fusionInfo').innerHTML='<b style="color:'+color+'">'+tag+'</b> '+desc
-  const needsCount=max(needs.get(id),needs.get(core.id))
+  const missing=[...new Set([id,core.id].filter(n=>!available(n)).map(n=>needs.get(n)))].sort((a,b)=>a-b)
   $('notes').innerHTML='<b>합체 방법<small>두 장치 모두 Lv. 2 이상</small></b>'+
    '합체 '+forgeCost+' G를 누르고 남길 장치부터 고르세요. 두 번째 장치의 무기가 첫 장치에 흡수됩니다.'+
    '<div class="ultNote"><b>증폭 · '+tag+'</b>적이 사거리 안에 있으면 4초마다 합체 기술을 씁니다. '+corePulses+'회 충전되면 장치 아래 번개를 눌러 증폭하세요.</div>'+
    '<div class="ultNote"><b>자폭 · '+finishers[i][0]+'</b>'+payload(model).detail+'</div>'+
-   '<div class="ultNote">'+(clearCount()>=needsCount?'현재 보유한 장치로 합체 가능':'누적 '+needsCount+'웨이브 클리어 시 이 조합 사용 가능')+'</div>'
+   '<div class="ultNote">'+(!missing.length?'현재 보유한 장치로 합체 가능':'스테이지 '+missing.join(' · ')+' 보스 처치 후 합체 가능')+'</div>'
   $('ranks').hidden=false
   $('ranks').replaceChildren(...levels.map(l=>button('Lv. '+l,()=>{
     level=l;choose(i)

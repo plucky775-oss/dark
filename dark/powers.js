@@ -15,7 +15,7 @@ const powerNames=['',
  '뿌리 소환','철성의 깃발','산호 방벽','심연의 촉수','화산 돌진','용광로 재생',
  '폭풍 흡수','시간 반전','비취 회오리','일륜 방패','서리 사슬','세 개의 왕관',
  '돌벽','밀물','불길','낙뢰','돌풍','빙창']
-powerNames[99]='광휘의 창'
+for(const id of groupIds(0))powerNames[id]=heroes[heroIndex(id)][2]
 const bossStates=['검은 왕관','갈라진 왕관','빛을 삼키는 검']
 const cycles={13:4,14:5,17:6,18:8,29:3,37:6,48:5,55:6,60:5,
  61:12,63:8,64:10,66:10,69:9,71:8,72:10}
@@ -53,7 +53,7 @@ function spawn(id,d=0,extra=false,entry=null,lane=entry?.lane??0){
  let [x,y]=pos(d,lane)
  let e={id,x,y,d,lane,seq:++serial,round,elite,hp:life,max:life,stats,boss,extra,t:0,age:0,step:0,face:gateSide(lanes[lane].points[0])==='동쪽'?-1:1,anim:2,
   hit:0,freeze:0,stun:0,slow:0,wet:0,fire:0,fireCD:0,shield:0,cd:cycles[id]??Infinity,
-  cast:null,rush:null,hidden:0,veil:id===16?3:0,count:0,armor:0,first:true,seed:(serial*2.37)%6,vel:0,
+  cast:null,rush:null,hidden:0,veil:id===16?3:0,count:0,armor:0,first:true,cracked:0,seed:(serial*2.37)%6,vel:0,
   phase:0,bank:0,egg:0,taunt:0,armored:0,haste:0,breeze:0,healing:0,rest:0,wing:0,
   flying:false,group:0,sun:false,cloud:false,guard:null,lines:[],dots:0}
  if(id===61)e.cd=2
@@ -173,7 +173,7 @@ function rewind(e){
 function damage(e,amount,id,origin=null,flags={}){
  if(run.bossSlain||!e||e.hp<=0||amount<=0)return false
  if(!flags.divine)amount*=damageBonus(e,id,flags.dot,origin)
- let i=e.id,hit=!flags.dot&&!flags.combo,lightning=id===76||id===81,pierce=id===82
+ let i=e.id,hit=!flags.dot&&!flags.combo,lightning=elements[id]===76,pierce=id===82
  if(e.egg){e.hp-=amount;e.hit=.16;if(e.hp<=0)perish(e,false,flags.blast);return false}
  // Divine damage is fixed before shields. Keep revives, phase changes and boss gates.
  if(!flags.divine){
@@ -429,9 +429,21 @@ function heroCast(u,at){
   emit(77,a,a,.95,'clean');a.stun=0;a.bound=0
  }
  let near=foes.filter(f=>live(f)&&nearBy(at,f,id===77?120:96))
- if(id===76)near.sort((a,b)=>gap(a,at)-gap(b,at)).splice(6)
+ if(id===76||id===100)near.sort((a,b)=>gap(a,at)-gap(b,at)).splice(id===100?8:6)
  for(let f of near){
   if(run.bossSlain)return
+  if(guardianOf(id)){
+   const power=id===103&&f.shield>0?220:[130,80,100,140,100,110][id-100]
+   if(id===103)f.shield=0
+   if(id===100)emit(id,u,f,.7,'strike')
+   if(!damage(f,power,id,u,{direct:false}))continue
+   if(id===100)debuff(f,'stun',1)
+   if(id===101)debuff(f,'slow',6)
+   if(id===102)startRush(f,-96,.52)
+   if(id===104){debuff(f,'freeze',2);debuff(f,'slow',5)}
+   if(id===105)f.cracked=max(f.cracked,4)
+   continue
+  }
   if(id===74){soak(f,6);debuff(f,'slow',6);infuse(f,74)}
   if(id===76){
    emit(id,u,f,.87,'strike')

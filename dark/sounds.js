@@ -246,6 +246,14 @@ const sound=(()=>{
   })
  }
  // Endings have their own mix. Leaving the result dialog cancels pending starts.
+ function rewardLines(ids){
+  const key=ids.join('-')
+  if(ANNOUNCEMENTS[key])return [key]
+  const lines=[]
+  if(ids.some(isHero))lines.push('hero')
+  if(ids.some(isTower))lines.push('tower')
+  return lines
+ }
  function outcome(won,reward,finisher=false){
   stop()
   if(!ctx||prefs.muted||document.hidden)return
@@ -262,15 +270,7 @@ const sound=(()=>{
    }).catch(()=>{if(request===preview)cue(won?'win':'loss')})
   }
   if(won){
-   const lines=['clear']
-   if(reward.length){
-    const key=reward.join('-')
-    if(ANNOUNCEMENTS[key])lines.push(key)
-    else{
-     if(reward.some(isTower))lines.push('tower')
-     if(reward.some(isHero))lines.push('hero')
-    }
-   }
+   const lines=['clear',...rewardLines(reward)]
    if(finisher)lastStrike()
    announce(lines,finisher?2.40:.31)
    once('clear',scoreBus,1,0)
@@ -383,18 +383,19 @@ const sound=(()=>{
   const rate=1-.023*(lvl-1)+.08*(Math.random()-.5)
   play(key,x,vol,rate)
  }
+ const shotId=id=>guardianOf(id)?.shot??(id===99?95:id)
  function fire(id,x,level=1){
-  if(isHero(id))call(id,x,false)
-  combat('s'+(id===99?95:id),x,level)
+  if(isHero(id)&&!guardianOf(id))call(id,x,false)
+  combat('s'+shotId(id),x,level)
  }
- function hit(id,x,level=1){combat('h'+(id===99?95:id),x,level)}
+ function hit(id,x,level=1){combat('h'+shotId(id),x,level)}
  // Audition all three efforts in the gallery without advancing the battle rotation.
  async function previewAttack(id,index){
   const stamp=preview
   if(loading)await loading
   if(stamp!==preview||!ready())return
-  play('v'+id+index,430,.82)
-  combat('s'+(id===99?95:id),430,1)
+  if(!guardianOf(id))play('v'+id+index,430,.82)
+  combat('s'+shotId(id),430,1)
  }
  function skill(id,x,target=x){
   // The first gallery tap can coincide with decoding the combat bank.
@@ -403,12 +404,15 @@ const sound=(()=>{
    loading.then(()=>{if(stamp===preview&&ready())skill(id,x,target)})
    return
   }
+  if(guardianOf(id)){cue(guardianOf(id).cue,target,.79);return}
   call(id,x,true)
   if(id===99){cue('up',target,.7,1.25);cue('join',x,.5,.9);return}
   // Leave space for Ren's opening consonants and Igna's soft voice.
   cue('k'+id,target,prefs.voices?(id===76?.35:id===75?.45:.86):.86)
  }
  function invocation(id,x){
+  const g=guardianOf(id)
+  if(g){creature(g.boss,x);cue(g.cue,x,.86,.83);return}
   cue(id===99?'up':'k'+id,x,.68)
   if(!ctx||prefs.muted||!prefs.voices||document.hidden)return
   if(priority===4&&ctx.currentTime<voiceEnd)return
@@ -551,5 +555,5 @@ const sound=(()=>{
  })
  window.addEventListener('pagehide',stop)
  refresh()
- return {score,stop,outcome,hand,blast,lastStrike,unlock:ids=>{cue('win',480,.42);announce([ids.join('-')],.28)},cue,fire,hit,skill,creature,invocation,previewAttack}
+ return {score,stop,outcome,hand,blast,lastStrike,cue,fire,hit,skill,creature,invocation,previewAttack}
 })()

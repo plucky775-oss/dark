@@ -10,6 +10,7 @@ const motifs=['',
  'vine','shield','bubble','ink','magma','fire','bolt','clock','wind','sun','ice','void',
  'rock','tide','fire','bolt','wind','ice']
 motifs[99]='sun'
+guardians.forEach((g,i)=>motifs[100+i]=motifs[g.boss])
 const hues={leaf:'#94f977',speed:'#ffde7a',guard:'#ffee85',bloom:'#d789fc',vine:'#a1ff65',rock:'#ffc477',
  wheel:'#ffb36b',burrow:'#d9a566',wings:'#b9cbff',shell:'#73ffaa',spike:'#ff8064',bubble:'#75edff',tide:'#42caff',
  mist:'#a4bbff',ink:'#9758f5',lantern:'#7affd4',ghost:'#75e6ff',fire:'#ff6c26',egg:'#ffb23b',torch:'#ffad32',

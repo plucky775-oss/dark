@@ -27,9 +27,20 @@ function sword(x,y,a,t,col,type,s){begin(x,y,a,s)
  path('M-13 -18L-5 -14 0 -16 6 -14 13 -18 10 -10 0 -8 -10 -10Z',gold);gem(0,-12,5,col)
  end()}
 const hcols=['#f1a939','#3ee3ff','#ff5422','#c05bff','#74f4a2','#79dfff','#ffde72']
-const isHero=id=>id>=73&&id<=78||id===99
+// The liberated guardians keep their original articulated bodies and creature calls.
+const guardians=[
+ {boss:67,color:'#d39aff',shot:81,cue:'k76'},
+ {boss:68,color:'#ffcc71',shot:96,cue:'join'},
+ {boss:69,color:'#79ffd6',shot:93,cue:'k77'},
+ {boss:70,color:'#ffe487',shot:95,cue:'up'},
+ {boss:71,color:'#8ee5ff',shot:90,cue:'k78'},
+ {boss:61,color:'#bcf576',shot:92,cue:'k73'}
+]
+const guardianOf=id=>guardians[id-100]
+hcols.push(...guardians.map(g=>g.color))
+const isHero=id=>id>=73&&id<=78||id===99||!!guardianOf(id)
 const isTower=id=>id>=79&&id<=98
-const heroIndex=id=>id===99?6:id-73
+const heroIndex=id=>id>=99?id-93:id-73
 // All combat art is anchored to the feet. Collision, path length and weapon
 // ranges remain in map coordinates. The gallery has its own portrait framing.
 const bossMagnification=1.30
@@ -57,7 +68,22 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
  if(isTower(id))tower(id,t,ang,level,u)
  else {
   c.scale(face,1)
-  if(id===99)drawAurel(t,p,m,wind,a)
+  const g=guardianOf(id)
+  if(g){
+   const bob=sin(t*3+id)*1.8
+   halo(0,-33,48,g.color,.38)
+   el(0,-2,23,6,null,g.color,1.8)
+   begin(0,0,0,.78)
+   monster(g.boss,t,p,m,wind,a,u,null)
+   end()
+   for(const side of [-1,1]){
+    begin(0,-11+bob,0,side,1)
+    path('M11 3 Q24 1 29 -9 L25 1 30 -1 Q23 6 11 3',cream,gold,.85)
+    end()
+   }
+   gem(0,-4,5,g.color,1.35)
+  }
+  else if(id===99)drawAurel(t,p,m,wind,a)
   else if(id>=73)hero(id,t,p,m,wind,a,blink)
   else monster(id,t,p,m,wind,a,u,stateData)
   if(id>=73&&id!==99&&u>.38&&u<.84){

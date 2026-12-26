@@ -1,8 +1,8 @@
-// Count unique victories from the existing star save, even if stages were cleared out of order.
+// Each campaign boss owns one permanent reward bundle. A map roll never changes it.
 const milestones=[
- [0,79,80,89,90,75], [5,81,91], [10,82,74], [15,84,92],
- [20,83,76], [25,85,93], [30,86,73], [35,87,94],
- [40,88,77], [45,95], [50,96,78], [55,97], [60,98,99]
+ [0,79,80,89,90,75], [1,74,81,91], [2,76,82], [3,73,84,92],
+ [4,77,83], [5,78,85,93], [6,99,86], [7,100,87,94],
+ [8,101,88], [9,102,95], [10,103,96], [11,104,97], [12,105,98]
 ]
 const needs=new Map(milestones.flatMap(([n,...ids])=>ids.map(id=>[id,n])))
 const clearCount=()=>waves.filter(w=>clears[w.wave]>0).length
@@ -15,15 +15,38 @@ const waveLabel=n=>chapterName(chapterOf(n))+' · WAVE '+waveOf(n)
 const chapterStars=j=>waves.slice((j-1)*5,j*5).reduce((s,w)=>s+(clears[w.wave]||0),0)
 const fullDeckMessage=()=>'빈 육각 칸이 없어요. 합체하거나 판매해 자리를 만드세요.'
 const heroRoster=()=>groupIds(0).filter(id=>available(id)).length
-const available=(id,count=clearCount())=>needs.get(id)<=count
+// Earlier saves allowed out-of-order victories and used total wave counts.
+// Freeze that entitlement once, before validating the current campaign units.
+function legacyRoster(count){
+ const old=[[81,91],[82,74],[84,92],[83,76],[85,93],[86,73],[87,94],[88,77],[95],[96,78],[97],[98,99]]
+ return old.slice(0,Math.floor(count/5)).flat()
+}
+function migrateRoster(){
+ const key='dark-defense-legacy-roster-v1',ids=legacyRoster(clearCount())
+ try{
+  const saved=JSON.parse(localStorage.getItem(key))
+  if(Array.isArray(saved))return new Set(saved.filter(id=>needs.has(id)&&id<100))
+  localStorage.setItem(key,JSON.stringify(ids))
+ }catch{}
+ return new Set(ids)
+}
+const available=id=>needs.has(id)&&(needs.get(id)===0||clears[needs.get(id)*5]>0||legacyUnits.has(id))
+const bossCount=()=>milestones.slice(1).filter(([j])=>clears[j*5]>0).length
+const rewardsFor=j=>milestones[j].slice(1).filter(id=>!available(id))
+const rewardSource=j=>chapterName(j)+' 보스 '+waves[j*5-1].boss.name
 const priceOf=id=>isHero(id)?200:towers[id-79][1]
-function nextUnlock(count){
- const next=milestones.find(([n])=>n>count)
- return next?'누적 '+next[0]+'웨이브 달성 시 '+next.slice(1).map(id=>info(id)[0]).join(' · '):'모든 유닛을 획득했습니다!'
+function nextUnlock(){
+ for(let j=1;j<=chapterCount;j++){
+  const ids=rewardsFor(j)
+  if(ids.length)return chapterName(j)+' 보상 · '+ids.map(id=>info(id)[0]).join(' · ')
+ }
+ return '모든 영웅과 방어장치를 획득했습니다!'
 }
 const matchup={
  73:['질주','무리'],74:['지원','질주'],75:['무리','중갑'],76:['중갑','지원'],
- 77:['비행','중갑'],78:['보통','지원'],99:['보스','무리']
+ 77:['비행','중갑'],78:['보통','지원'],99:['보스','무리'],
+ 100:['비행','지원'],101:['질주','중갑'],102:['지원','보통'],
+ 103:['중갑','질주'],104:['무리','보스'],105:['보스','비행']
 }
 function affinity(id,e){
  const role=e.boss?'보스':e.flying?'비행':waves[e.id-1].newEnemy.role
@@ -34,12 +57,14 @@ function affinityText(id){
  const [strong,weak]=matchup[id]
  return strong+'에 +30% · '+weak+'에 −15%'
 }
+// Keep the latest recruits together on the first page of the next shop.
+let recentPrizes=[]
 function recordVictory(stars){
- const before=clearCount()
+ const j=chapterOf(stage.wave)
+ run.unlocked=stage.boss&&!run.endless&&waveOf(stage.wave)===5&&!clears[stage.wave]?rewardsFor(j):[]
+ if(stage.boss)recentPrizes=run.unlocked.slice()
  run.earned+=max(0,stars-(clears[stage.wave]||0))
  clears[stage.wave]=max(stars,clears[stage.wave]||0)
  try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{run.unsaved=true}
- const count=clearCount()
- run.unlocked=count>before?(milestones.find(([n])=>n===count)?.slice(1)??[]):[]
  refreshChapter()
 }

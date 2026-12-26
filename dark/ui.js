@@ -6,7 +6,13 @@ const waves=DATA.waves, heroes=[
  ['렌','번개','낙뢰','대상과 주변 적을 최대 6명까지 번개로 공격합니다. 피해는 180이며 젖은 적은 1초간 기절합니다.',21],
  ['아린','바람','돌풍','반경 2.5칸의 일반 적을 약 세 칸 밀어내고 모든 방어장치의 정지·결빙·속박을 해제합니다.',30],
  ['설휘','냉기','빙창','반경 2칸 안에 120의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',27],
- ['아우렐','빛','광휘의 창','반경 2칸 안에 있는 적의 보호막을 깨고 160의 빛 피해를 줍니다.',22.5]
+ ['아우렐','빛','광휘의 창','반경 2칸 안에 있는 적의 보호막을 깨고 160의 빛 피해를 줍니다.',22.5],
+ ['볼타','번개','뇌전 파동','주변 적 최대 8명에게 130의 피해를 주고 1초간 기절시킵니다.',23],
+ ['티크','시간','느린 시계','주변 적에게 80의 피해를 주고 6초간 둔화시킵니다.',22],
+ ['실피르','바람','바람 발톱','주변 적에게 100의 피해를 주고 일반 적을 두 칸 밀어냅니다.',24],
+ ['라온','빛','일광 포효','주변 적에게 140의 피해를 줍니다. 보호막이 있으면 먼저 깨뜨리고 피해가 220으로 늘어납니다.',25],
+ ['니벨','냉기','서리꽃','주변 적에게 100의 피해를 주고 2초간 얼립니다. 이후에도 둔화가 남습니다.',25],
+ ['오르목','땅','가시뿌리','주변 적에게 110의 피해를 주고 4초간 받는 피해를 18% 늘립니다.',26]
 ].map(([name,type,skill,text,cd])=>[name,type,skill,text,cd*2])
 // Gallery captions follow the same hero order as the ultimate voice track.
 const heroLines=[
@@ -22,7 +28,7 @@ const groups=[['영웅',73,78],['몬스터',1,60],['보스',61,72],['방어장�
 function groupIds(g){
  if(g===4)return designs.map((_,i)=>i)
  const [,lo,hi]=groups[g],list=Array.from({length:hi-lo+1},(_,i)=>lo+i)
- if(g===0)list.push(99)
+ if(g===0)list.push(99,...guardians.map((_,i)=>100+i))
  return list
 }
 function info(id){
@@ -47,6 +53,11 @@ function towerIcon(id){
  wrap.append(icon);return wrap
 }
 function pic(id){
+ if(guardianOf(id)){
+  const face=pic(guardianOf(id).boss)
+  face.classList.add('guardianPortrait')
+  return face
+ }
  if(isTower(id))return towerIcon(id)
  let [k,n,m,j]=id===99?['aurel',1,1,0]:id>72?['heroes',3,2,id-73]:[parts[id][0],4,3,parts[id][1]]
  let el=document.createElement('i');el.className='pic'
@@ -65,6 +76,7 @@ function choose(id){
  sound.stop()
  if(group!==3)growing=false
  if(growing)displayLevel=1
+ if(mode===4&&guardianOf(id))mode=0
  selected=id;time=phase=walk=0;paused=false
  if(group===4)fusionBook.show(id)
  else showUnitNotes(id)
@@ -106,7 +118,7 @@ function showUnitNotes(id){
     choose(id)
    },growing?'sel growth':'growth'))
  }
- if(needs.has(id))$('notes').innerHTML+='<div class="ultNote">'+(isHero(id)?affinityText(id)+'<br>':'')+(available(id)?'전투에서 사용 가능':'누적 '+needs.get(id)+'웨이브 클리어 시 합류')+'</div>'
+ if(needs.has(id))$('notes').innerHTML+='<div class="ultNote">'+(isHero(id)?affinityText(id)+'<br>':'')+(available(id)?'전투에서 사용 가능':rewardSource(needs.get(id))+' 처치 시 합류')+'</div>'
 }
 function catalog(g,id){
  if(g!==group&&(mode>=4||g===4||group===4))mode=0
@@ -132,7 +144,7 @@ function controls(){
  if(group===0)btns.push(actionButton('평타',6))
  btns.push(actionButton(group===3?'발사':group===0?'스킬':'고유 능력',3))
  if(group===0||group===2)btns.push(actionButton(group===0?'필살기':'2단계 변신',5))
- if(group===0)btns.push(actionButton('원화',4))
+ if(group===0&&!guardianOf(selected))btns.push(actionButton('원화',4))
  if(group===4)btns=['완성 모습','합체 과정','연동 사격','증폭'].map(actionButton)
  if(mode===4){$('controls').replaceChildren(...btns);return}
  let sep=document.createElement('div');sep.className='sep'
@@ -153,6 +165,7 @@ function switchView(val){
 $('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>switchView(!active)
 window.addEventListener('keydown',e=>{if($('story').open||$('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function galleryLine(id,index){
+ if(guardianOf(id))return
  c.save()
  c.textAlign='right';c.font='italic bold 33px Georgia, serif'
  c.shadowColor='#050917';c.shadowBlur=7

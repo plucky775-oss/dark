@@ -35,7 +35,13 @@ const ultimates=[
  ['뇌신의 창','번개가 최대 열 명을 관통합니다. 젖은 적은 기절합니다.'],
  ['천공의 폭풍','모든 장치의 봉쇄를 해제하고 10초간 공격 간격을 30% 줄입니다.'],
  ['영원의 겨울','전장의 모든 적을 4초간 얼립니다. 젖은 적은 더 오래 얼어붙습니다.'],
- ['태양 강림','모든 적의 보호막을 없애고 빛의 일격으로 2초간 기절시킵니다.']
+ ['태양 강림','모든 적의 보호막을 없애고 빛의 일격으로 2초간 기절시킵니다.'],
+ ['하늘 가르기','선두와 주변을 번개로 내리쳐 2초간 기절시킵니다. 젖은 적은 4초간 기절합니다.'],
+ ['새벽 되감기','전장의 모든 적을 7초간 둔화시키고 다른 영웅의 일반 스킬 대기 시간을 6초 줄입니다.'],
+ ['역풍의 회랑','모든 일반 적을 세 칸 밀어내고 모든 적이 4초간 받는 피해를 18% 늘립니다.'],
+ ['백야의 송곳니','보스나 선두 한 명의 보호막을 부수고 580의 빛 피해를 줍니다.'],
+ ['설원의 왕관','주변 적을 3초간 얼리고 6초간 받는 피해를 18% 늘립니다.'],
+ ['첫잎의 약속','결정 내구도를 1 회복하고 모든 적을 뿌리로 2초간 붙잡습니다.']
 ]
 const reactions=[
  ['감전 폭발','물 + 번개','주변 적 최대 5명에게 번개 피해와 짧은 기절',74,76,30],
@@ -247,7 +253,7 @@ function damageBonus(e,id,dot,origin){
  if(origin?.rank&&isHero(origin.id))mult*=origin.rank===1?1.32:1.75
  return mult
 }
-const elements={73:73,74:74,75:75,76:76,77:77,78:78,81:76,89:75,90:78,91:74,92:73,93:77,95:75,98:73}
+const elements={73:73,74:74,75:75,76:76,77:77,78:78,81:76,89:75,90:78,91:74,92:73,93:77,95:75,98:73,100:76,102:77,104:78,105:73}
 function infuse(e,element){
  if(!element||!live(e))return
  let other=clock<e.until?e.element:0
@@ -291,9 +297,11 @@ function ultimate(u){
  const center=targets.find(e=>e.boss)||targets[0]
  u.ult=ultimateCost;u.anim=0;u.face=center.x>u.x?1:-1
  let points=targets.filter(e=>nearBy(e,center,id===75?165:140))
- if(ids(id,74,77,78,99))points=targets
+ if(ids(id,74,77,78,99,101,102,105))points=targets
+ if(id===103)points=[center]
+ if(id===101)for(const ally of allies)if(ally!==u&&isHero(ally.id))ally.skill=max(0,ally.skill-6)
  if(id===76)points=[center,...targets.filter(e=>e!==center).slice(0,9)]
- if(id===73)hp=min(10,hp+1)
+ if(id===73||id===105)hp=min(10,hp+1)
  if(id===75)fields.push({id,lane:center.lane,d:center.d,x:center.x,y:center.y,color:hcols[2],life:8})
  if(id===77){
   run.haste=10
@@ -308,8 +316,14 @@ function ultimate(u){
   if(id===76&&f.wet>0)debuff(f,'stun',2.2)
   if(id===99){f.shield=0;debuff(f,'stun',2)}
   if(id===78)debuff(f,'freeze',f.wet>0?6:4)
+  if(id===100)debuff(f,'stun',f.wet>0?4:2)
+  if(id===101)debuff(f,'slow',7)
+  if(id===102){startRush(f,-144,.62);f.cracked=max(f.cracked,4)}
+  if(id===103)f.shield=0
+  if(id===104){debuff(f,'freeze',3);f.cracked=max(f.cracked,6)}
+  if(id===105)debuff(f,'stun',2)
   if(f!==center)emit(id,center,f,.57)
-  damage(f,2*[88,48,158,114,50,66,94][heroIndex(id)],id,u,{direct:false})
+  damage(f,2*[88,48,158,114,50,66,94,122,46,48,290,79,62][heroIndex(id)],id,u,{direct:false})
  }
  hud();return true
 }

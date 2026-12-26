@@ -279,24 +279,23 @@ function presentResult(won,stars){
  prizes.replaceChildren();prizes.hidden=!run.unlocked.length
  if(run.unlocked.length){
   const title=document.createElement('h3')
-  title.textContent=run.unlocked.some(isHero)?'축하합니다! 새 영웅과 방어장치가 합류했습니다.':'축하합니다! 새 방어장치를 사용할 수 있습니다.'
+  title.textContent='보스 첫 처치 보상 · 다음 전투부터 사용 가능'
   prizes.append(title)
   for(const id of run.unlocked){
    const tile=document.createElement('div'),label=document.createElement('span')
    tile.className=isHero(id)?'heroPrize':''
-   label.innerHTML='<small>'+(isHero(id)?info(id)[1]+' 영웅':id<89?'기계식 장치':'마법 장치')+'</small><b>'+info(id)[0]+'</b>'
+   label.innerHTML='<small>'+(guardianOf(id)?'수호 영웅':isHero(id)?info(id)[1]+' 영웅':id<89?'기계식 장치':'마법 장치')+'</small><b>'+info(id)[0]+'</b>'
    tile.append(pic(id),label);prizes.append(tile)
   }
  }
  $('growth').textContent=saveIssue||run.unsaved?'저장 설정을 확인하세요.':(run.earned?'특성 포인트 +'+run.earned+'　·　':'')+'사용 가능 ✦ '+freePoints()+'점'
- const count=clearCount()
  if(run.loot>=0){
   const loot=document.createElement('div')
   loot.textContent=relics[run.loot][0]+' · '+(run.fresh?'전설 장비 획득':'중복 보상 +80 G')
   $('report').append(loot)
  }
  $('pathAhead').textContent=run.unsaved?'기록을 저장하지 못했습니다. 브라우저 저장 설정을 확인하세요.':
-  won?('웨이브 '+count+' / 60　·　'+nextUnlock(count)):run.endless?'최고 기록　'+collection.best+'차 방어':checkpoint?'이 웨이브 시작 시점의 배치와 골드로 재도전합니다.':'길이 꺾이는 곳에 사거리가 겹치도록 배치해 보세요.'
+  won?nextUnlock():run.endless?'최고 기록　'+collection.best+'차 방어':checkpoint?'이 웨이브 시작 시점의 배치와 골드로 재도전합니다.':'길이 꺾이는 곳에 사거리가 겹치도록 배치해 보세요.'
  $('advance').textContent=won?stage.wave===60?'무한 모드 ▸':'다음 스테이지 ▸':checkpoint?'WAVE '+waveOf(stage.wave)+' 재도전':'재도전'
  box.showModal();box.scrollTop=0
 }
