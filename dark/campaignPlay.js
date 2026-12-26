@@ -61,19 +61,23 @@ function shuffled(n){
 }
 function initRun(endless){
  run={endless,perks:[],picks:0,lastPerk:null,draft:null,events:[],earned:0,film:null,films:[],round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
-  ops:newOrders(),unlocked:[],capacityGained:false,loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
- if(endless)makeAssault(1,0)
- else for(let r=1;r<=5;r++)makeAssault(r,(r-1)*assaultSeconds[stage.wave-1])
+  ops:newOrders(),unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
+}
+function planWave(from){
+ queue=[];spawned=0
+ run.round=1;run.events=[];run.incomingBoss=null
+ if(run.endless)makeAssault(1,from)
+ else for(let r=1;r<=5;r++)makeAssault(r,from+(r-1)*assaultSeconds[stage.wave-1])
 }
 // The first two regions alternate shielded vanguards, short rushes
 // and a captain with escorts. Use existing species in their original order.
 const openingHealth=[2.50,2.08,1.86,2.15,2.31,1.85,2.11,2.25,2.28,2.18]
 // Apply the reduction after the formation and elite multipliers so that
 // rounding the HP of a basic monster never gets magnified by a captain.
-function enemyHealth(base,entry,boss){
+function enemyHealth(base,entry){
  if(stage.wave>10||run.endless)return base
  let hp=base
- if(entry&&!boss){
+ if(entry){
   const captain=entry.rank==='captain'?(entry.round===5?4.2:3.1):1
   hp=Math.round(hp*(openingHealth[stage.wave-1]*captain))
  }
@@ -128,14 +132,26 @@ function makeAssault(r,from){
   queue.push(entry);at+=entry.gap*factor
  }
 }
-function bossScale(wave){return (wave===60?1.64:wave===55?1.84:2.42-.16*wave/60)*(1.05+.40*sat((46-wave)/32))*(wave===5?1.23:wave===10?1.37:1)}
-function strength(r,boss){
- const late=stage.wave/60
- if(boss)return bossScale(stage.wave)*(1.12**Math.max(0,r-5))
+function openingStrength(n,r){
+ const late=n/60
  const curve=[1,1.4,1.78,2.16,2.55]
- const local=curve[Math.min(r,5)-1]+(r>1?.27*Math.sin(Math.PI*late):0)
- const pressure=stage.wave===1?1:1+(r-1)*(.054+.06*sat((49-stage.wave)/34))
- return pressure*(local+(r>1?(r-1)*.075*late:0))*1.12**max(0,r-5)
+ const local=curve[min(r,5)-1]+(r>1?.27*sin(PI*late):0)
+ const pressure=n===1?1:1+(r-1)*(.054+.06*sat((49-n)/34))
+ return pressure*(local+(r-1)*.075*late)
+}
+function strength(r,boss){
+ if(run.endless)return (boss?1.64*1.05:openingStrength(60,r))*1.12**max(0,r-5)
+ const n=stage.wave,chapter=chapterOf(n),j=waveOf(n)-1
+ if(boss)return 1
+ const start=chapterStart(chapter)
+ const firstBoost=chapter<=2?1:chapter<=5?1.20:1.08
+ if(!j)return openingStrength(n,r)*firstBoost
+ // Each wave opens at the preceding wave's final strength. Use the same
+ // normal enemy as reference so a change in roster never resets the curve.
+ const relative=waves[start-1].baseHp/stage.baseHp*(start<=10?openingHealth[start-1]/openingHealth[n-1]:1)
+ const curve=chapter<=2?[1,2.18,3.76,5.54,7.5]:[1,2.20,3.78,5.8,8.1]
+ const ramp=curve[j-1]+(curve[j]-curve[j-1])*(r-1)/4
+ return relative*firstBoost*openingStrength(start,5)*ramp
 }
 function beginEntry(q){
  if(run.round!==q.round){
@@ -143,7 +159,7 @@ function beginEntry(q){
   if(run.endless)run.loot=-1
   run.round=q.round
   hp=min(10,hp+(run.gift===5?2:0)+(run.gear===1?1:0))
-  offerDraft(q.round)
+  if(run.endless||waveOf(stage.wave)===1||q.round===3)offerDraft(q.round)
   sound.cue('start',480,.5)
  }
  const enemy=spawn(q.id,0,false,q)

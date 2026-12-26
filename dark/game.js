@@ -6,28 +6,142 @@ try{
  for(const w of waves)if([1,2,3].includes(saved?.[w.wave]))clears[w.wave]=saved[w.wave]
 }catch{}
 loadTraining()
+// Battle geography is drawn once per stage. The combat schedule and save key
+// advance independently of the map number, including on a boss-shaped map.
+let battleMap,checkpoint=null
+const checkpointKey=j=>'dark-defense-stage-v1-'+j
+const waveStars=()=>hp===10?3:hp>=6?2:1
 function stages(){
- $('stagePick').innerHTML=waves.map(w=>'<option value="'+w.wave+'">'+String(w.wave).padStart(2,'0')+'　'+w.map+(w.branches?' · '+gateLabel(w):'')+(w.boss?' · 보스':'')+'　'+'★'.repeat(clears[w.wave]||0)+'</option>').join('')
+ $('stagePick').innerHTML=Array.from({length:chapterCount},(_,i)=>{
+  const j=i+1,locked=j>unlockedChapter()
+  return '<option value="'+j+'"'+(locked?' disabled':'')+'>'+chapterName(j)+' · '+waves[i*5].region+(locked?' · 잠김':'　★ '+chapterStars(j)+'/15')+'</option>'
+ }).join('')
 }
-function setup(n,endless=false){
+function readStage(j){
+ try{
+  const s=JSON.parse(localStorage.getItem(checkpointKey(j)))
+  if(!s||!waves[s.map-1]||chapterOf(s.map)!==j||chapterOf(s.wave)!==j||
+   !Number.isInteger(s.wave)||!Number.isInteger(s.map)||waveOf(s.wave)===1||
+   !clears[s.wave-1]||!Number.isSafeInteger(s.coins)||s.coins<0||
+   !Number.isInteger(s.hp)||s.hp<1||s.hp>10||!Number.isFinite(s.clock)||s.clock<0||
+   !Array.isArray(s.units)||!s.ops||!Array.isArray(s.perks)||
+   !Number.isFinite(s.carry)||!Number.isFinite(s.ops.energy)||
+   ![s.ops.links,s.ops.casts].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))||
+   !Array.isArray(s.options)||!s.options.includes(s.gift)||!gifts[s.gift]||
+   !s.perks.every(i=>perks[i])||!s.units.every(u=>u&&available(u.id)))return null
+  return s
+ }catch{return null}
+}
+function forgetStage(j){
+ checkpoint=null
+ try{localStorage.removeItem(checkpointKey(j))}catch{}
+}
+function saveStage(){
+ const {options,gift,gear,perks,lastPerk,picks,carry,ops,combo,kills}=run
+ // Never serialize an enemy reference, aim preview or transient projectile.
+ const clean=u=>{
+  const {previous,dest,core,overdrive,rays,...v}=u
+  if(core)v.core=clean(core)
+  return v
+ }
+ checkpoint=JSON.stringify({map:battleMap.wave,wave:stage.wave,coins,hp,clock,
+  units:allies.map(clean),earned:run.earned,options,gift,gear,perks,lastPerk,picks,carry,combo,kills,
+  ops:{...ops,fx:[],armed:-1}})
+ try{localStorage.setItem(checkpointKey(chapterOf(stage.wave)),checkpoint)}
+ catch{run.unsaved=true}
+}
+function restoreStage(s){
+ const seen=new Set()
+ for(const u of s.units){
+  const hero=isHero(u.id),h=(hero?roadCells:buildCells).find(p=>p.key===u.cell)
+  if(!h||seen.has(h.key)||!Number.isInteger(u.lvl)||u.lvl<1||u.lvl>5||
+     hero&&seen.has(u.id)||u.core&&(!isTower(u.core.id)||!available(u.core.id)))return false
+  seen.add(h.key);seen.add(u.id)
+  u.x=h.x;u.y=h.y
+  if(u.core)Object.assign(u.core,{x:h.x,y:h.y,cell:h.key})
+ }
+ checkpoint=JSON.stringify(s)
+ allies=s.units;coins=s.coins;hp=s.hp;clock=s.clock
+ for(const k of ['options','gift','gear','perks','lastPerk','picks','carry','combo','kills','ops'])run[k]=s[k]
+ run.earned=s.earned||0
+ run.resumed=true
+ return true
+}
+function startChapter(j,fresh=false){
+ if(!Number.isInteger(j)||j<1||j>unlockedChapter())return
+ if(fresh)forgetStage(j)
+ const saved=readStage(j)
+ if(saved){
+  if(setup(saved.wave,false,saved.map,saved))return
+  forgetStage(j)
+ }
+ const n=chapterStart(j)
+ setup(n,false,n+Math.floor(Math.random()*5))
+}
+function retryWave(){
+ if(run.endless)return setup(60,true)
+ if(checkpoint){
+  const s=JSON.parse(checkpoint)
+  if(setup(s.wave,false,s.map,s))return
+ }
+ setup(chapterStart(chapterOf(stage.wave)),false,battleMap.wave)
+}
+function nextBattle(){
+ if(stage.wave===60)return setup(60,true)
+ startChapter(chapterOf(stage.wave)+1)
+}
+function carryWave(stars){
+ const justWon=waveOf(stage.wave)
+ recordVictory(stars)
+ const rewards=run.unlocked
+ // The board, hero settings, XP, upgrades, fusions and purse are kept in place.
+ stage=waves[stage.wave]
+ run.unlocked=[];run.round=1;run.impact=null;run.fx=[];run.haste=0
+ run.ops.fx=[];run.film=null;run.films=[];run.draft=null
+ mark=null;shots=[];fields=[];bursts=[]
+ for(const u of allies){
+  if(u.dest){Object.assign(u,u.dest);u.dest=null}
+  u.stun=u.ink=u.overdrive=0
+  u.previous=null
+  if(u.core)u.core.previous=null
+ }
+ run.interlude=clock+5
+ planWave(run.interlude)
+ saveStage()
+ showWave()
+ shop();hud()
+ const next=stage.boss?'보스 · '+stage.boss.name:'WAVE '+waveOf(stage.wave)+' 준비'
+ message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+next+(rewards.length?' · '+rewards.map(id=>info(id)[0]).join(', ')+' 합류':'')+(run.unsaved?' · 저장 실패':''))
+ sound.cue('up',480)
+ if(rewards.length)sound.unlock(rewards)
+}
+function showWave(){
+ $('stagePick').value=chapterOf(stage.wave)
+ $('landName').textContent=battleMap.map
+ $('map').setAttribute('aria-label',(run.endless?'무한 모드':waveLabel(stage.wave))+' · '+battleMap.map+' · '+gateNotes(battleMap)+'에서 적 진입')
+}
+function setup(n,endless=false,mapId=n,saved=null){
  if(endless&&!clears[60])return
- if(endless)n=60
+ if(endless)n=mapId=60
  if($('council').open)$('council').close()
  if($('outcome').open)$('outcome').close()
  sound.stop()
  tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=null
  resetBoardUI()
- stage=waves[n-1];$('stagePick').value=n;bg=buildLand(stage);fieldTime=0
- towerLimit=towerCapacity(clearCount())
- lanes=roadsFor(stage);mapCells()
+ stage=waves[n-1];battleMap=waves[mapId-1];bg=buildLand(battleMap);fieldTime=0
+ lanes=roadsFor(battleMap);mapCells()
  foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
+ checkpoint=null
  initRun(endless)
- const sideNames=gateNotes(stage)
+ if(saved&&!restoreStage(saved))return false
+ planWave(clock)
  $('incident').hidden=true
- $('map').setAttribute('aria-label',stage.map+' · '+sideNames+'에서 적 진입')
+ showWave()
  $('fronts').hidden=lanes.length===1
- $('fronts').title=sideNames
- message('');shop();hud()
+ $('fronts').title=gateNotes(battleMap)
+ message(saved?'WAVE '+waveOf(n)+' · 유닛과 골드 복구 완료':'')
+ shop();hud()
+ return true
 }
 function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
 function message(s,stay=false){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',2200)}
@@ -36,7 +150,7 @@ function hud(){
  if(lanes.length>1){
   const next=queue[spawned]
   const boss=run.incomingBoss,warning=boss&&boss.at>=clock&&boss.at-clock<=6
-  let text=gateLabel(stage)+' 방어'
+  let text=gateLabel(battleMap)+' 방어'
   if(state==='live'&&next){
    const simultaneous=queue[spawned+1]?.at===next.at
    text=warning?'보스 '+gateSide(lanes[boss.lane].points[0]):simultaneous?'동시 진입':'다음 '+gateSide(lanes[next.lane].points[0])
@@ -45,7 +159,7 @@ function hud(){
   $('fronts').classList.toggle('bossGate',!!warning)
  }
  battleInfo();$('cash').textContent=coins+' G';$('hp').textContent='♥ '+hp+' / 10';$('progress').textContent='출현 '+spawned+' / '+queue.length
- $('go').textContent=({ready:'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 판':'무한 모드',lost:'재도전'})[state]
+ $('go').textContent=({ready:run.resumed?'이어하기':'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 스테이지':'무한 모드',lost:'재도전'})[state]
 }
 let shopTab=0
 function shop(){
@@ -55,11 +169,11 @@ function shop(){
  const devices=roster.filter(isTower).sort((a,b)=>a-b),heroesOpen=roster.filter(isHero)
  const tabs=[devices.filter(id=>id<89),devices.filter(id=>id>=89)]
  let el=$('shop')
- el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / 2</h3><div class="grid team"></div><div class="unlockGoal"><b>전장 클리어　'+count+' / 60</b><meter min="0" max="60" value="'+count+'"></meter><span>'+nextUnlock(count)+'</span><span class="capacityGoal">'+capacityGoal(count)+'</span></div>'
+ el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / '+heroesOpen.length+'</h3><div class="grid team"></div><div class="unlockGoal"><b>웨이브 클리어　'+count+' / 60</b><meter min="0" max="60" value="'+count+'"></meter><span>'+nextUnlock(count)+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
  if(lanes.length>1){
   const plan=document.createElement('div')
   plan.className='routeInfo'
-  plan.innerHTML='<b>'+gateLabel(stage)+' 방어</b>　'+gateNotes(stage)+'<small>'+(stage.wave===60?'양쪽 합류 지점과 중앙 결정을 함께 지키세요.':'합류 지점 근처에 사거리가 겹치게 배치하세요.')+'</small>'
+  plan.innerHTML='<b>'+gateLabel(battleMap)+' 방어</b>　'+gateNotes(battleMap)+'<small>'+(battleMap.wave===60?'양쪽 합류 지점과 중앙 결정을 함께 지키세요.':'합류 지점 근처에 사거리가 겹치게 배치하세요.')+'</small>'
   const boss=run.incomingBoss
   if(boss)plan.insertAdjacentHTML('beforeend','<strong>보스 진입 · '+gateSide(lanes[boss.lane].points[0])+'</strong>')
   el.querySelector('.unlockGoal').after(plan)
@@ -75,7 +189,7 @@ function shop(){
   let ally=allies.find(u=>u.id==id),hero=isHero(id)
   let b=button('',()=>{clearMode();showGrid=true;if(hero&&ally){focus=ally;choice=0}else{choice=id;focus=null}shop()
    if(!mobile.enabled&&!focus&&board.getBoundingClientRect().top<0)board.scrollIntoView({block:'center'})
-   if(!hero&&towerList().length>=towerLimit)message(fullDeckMessage())
+   if(!hero&&towerList().length>=buildCells.length)message(fullDeckMessage())
   },choice==id||focus?.id==id?'sel':'')
   b.dataset.id=id
   let label=document.createElement('span')
@@ -84,27 +198,17 @@ function shop(){
   b.append(pic(id),label);el.querySelector(hero?'.team':'.catalog').append(b)
  }
  let item=focus?.id??choice
- const nextHero=milestones.find(([n])=>n>count&&n%10===0)
- if(nextHero){
-  const note=document.createElement('span')
-  note.textContent='다음 영웅 · '+info(nextHero.at(-1))[0]+'까지 '+(nextHero[0]-count)+'판'
-  el.querySelector('.unlockGoal').append(note)
- }
  if(isTower(item))el.querySelector('.buy').textContent=(focus?.cell?focus.cell+' · ':'')+statText(item-79,focus?.lvl||1)
  if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
  showPairGuide(el,item,count)
- let description=$('hint')
  if(focus){
  let u=focus,hero=isHero(u.id)
- description.textContent=hero?info(u.id)[0]+' · '+info(u.id)[3]+'　자동 또는 수동을 선택하세요.':info(u.id)[0]+' · 레벨 '+u.lvl+'　'+info(u.id)[3]
  let line=document.createElement('div');line.className='flex'
- if(hero)line.append(button('위치 이동',()=>{clearMode();choice=-1;showGrid=true;updateDeck();description.textContent='이동할 길 위의 푸른 칸을 누르세요.'}))
- else{
+ if(hero&&mobile.enabled)line.append(moveHeroButton())
+ if(!hero){
  el.append(priorities(u))
  const {cost}=forgeUpgrade(u)
  if(u.core){
-  const [name,desc]=designs[u.design]
-  description.textContent='전설 · '+name+'　'+desc
   el.querySelector('.buy').textContent=u.cell+' · '+[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
  }
  if(!u.core)showForge(u,el)
@@ -113,12 +217,10 @@ function shop(){
  if(cost)line.append(button('강화 '+cost+' G',()=>{if(!improve(u))message('골드가 부족합니다')}))
  line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;if(mobile.enabled&&!window.confirm(info(u.id)[0]+' 판매를 확정할까요?'))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
  }
- el.append(line)
+ if(line.childElementCount)el.append(line)
  }else{
  let s=stage.newEnemy
  el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':''))
- const action=isTower(choice)?'육각 칸을 눌러 사거리를 확인하세요. 같은 칸을 다시 누르면 설치됩니다.':'길 위의 푸른 칸을 누르고 같은 칸을 다시 누르면 출격합니다.'
- description.textContent=choice?info(choice)[0]+'　·　'+info(choice)[3]+'　'+action:'지휘 기술이나 영웅 스킬을 고르고 전장을 누르세요.'
  }
  updateDeck();refreshOrders();mobile.sync()
 }
@@ -150,11 +252,11 @@ function deploy(x,y){
   const point=heroCellAt(z)
   if(!point)return message('길 위의 푸른 칸을 누르세요.')
   if(heroOn(point,focus))return message('다른 영웅이 있는 칸입니다.')
-  if(focus.move>0)return message(Math.ceil(focus.move)+'초 뒤 이동 가능')
+  if(focus.move>0)return message('아직 이동할 수 없습니다.')
   sound.cue('rush',x,.49);focus.dest={x:point.x,y:point.y,d:point.d,lane:point.lane,cell:point.key};focus.move=8;choice=0;shop();return
  }
  if(!available(choice))return message('아직 합류하지 않은 유닛입니다.')
- if(isTower(choice)&&towerList().length>=towerLimit){
+ if(isTower(choice)&&towerList().length>=buildCells.length){
   clearMode();refreshPlacement()
   return message(fullDeckMessage())
  }
@@ -183,16 +285,23 @@ board.onclick=e=>{
 $('go').onclick=()=>{
  if(state==='ready'&&anchor)return message('먼저 배치를 확정하거나 취소하세요.')
  if(state=='ready'&&!allies.length)return message('먼저 방어장치나 영웅을 배치하세요')
- if(state==='lost')return setup(stage.wave,run.endless)
- if(state==='won')return stage.wave===60?setup(60,true):setup(stage.wave+1)
+ if(state==='lost')return retryWave()
+ if(state==='won')return nextBattle()
  if(state==='ready'&&run.gift===-1)chooseGift(recommended(run.options,true))
  if(state==='live')sound.stop()
- else if(state==='ready'){coins+=training.levels[4]*10;if(run.gear===0)coins+=45;sound.cue('start')}
+ else if(state==='ready'){
+  if(!run.resumed){coins+=training.levels[4]*10;if(run.gear===0)coins+=45}
+  sound.cue('start')
+ }
  state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
 }
 $('speed').onclick=()=>{tempo=tempo==1?2:tempo==2?3:1;$('speed').textContent=tempo+'×'}
-$('restart').onclick=()=>{if(!mobile.enabled||complete()||!allies.length&&state==='ready'||window.confirm('현재 전투를 처음부터 다시 시작할까요?'))setup(stage.wave,run.endless)}
-$('stagePick').onchange=e=>setup(+e.target.value)
+$('restart').onclick=()=>{
+ if((allies.length||checkpoint)&&!window.confirm('현재 스테이지의 유닛과 골드를 초기화하고 처음부터 시작할까요?'))return
+ if(run.endless)setup(60,true)
+ else startChapter(chapterOf(stage.wave),true)
+}
+$('stagePick').onchange=e=>startChapter(+e.target.value)
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
 function tick(dt,speed=tempo){
  if(state!=='live')return
@@ -215,14 +324,15 @@ function tick(dt,speed=tempo){
  shots=shots.filter(s=>s.life>0);foes=foes.filter(f=>f.hp>0)
  if(run.endless&&hp>0&&spawned===queue.length&&!foes.length){newDepth();return}
  if(hp<=0||spawned==queue.length&&!foes.length){
- const won=hp>0,stars=won?(hp===10?3:hp>=6?2:1):0
+ const won=hp>0,stars=won?waveStars():0
+ if(won&&!run.endless&&waveOf(stage.wave)<5)return carryWave(stars)
  run.draft=null;run.film=null;run.films=[];state=won?'won':'lost'
  clearMode();focus=null;choice=79
  if(won&&!run.endless){
-  run.earned=max(0,stars-(clears[stage.wave]||0))
   recordVictory(stars)
+  forgetStage(chapterOf(stage.wave))
  }else if(!won)grantEffort()
- shop();message(won?stage.wave+'판 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
+ shop();message(won?chapterName(chapterOf(stage.wave))+' 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
  presentResult(won,stars)
  sound.outcome(won,run.unlocked)
  }
@@ -271,7 +381,8 @@ function paintField(){
   let color=magicColor(u.bound)
   begin(u.x,u.y-40);sigil(32,clock,color,5)
   for(let k=-1;k<=1;k+=2)ln(color,3,20*k,-16,-20*k,16)
-  c.fillStyle=white;c.font='bold 13px sans-serif';c.fillText(Math.ceil(u.stun)+'초',-10,-23);end()
+  if(isTower(u.id)){c.fillStyle=white;c.font='bold 13px sans-serif';c.fillText(Math.ceil(u.stun)+'초',-10,-23)}
+  end()
  }
  if(u.freeze>0||!enemy&&u.stun>0&&ids(u.bound,55,71)){
   const size=bossSize(u)
@@ -310,7 +421,7 @@ function gameFrame(dt){
   if(anchor)positionPlacement()
  }
  const rateNow=state==='live'?(run.film&&!reducedMotion()?.24:tempo):1
- if(state==='live'&&!$('council').open)sound.score(stage.wave,foes.some(f=>f.boss&&live(f)))
+ if(state==='live'&&!$('council').open)sound.score(battleMap.wave,foes.some(f=>f.boss&&live(f)))
  if(!$('council').open&&(state==='ready'||state==='live'))fieldTime+=dt*rateNow
  if(state==='live'&&!$('council').open){
   tickDebt+=dt*rateNow

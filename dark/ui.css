@@ -20,7 +20,7 @@ article{border-color:#695438}.stage{position:relative;background:#101527}.stage 
 .card.sel{border:2px solid #f6c577;background:#453527;color:#ffe3a9}.card.sel:after{content:'✓';position:absolute;top:0;right:0;padding:0 5px;color:#211a18;background:#ffcf7d;border-radius:0 0 0 6px}.card span{display:block;line-height:1.3;font-size:14px;padding:8px 1px;word-break:normal}.pic{display:block;aspect-ratio:1;background-size:100%;border-radius:4px}
 #notes{border-top:1px solid #2b3548;padding:20px 23px;color:#bbcadc;min-height:142px;line-height:1.75}#notes b{display:block;font-size:18px;color:#ffe0a0;margin-bottom:7px}#notes small{font-size:14px;font-weight:400;color:#91a0b9;margin-left:8px}
 select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash{color:#ffcd64}#hp{color:#ff8d8d}
-#map{cursor:crosshair;touch-action:manipulation}#msg{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);background:#0b1020e6;padding:8px 19px;border:1px solid #c8af70;border-radius:5px;color:#ffe99a;pointer-events:none}#msg:empty{display:none}.hint{padding:16px 20px;border-top:1px solid #333d52;color:#c5ccdc}#progress{margin-left:auto;color:#bfd4ea}
+#map{cursor:crosshair;touch-action:manipulation}#msg{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);background:#0b1020e6;padding:8px 19px;border:1px solid #c8af70;border-radius:5px;color:#ffe99a;pointer-events:none}#msg:empty{display:none}#progress{margin-left:auto;color:#bfd4ea}
 #shop{padding:18px}h3{margin:0 0 10px;color:#ffe4ad;font-size:16px}#shop .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0 20px}#shop button{background:#1a2438;border:1px solid #354058;display:flex;align-items:center;text-align:left;gap:8px;font-size:14px;padding:6px;width:100%}#shop .pic{width:43px;flex-shrink:0}#shop .sel,#shop button:hover{border-color:#efbd6d;background:#302a2a}#shop small{display:block;color:#ffcf7f}#shop p{color:#bdc8dc;font-size:14px}#shop .flex{gap:6px}
 @media(max-width:1000px){.layout{grid-template-columns:minmax(0,1.8fr) 300px;gap:12px}.controls button{padding:8px 10px}.controls{padding:10px;gap:5px}#roster{padding:10px;gap:8px}.card span{font-size:13px}#shop{padding:10px}#shop .pic{width:34px}#shop button{font-size:12px}}
 @media(max-width:820px){.layout{display:block}aside{margin-top:14px}.bar{height:66px}.title{font-size:20px;margin-left:2px}.title small{font-size:9px;letter-spacing:2px}.gameIcon{width:41px;height:41px;margin-right:6px}nav{display:none}#switch{padding:7px 12px;font-size:14px}.top{height:62px;gap:12px}.top b{white-space:nowrap;font-size:13px}.top select{padding:8px;font-size:14px}h1{font-size:20px}#roster{grid-template-columns:repeat(6,1fr);max-height:295px}.arr{width:28px;height:38px;font-size:26px}.controls{font-size:13px}#tag{font-size:12px}.card span{font-size:12px}#shop .grid{grid-template-columns:repeat(3,1fr)}#shop .grid:first-of-type{grid-template-columns:repeat(4,1fr)}#shop .pic{width:31px}#shop button{gap:5px;padding:4px}#notes{min-height:0;font-size:14px;padding:12px 16px}.tabs{height:45px}#msg{font-size:12px;width:max-content;max-width:90%}}
@@ -57,7 +57,7 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #shop p{font-size:13px;margin:0 0 7px}
 #shop .buy{margin-bottom:12px;color:#f6da98;font-size:13px;line-height:1.6}
 @media(max-width:1000px){#shop .team button{gap:3px}#shop .team .pic{width:28px}#shop .catalog span{line-height:1.35}}
-@media(max-width:820px){#ranks{padding:7px 8px}#roster[data-group="3"]{max-height:278px}#shop .grid.catalog .pic{max-width:51px}#shop{padding:9px}.hint{font-size:13px;padding:10px}}
+@media(max-width:820px){#ranks{padding:7px 8px}#roster[data-group="3"]{max-height:278px}#shop .grid.catalog .pic{max-width:51px}#shop{padding:9px}}
 @media(max-width:350px){#roster[data-group="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 #ranks .growth{flex:1.6;color:#f5d496}
@@ -114,7 +114,7 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #battle .top{height:69px}
 #battle .top select{max-width:46%}
 #battle #gbar{padding:11px 13px}
-#battle .hint{font-size:14px;padding:12px 17px}
+
 #king{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(100deg,#422036,#25182a);color:#ffe1af;padding:8px 14px 12px;font-weight:bold;font-size:14px}
 #kingState{color:#ffad94}#kingHp{font-size:13px;font-variant-numeric:tabular-nums}
 #kingBar{height:5px;position:absolute;left:0;bottom:0;background:linear-gradient(90deg,#bc2540,#ff684f,#ffbb77)}
@@ -122,17 +122,20 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 .casting{flex:1;display:flex;gap:5px;max-width:50%}
 .casting button{position:relative;flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px;background:#19263a;border:1px solid #35415d;font-size:14px;padding:9px 12px;overflow:hidden;color:#e7e8f3}
 .casting strong{color:var(--tone)}
-.casting i{height:3px;position:absolute;bottom:0;left:0;background:var(--tone)}
+
 .casting button:last-child{flex:none;font-size:13px;color:#b5c8dd}
 .casting button.sel,.casting button:hover,.casting .targeting{border-color:#c89653;color:#ffda9a;background:#362b23}
 #reserve{color:#f4a175;font-weight:bold}
 #marked{display:block;margin:5px 12px;color:#ffb59a;font-size:13px;border-color:#844b4e;padding:5px 10px}
 #shop .priority{margin-bottom:10px}#shop .priority button{color:#ecdbba}
-#hint{line-height:1.6}button:disabled{opacity:.53;cursor:default}
-#battle #shop{padding:14px}
+button:disabled{opacity:.53;cursor:default}
+#defense{display:flex;flex-direction:column;padding:14px;min-width:0}
+#defense #shop{display:contents}
+#defense #shop .unlockGoal,#defense #shop .unlockGoal~*{order:3}
+#defense #shop .buy:empty{display:none}
 @media(max-width:1000px){
  #battle .layout{grid-template-columns:minmax(0,1.75fr) 294px}
- #battle #shop{padding:9px}
+ #defense{padding:9px}
  .casting button{padding:9px 6px;font-size:13px}
  #battle #gbar{padding:8px}
  #orders{padding:8px;gap:7px}
@@ -140,7 +143,7 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 @media(max-width:600px){
  #battle .top{height:57px;gap:7px}
  #battle .top select{font-size:12px;padding:6px;max-width:42%}
- #battle .hint{font-size:12px;padding:9px 10px}
+
  #battle .top b,#reserve{font-size:11px}
  #battle #gbar{padding:6px;gap:4px}
  #gbar button{font-size:12px;padding:7px 6px}
@@ -187,17 +190,16 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 }
 
 /* Campaign, hero progression and the pre-battle council */
-#warbar,.waveLabel,#tools,#results,#depth,.bookHead{display:flex;align-items:center;gap:9px}
-#warbar,#depth,.bookHead{justify-content:space-between}
+#warbar,.waveLabel,#tools,#results,.bookHead{display:flex;align-items:center;gap:9px}
+#warbar,.bookHead{justify-content:space-between}
 #warbar{background:linear-gradient(105deg,#222638,#131e31 65%);padding:9px 12px;border-bottom:1px solid #4a4650;flex-wrap:wrap;font-size:13px}
-#warbar button,#depth button{border:1px solid #48516b;color:#ecdebc;background:#1c263d;padding:7px 12px;font-size:13px}
-#warbar button:hover,#depth button:hover,#warbar .bright{border-color:#c69854;background:linear-gradient(#4b3828,#2d241f);color:#ffdc91}
+#warbar button{border:1px solid #48516b;color:#ecdebc;background:#1c263d;padding:7px 12px;font-size:13px}
+#warbar button:hover,#warbar .bright{border-color:#c69854;background:linear-gradient(#4b3828,#2d241f);color:#ffdc91}
 #roundLabel{color:#ffdda1;white-space:nowrap}
 #waveTicks{display:flex;gap:3px;transform:skewX(-16deg)}
 #waveTicks i{width:11px;height:9px;background:#394865;border-radius:1px}
 #waveTicks .hot{background:linear-gradient(#ffefb9,#c78a32);box-shadow:0 0 6px #ffbe4652}
-#elapsed,#record,#depth,.casting small{font-variant-numeric:tabular-nums;color:#a7b9d3}
-#depth{background:#101524;padding:10px 15px;font-size:13px;border-top:1px solid #293045}
+#elapsed,#record,.casting small{font-variant-numeric:tabular-nums;color:#a7b9d3}
 #results{padding:10px 14px;justify-content:center;flex-wrap:wrap;font-size:13px;gap:12px;color:#e8d4ab;background:#362839}
 #results strong{color:#ffcd65}
 .casting{display:grid;grid-template-columns:1fr auto;max-width:unset;flex:1;min-width:0}
@@ -246,7 +248,7 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
  #elapsed{margin-left:auto}
  #tools{width:100%}#tools button{flex:1;padding:6px 2px;font-size:11px}
  #orders{flex-wrap:wrap}.casting{flex-basis:180px}.casting button{font-size:12px}
- #record,#depth,#depth button{font-size:11px}
+ #record{font-size:11px}
 }
 
 /* Free placement and the cumulative roster */
@@ -264,8 +266,8 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #placement.invalid,#placement.invalid::before{border-color:#f7957f}
 #placement #confirmPlace:disabled{opacity:1;color:#ffc3af;background:#39242c;border:0;box-shadow:none;white-space:normal;font-size:12px;line-height:1.2;padding:1px 3px;overflow-wrap:anywhere}
 #placeNote{margin-left:auto;text-align:right;font-size:13px;font-weight:700;color:#9ff7d7}
-#placeNote:not([hidden])+#progress{margin-left:12px}
-@media(max-width:600px){#placeNote:not([hidden])+#progress{display:none}}
+#placeNote:not([hidden])~#progress{margin-left:12px}
+@media(max-width:600px){#placeNote:not([hidden])~#progress{display:none}}
 #cancelPlace,#inspect{border-color:#48556e;color:#d4def0;background:#1a2539}
 #battle #shop .grid.catalog{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
 #shop .catalog span{overflow-wrap:anywhere;word-break:keep-all}
@@ -333,12 +335,10 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 @media(max-width:1100px){.waveLabel{gap:6px}#fronts{font-size:11px}}
 
 /* Battle strategy and permanent upgrades */
-.strategy{display:flex;gap:6px;padding:9px 12px;border-top:1px solid #323b51;background:#12192b}
-.strategy button,#battle #shop .forgeShortcut,#after button:not(.prime){background:linear-gradient(150deg,#262f46,#171f32);color:#c9d5ee;border:1px solid #44526d;font-size:13px;padding:8px 10px;border-radius:7px}
-.strategy button{flex:1}
+#battle #shop .forgeShortcut,#after button:not(.prime){background:linear-gradient(150deg,#262f46,#171f32);color:#c9d5ee;border:1px solid #44526d;font-size:13px;padding:8px 10px;border-radius:7px}
 #battle #shop .forgeShortcut{background:linear-gradient(145deg,#402c35,#241e2f);color:#ffdb95;border-color:#8e6752}
 #battle #shop .forgeShortcut{display:block;width:100%;margin:10px 0;text-align:center}
-#limits #forge.available,.strategy button:hover{border-color:#ffcb75;box-shadow:inset 0 0 12px #ffc6662b;color:#ffde92}
+#limits #forge.available{border-color:#ffcb75;box-shadow:inset 0 0 12px #ffc6662b;color:#ffde92}
 #choices .pic{position:relative;width:52px;height:52px;overflow:hidden;flex:none;border-radius:9px}
 #choices canvas{width:96px;max-width:30%;border:1px solid #867450;margin-left:auto;border-radius:6px}
 #choices .pic canvas{width:100%;max-width:100%;border:0}
@@ -363,24 +363,15 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 @media(max-width:650px){
  #choices.training{grid-template-columns:1fr}
  #choices.training button{padding:8px}
- .strategy{padding:7px 6px;gap:4px}.strategy button{padding:8px 3px;font-size:11px}
  #incident{padding:5px;font-size:11px;gap:5px}
  #choices .pic{width:33px;height:33px}
  #after button{font-size:12px;padding:8px 7px}
 }
 
-/* Inline upgrades have the same footprint before, during and after a pick. */
+/* Only show the three choices while a pick is active. */
 #perkBar{height:88px;position:relative;border-top:1px solid #39435a;background:linear-gradient(105deg,#1c233b,#12182a 70%);padding:6px 12px 9px}
-#perkStatus{height:100%;display:flex;align-items:center;gap:8px;justify-content:space-between}
 #perkBar strong,#perkBar small{display:block;font-size:14px;line-height:1.45;color:#ffe7b8}
 #perkBar small{color:#c4cfe4;font-size:12px;margin-top:2px}
-#autoPerks{display:flex;align-items:center;flex:none;gap:8px;padding:9px;font-size:13px;border-color:#485370;color:#d2dcf2}
-#autoPerks i{border-radius:12px;background:#44516a;height:18px;width:32px;padding:3px}
-#autoPerks i:before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:#edf2ff}
-#autoPerks[aria-pressed=true]{color:#ffe4a6;border-color:#9f814f}
-#autoPerks[aria-pressed=true] i{background:#c79750}
-#autoPerks[aria-pressed=true] i:before{margin-left:auto}
-#perkStatus:not([hidden])+#offerHeading{display:none}
 #offerHeading{display:flex;justify-content:space-between;align-items:center;height:20px;margin-bottom:3px}
 #offerHeading strong,#pickClock{font-size:12px;color:#ffda90}
 #livePicks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
@@ -396,7 +387,6 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 }
 @media(max-width:540px){
  #perkBar{padding:5px 5px 8px}
- #autoPerks{gap:4px;padding:10px 5px;font-size:11px}
  #livePicks{gap:4px}#livePicks button{text-align:center;padding:0;letter-spacing:-.35px}
  #livePicks svg{display:none}#livePicks small{font-size:10px}
 }
@@ -425,17 +415,10 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 @media(max-width:357px){#commandKeys svg{width:17px;height:17px}#commandKeys button{padding:3px}}
 
 /* Visible build capacity, attached to the field rather than the catalog. */
-#limits,#deckCount,#sockets{display:flex;align-items:center}
+#limits,#deckCount{display:flex;align-items:center}
 #limits{padding:4px 12px;gap:13px;font-size:13px;background:linear-gradient(90deg,#121c2c,#131a29);border-bottom:1px solid #655537;min-height:49px}
 #deckCount{gap:11px;color:#ffe3a6;font-variant-numeric:tabular-nums}
-#sockets{gap:3px}
-#sockets:has(i:nth-child(9)){display:grid;grid-template-columns:repeat(6,auto);gap:1px 3px}
 #deckCount,#party,#limits button{white-space:nowrap}
-#sockets i{height:16px;width:14px;background:#6d829e;position:relative}
-#sockets i,#sockets i:after{clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-#sockets i:after{content:'';position:absolute;inset:1.5px;background:#19263d}
-#sockets .taken{background:#fff3c7}
-#sockets .taken:after{background:linear-gradient(160deg,#ffebac,#df963f)}
 #limits.full #capacity{color:#91eedd}
 #party{color:#9ddaff;font-weight:700;padding-left:13px;border-left:1px solid #3b4756}
 #limits button{padding:5px 12px;min-height:42px;font-size:13px;background:#1b263c;border-color:#3e4d66;color:#c5d4eb}
@@ -472,11 +455,9 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 @media(max-width:1100px){
  #limits{gap:8px;padding:5px 8px;font-size:12px}
  #limits button{font-size:12px;padding:5px 8px}
- #sockets i{width:11px;height:13px}
 }
 @media(max-width:620px){
  #limits{gap:6px;font-size:11px;padding:4px 6px;min-height:47px}
- #sockets{display:none}
  #limits button{font-size:11px;padding:5px 7px;min-height:40px}
  #party{padding-left:6px}
  #council.forgeBook{padding:13px 10px;border-radius:11px}
@@ -498,6 +479,41 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 @media(max-width:359px){
  #limits #party{display:none}
  #after.mergeActions{flex-wrap:wrap}
+}
+
+/* The atlas previews all five possible maps. Progress belongs to the stage. */
+#chapterInfo{display:grid;gap:5px;padding:13px 18px;background:linear-gradient(110deg,#222737,#121a2b);border-top:1px solid #8b704366}
+#chapterInfo div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#chapterInfo b,#chapterInfo span,#landName{color:#ffdc97;font-weight:700}
+#chapterInfo span{font-size:13px;font-variant-numeric:tabular-nums}
+#chapterInfo strong{color:#ffaa91;font-size:13px}
+#chapterInfo small{color:#c5cde0;font-size:13px}
+#landName{font-family:"Noto Serif CJK KR",serif;font-size:19px}
+/* Contextual controls stay next to the selected hero. */
+#defense #orders{order:1;padding:0;margin:0 0 12px;background:none}
+#defense .casting{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px;max-width:none}
+#defense .casting button{grid-column:auto;min-height:42px;font-size:13px;padding:6px 8px}
+#defense .casting button:nth-child(even){justify-content:center}
+#defense .casting button small{font-size:12px;white-space:nowrap}
+#defense #perkBar{order:2;margin:0 0 12px;padding:6px 5px 9px;height:auto;border:1px solid #4b4d67;border-radius:7px;overflow:hidden}
+#defense #livePicks{gap:4px}
+#defense #livePicks button{height:auto;min-height:62px;justify-content:center;min-width:0;text-align:center;padding:4px 1px;overflow-wrap:anywhere}
+#defense #livePicks svg{display:none}
+#defense #livePicks strong{font-size:12px}
+#defense #livePicks small{font-size:11px;line-height:1.35;letter-spacing:-.25px;text-wrap:balance}
+.casting button:disabled{opacity:1;background:#141d2d;border-color:#303b51}
+.casting button:disabled strong{color:#94a1b8}
+#limits #pMenu{padding:0;flex:none;color:#edcf93}
+#gbar #marked,#gbar #cancelOrder{margin:0;padding:6px 9px;font-size:12px;color:#ffc293}
+#gbar:has(#marked:not([hidden])) #progress,#gbar:has(#cancelOrder:not([hidden])) #progress{display:none}
+#waveTicks i:last-child{background:#673a45}
+#waveTicks i.hot:last-child{background:#ff8764;box-shadow:0 0 6px #ff8664}
+#msg{width:max-content;max-width:94%;text-align:center}
+@media(max-width:1100px){#landName{font-size:16px}#battle .top{gap:12px}}
+@media(max-width:700px){#chapterInfo{padding:10px 13px;font-size:14px}#chapterInfo small{font-size:12px}}
+@media(max-width:1024px) and (max-height:560px) and (orientation:landscape){
+ #chapterInfo{padding:3px 6px;gap:1px;font-size:11px}#chapterInfo div{gap:1px 8px}
+ #chapterInfo span,#chapterInfo small,#chapterInfo strong{font-size:10px}
 }
 
 /* Keep the map and touch controls inside the visible part of a phone screen. */
@@ -587,7 +603,7 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #pocket #commandKeys button{padding:3px;min-height:var(--key);font-size:13px;flex:1;gap:4px}
 #pocket #commandKeys svg{width:22px;height:22px}
 #pocket .powerBank{width:62px;font-size:12px}
-#pocket #commandHelp,#pocket:not([data-pane=cast]) #orders{display:none}
+#pocket #commandHelp,#pocket:not([data-pane=cast]) :is(#orders,#commands){display:none}
 #pocket #orders{order:-1;flex:none;flex-wrap:nowrap;flex-direction:column;background:none;padding:0;gap:5px}
 #pocket .casting{display:flex;gap:4px;flex:1 0 auto;min-width:0}
 #pocket .casting button{min-width:0;min-height:var(--key);flex:1;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:12px}
@@ -596,9 +612,6 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #pocket .casting button{overflow-wrap:anywhere}
 #pocket .casting button:first-child{flex:1.35}
 #pocket #perkBar{height:auto;flex:none;margin-top:auto;padding:6px;border:1px solid var(--edge);border-radius:9px;overflow:hidden}
-#pocket #perkStatus{min-height:42px}
-#pocket #perkTip{line-height:1.4}
-#pocket #autoPerks{min-height:40px}
 #pocket.drafting #perkBar{margin-top:auto}
 #pocket[data-pane=cast] #pSummary{padding-top:5px}
 #pocket.drafting #pSummary{display:none}
@@ -852,6 +865,32 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
  .playingPhone #resultStars{font-size:19px}
  .playingPhone #report,.playingPhone #growth,.playingPhone #pathAhead{font-size:12px}
 }
+#pocket .heroPager{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#ffdfaa;font-size:13px;font-weight:bold}
+#pocket .heroPager button{flex:0 0 24%;height:40px;border-color:var(--edge);background:#19263a;font:22px/1 Georgia;padding:2px;color:#ffda8a}
+#pocket #pModes button[data-pane=party]{white-space:nowrap}
+#pocket #pStage small{font-variant-numeric:tabular-nums}
+#pocket #pStage b{font-family:inherit;font-size:14px}
+@container (max-height:255px){#pocket .heroPager button{height:34px}}
+#pocket #livePicks button{min-width:0;white-space:normal;overflow-wrap:anywhere;padding-inline:2px;gap:2px}
+#pocket #livePicks button small{white-space:normal;overflow-wrap:anywhere}
+@container (max-width:460px){#pocket #livePicks svg{display:none}#pocket #livePicks button{text-align:center;justify-content:center}}
+/* Leave room for the reinforcement choices under the deployed hero cards. */
+@container (max-height:480px){
+ #pocket.drafting[data-pane=party] #commands{display:none}
+}
+
+
+/* The combat menu and its shortcuts are shared across all screen sizes. */
+#pBook #commands{padding:11px 0;margin-bottom:12px;background:none;gap:9px;flex-wrap:wrap;border-block:1px solid var(--edge)}
+#pBook #commandKeys{flex:1}
+#pBook #commandKeys button{color:var(--ink);padding:5px;gap:3px}
+#pBook #commandKeys svg{width:24px;height:24px}
+#pBook #commandHelp{flex:1 1 100%;text-align:center}
+#pBook #pAuto[aria-pressed=true]{color:#ffdc98;border-color:#bc8e50}
+#pBook #record{display:block;margin-top:10px;text-align:center;font-size:12px}
+#pBook #results{border-radius:7px;margin-top:10px}
+#pSelect:empty{display:none}
+#pBook #pOptions button{padding-inline:5px}
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
 #loading h1{font-size:clamp(28px,4.8vw,56px);text-shadow:0 3px 12px #04040c}

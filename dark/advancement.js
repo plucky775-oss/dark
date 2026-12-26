@@ -39,7 +39,7 @@ function study(i){
 function grantEffort(){
  if(run.endless||run.round<2||training.effort.includes(stage.wave))return
  training.effort.push(stage.wave);saveTraining()
- run.earned=1
+ run.earned++
 }
 const perks=[
  ['화약 배합','방어장치 피해 +7%',5],

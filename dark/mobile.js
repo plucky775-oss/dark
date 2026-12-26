@@ -13,12 +13,14 @@ const mobile=(()=>{
  function view(){
   const next=active&&phone.matches
   if(next===enabled)return
+  menu.close()
   enabled=next
   document.documentElement.classList.toggle('playingPhone',enabled)
   shell.hidden=!enabled
   if(enabled){
    const place=(name,...ids)=>ids.forEach(id=>move($(id),$(name)))
-   place('pTop','cash','hp','soundBox')
+   place('pTop','cash','hp','soundBox','pMenu')
+   $('pTop').prepend($('pMenu'))
    move(field,frame);move($('msg'),frame)
    place('pStatus','king','incident','marked')
    place('pRun','go','speed','gridMode')
@@ -26,11 +28,11 @@ const mobile=(()=>{
    place('pCards','shop')
    place('pPanel','orders','commands','perkBar')
    place('pSelect','stagePick','restart')
-   place('pOptions','tools','bonuses','eventBook','infinity')
+   place('pOptions','tools')
+   $('pOptions').prepend($('tools'))
    pane=!choice&&!focus?'cast':isHero(choice)?'party':'build'
    window.scrollTo(0,0)
   }else{
-   menu.close()
    $('soundPanel').hidden=true;$('soundButton').setAttribute('aria-expanded','false')
    reset()
    for(const [node,slot] of saved.splice(0))slot.replaceWith(node)
@@ -51,6 +53,7 @@ const mobile=(()=>{
  }
  const write=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  function switchPane(name){
+  if(name==='cast'&&isHero(focus?.id))heroPage=allies.filter(u=>isHero(u.id)).indexOf(focus)
   if(name==='cast'&&pane==='cast'&&(castHero||run.ops.armed>=0)){stopBuilding();return}
   clearMode();focus=null;choice=0;message('')
   pane=name
@@ -99,8 +102,8 @@ const mobile=(()=>{
   else if(isHero(choice)||isHero(focus?.id)&&pane!=='cast')pane='party'
   else if(pane==='unit'||!focus&&isTower(choice))pane='build'
   const n=towerList().length
-  write(modes[0],'장치 '+n+'/'+towerLimit)
-  write(modes[1],'영웅 '+(allies.length-n)+'/'+heroLimit)
+  write(modes[0],'장치 '+n+'대')
+  write(modes[1],'영웅 '+(allies.length-n)+'/'+heroRoster())
   for(const b of modes)b.setAttribute('aria-pressed',String(pane===b.dataset.pane||pane==='unit'&&b===modes[0]))
   shell.dataset.pane=pane
   $('pShelf').hidden=pane!=='party'&&pane!=='build'
@@ -116,7 +119,7 @@ const mobile=(()=>{
   if(pane==='cast'){
    const title=document.createElement('strong'),tip=document.createElement('p')
    title.textContent=$('orders').hidden?'영웅을 출격시키면 스킬을 쓸 수 있어요.':'영웅 스킬'
-   tip.textContent=$('orders').hidden?'지휘력이 충전되면 기술을 고르고 전장을 누르세요.':'수동으로 바꾸면 직접 스킬을 쓸 수 있어요. 스킬을 고르고 사거리 안의 길을 누르세요.'
+   tip.textContent=$('orders').hidden?'지휘 기술을 고르고 전장을 누르세요.':'수동 시전은 스킬을 고르고 사거리 안의 길을 누르세요.'
    summary.append(title,tip)
   }else{
    const title=document.createElement('strong'),copy=document.createElement('small')
@@ -134,9 +137,9 @@ const mobile=(()=>{
  function status(){
   if(!enabled||!stage)return
   const title=$('pStage')
-  write(title.firstChild,padded(stage.wave)+'  '+stage.map)
+  write(title.firstChild,(run.endless?'∞':chapterName(chapterOf(stage.wave)))+' · '+battleMap.map)
   const side=$('fronts').hidden?'':$('fronts').textContent
-  write(title.lastChild,$('roundLabel').textContent+'  ·  '+(side||$('elapsed').textContent))
+  write(title.lastChild,$('roundLabel').textContent+(side?' · '+side:''))
   const armed=run.ops.armed
   const tip=anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
@@ -144,10 +147,11 @@ const mobile=(()=>{
    choice===-1?'영웅을 옮길 푸른 칸을 누르세요':
    focus?info(focus.id)[0]+(isTower(focus.id)?' · '+focus.cell+'  Lv.'+focus.lvl+' · '+statText(focus.id-79,focus.lvl):' · '+affinityText(focus.id)):
    complete()?readable($('results')):
+   run.interlude>clock?'다음 공격까지 '+Math.ceil(run.interlude-clock)+'초 · 유닛과 골드 유지':
    pane==='cast'?state==='ready'?'전투가 시작되면 지휘할 수 있어요':$('commandHelp').textContent:
    isHero(choice)?info(choice)[0]+' · 길 위의 푸른 칸을 누르세요':
    state==='ready'&&$('limits').classList.contains('full')?fullDeckMessage():
-   state==='ready'?(showGrid?'금빛 육각 칸을 눌러 배치하세요':'장치를 고르거나 격자를 켜세요'):
+   state==='ready'?(showGrid?'빈 육각 칸 '+(buildCells.length-towerList().length)+'개 · 보스까지 유닛과 골드 유지':'장치를 고르거나 격자를 켜세요'):
    $('progress').textContent+'  ·  '+$('elapsed').textContent+($('reserve').hidden?'':'  ·  '+$('reserve').textContent)
   write($('pTip'),tip)
   if(shell.classList.contains('drafting')!==!!run.draft)shell.classList.toggle('drafting',!!run.draft)
@@ -156,21 +160,21 @@ const mobile=(()=>{
  function showMenu(){
   const intel=$('pIntel')
   intel.replaceChildren()
-  for(const node of [$('hint'),...$('shop').querySelectorAll('.pairGuide,.unlockGoal,.routeInfo,h3:not(:first-child),p'),$('results'),$('record')]){
+  const notes=enabled?$('shop').querySelectorAll('.pairGuide,.unlockGoal,.routeInfo,h3:not(:first-child),p'):[]
+  for(const node of notes){
    if(node.hidden||!node.textContent||node.nextElementSibling?.classList.contains('team'))continue
    const row=document.createElement('p');row.textContent=readable(node);intel.append(row)
   }
-  $('pAuto').textContent='자동 강화 '+(handsFree?'켜짐':'꺼짐')
+  showAutoSetting();updateOrders()
   sound.stop();menu.showModal();menu.scrollTop=0
  }
  $('pMenu').onclick=showMenu
  $('pClose').onclick=()=>menu.close()
- $('pAtlas').onclick=()=>{menu.close();openAtlas(stage.wave)}
+ $('pAtlas').onclick=()=>{menu.close();openAtlas(battleMap.wave)}
  $('pGallery').onclick=()=>{menu.close();switchView(false)}
- $('pAuto').onclick=()=>{$('autoPerks').click();$('pAuto').textContent='자동 강화 '+(handsFree?'켜짐':'꺼짐')}
  menu.addEventListener('click',e=>{
   const b=e.target.closest('button')
-  if(b&&b.id!=='pAuto')menu.close()
+  if(b&&!b.disabled&&b.id!=='pAuto')menu.close()
  },true)
  $('stagePick').addEventListener('change',()=>menu.close())
  function clamp(){

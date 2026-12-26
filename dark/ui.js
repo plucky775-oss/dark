@@ -26,9 +26,9 @@ function groupIds(g){
 }
 function info(id){
  if(isTower(id)){let [name,g,d,r,s,desc]=towers[id-79];return [name,g+' G','사거리 '+s+'칸',desc,r+'초마다 공격',tcols[id-79]]}
- if(id>72){let [name,type,sk,desc,cd]=heroes[heroIndex(id)];return [name,type+' 속성',sk,desc,'재사용 '+cd+'초',hcols[heroIndex(id)]]}
- if(id>60){let w=waves[(id-60)*5-1];return [w.boss.name,w.wave+'판 보스',powerNames[id],w.boss.skill,'체력 '+Math.round(w.boss.hp*bossScale(w.wave)),'#ffb881']}
- let e=waves[id-1].newEnemy;return [e.name,id+'판 · '+e.role,powerNames[id],e.skill,'기본 보상 '+DATA.roles[e.role].gold+' G',shade(cols[id-1],104)]
+ if(id>72){let [name,type,sk,desc]=heroes[heroIndex(id)];return [name,type+' 속성',sk,desc,'',hcols[heroIndex(id)]]}
+ if(id>60){let w=waves[(id-60)*5-1];return [w.boss.name,chapterName(chapterOf(w.wave))+' 보스',powerNames[id],w.boss.skill,'체력 '+w.boss.hp,'#ffb881']}
+ let e=waves[id-1].newEnemy;return [e.name,waveLabel(id)+' · '+e.role,powerNames[id],e.skill,'기본 보상 '+DATA.roles[e.role].gold+' G',shade(cols[id-1],104)]
 }
 let displayLevel=5,forgeTime=1,growing=false
 const towerIcons=new Map()
@@ -67,8 +67,8 @@ function choose(id){
  selected=id;time=phase=walk=0;paused=false
  let [name,tag,skill,desc,cd,color]=info(id)
  $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
- $('notes').innerHTML='<b>'+skill+'<small>'+cd+'</small></b>'+desc
- if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'<small>45초</small></b>'+ultimates[heroIndex(id)][1]+'</div>'
+ $('notes').innerHTML='<b>'+skill+(cd?'<small>'+cd+'</small>':'')+'</b>'+desc
+ if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'</b>'+ultimates[heroIndex(id)][1]+'</div>'
  if(id>=61&&id<=72){
   const [title,move]=forms[id-61]
   $('notes').innerHTML+='<div class="ultNote"><b>2단계 · '+title+'<small>체력 50%</small></b>'+move+' · '+formDetails[id-61]+'</div>'
@@ -88,7 +88,7 @@ function choose(id){
     choose(id)
    },growing?'sel growth':'growth'))
  }
- if(needs.has(id))$('notes').innerHTML+='<div class="ultNote">'+(isHero(id)?affinityText(id)+'<br>':'')+(available(id)?'전투에서 사용 가능':'서로 다른 전장 '+needs.get(id)+'판 클리어 시 합류')+'</div>'
+ if(needs.has(id))$('notes').innerHTML+='<div class="ultNote">'+(isHero(id)?affinityText(id)+'<br>':'')+(available(id)?'전투에서 사용 가능':'누적 '+needs.get(id)+'웨이브 클리어 시 합류')+'</div>'
  const list=groupIds(group)
  $('counter').textContent=groups[group][0]+'　'+String(list.indexOf(id)+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')
  let grid=$('roster')
@@ -128,10 +128,10 @@ $('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1)
 function switchView(val){
  sound.stop()
  if(!stage)return
- touring=false;$('atlas').hidden=true;$('world').classList.remove('sel')
+ touring=false;$('switch').disabled=false;$('atlas').hidden=true;$('world').classList.remove('sel')
  if(!val)choose(selected)
  active=val;mobile.view();$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
-$('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
+$('show').onclick=()=>switchView(false);$('fight').onclick=()=>touring?enterField():switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
 window.addEventListener('keydown',e=>{if($('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function galleryLine(id,index){
  c.save()
@@ -235,12 +235,13 @@ let last=0
 function frame(now){let dt=min(.06,(now-last)/1000);last=now;if(touring)viewLand(dt);else if(active)gameFrame(dt);else if(court.naturalWidth)drawScene(paused?0:dt*rate);requestAnimationFrame(frame)}
 function boot(){
  const requested=Number(/^#stage=(\d{1,2})$/.exec(window.location.hash)?.[1])
- const initial=waves[requested-1]?.wave||1
+ const chapter=unlockedChapter()
+ const initial=waves[requested-1]?.wave||chapterStart(chapter)
  const aurelPreview=window.location.hash==='#aurel'
- catalog(0,aurelPreview?99:75);setup(initial)
+ catalog(0,aurelPreview?99:75);startChapter(min(chapterOf(initial),chapter))
  if(window.location.hash==='#play')switchView(true)
  else if(aurelPreview||window.location.hash==='#heroes')switchView(false)
- else openAtlas(initial)
+ else openAtlas(run.resumed&&!waves[requested-1]?battleMap.wave:initial)
  $('loading').hidden=true;requestAnimationFrame(frame)
 }
 
@@ -275,8 +276,8 @@ async function loadGame(){
   }
  }
  await Promise.all(Array.from({length:5},worker))
- boot()
  document.querySelectorAll('header button').forEach(b=>b.disabled=false)
+ boot()
 }
 window.addEventListener('DOMContentLoaded',()=>{
  loadGame().catch(e=>{

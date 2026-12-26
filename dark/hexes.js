@@ -1,6 +1,6 @@
 // Flat screen coordinates in the same 960 × 540 space as the roads.
 // Labels stay fixed even when a road removes cells from a row.
-const heroLimit=2,hexPitch=90,hexRadius=hexPitch/Math.sqrt(3)
+const hexPitch=90,hexRadius=hexPitch/Math.sqrt(3)
 let buildCells=[],roadCells=[],hoverCell=null
 const cellRadius=h=>h?.radius??hexRadius
 function insideHex(p,h,r=cellRadius(h)){
@@ -58,7 +58,7 @@ function fillRoadGaps(crystal){
  extra.sort((a,b)=>a.y-b.y||a.x-b.x).forEach((h,i)=>h.key='G'+(i+1))
 }
 function mapCells(){
- const [cx,cy]=stage.route.at(-1)
+ const [cx,cy]=battleMap.route.at(-1)
  const samples=lanes.flatMap(road=>{
   const n=Math.ceil(road.length/65)
   return Array.from({length:n-1},(_,k)=>pos(road.length*(k+1)/n,road.index))
@@ -110,7 +110,6 @@ const heroOn=(p,except)=>allies.some(a=>isHero(a.id)&&a!==except&&(nearBy(a,p,34
 function cellProblem(h){
  if(!h)return '표시된 육각 칸을 선택하세요.'
  if(onCell(h))return '이미 장치가 있는 칸입니다.'
- if(towerList().length>=towerLimit)return fullDeckMessage()
  return ''
 }
 function blockedAt(p){return cellProblem(cellAt(p))}
@@ -123,7 +122,6 @@ function placementAt(id,p){
  if(!h)return {id,x:p.x,y:p.y,problem:'길 위의 푸른 칸을 선택하세요.'}
  const heroes=allies.filter(a=>isHero(a.id))
  const problem=heroes.some(a=>a.id===id)?'이미 출격한 영웅입니다.':
-  heroes.length>=heroLimit?'영웅은 최대 두 명까지 출격합니다.':
   heroOn(h)?'다른 영웅이 있는 칸입니다.':''
  return {id,...h,cell:h.key,problem}
 }

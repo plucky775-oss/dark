@@ -80,7 +80,7 @@ function castStart(u){
  if(complete()||state==='ready')return message('전투가 시작되면 사용할 수 있습니다.')
  if(castHero===u){castHero=null;cursor=null;shop();return}
  if(u.dest)return message('영웅이 이동 중입니다.')
- if(u.skill>0)return message(Math.ceil(u.skill/chargeRate())+'초 후에 다시 사용할 수 있습니다.')
+ if(u.skill>0)return
  clearMode();u.auto=false;castHero=focus=u;choice=0;shop()
 }
 function castAt(p){
@@ -96,34 +96,58 @@ function priorities(u){
   bar.append(button(title,()=>{u.aim=j;shop()},u.aim===j?'sel':''))
  return bar
 }
+function moveHeroButton(){
+ return button('위치 이동',()=>{
+  if(choice===-1)return stopBuilding()
+  clearMode();choice=-1;showGrid=true;updateDeck()
+  message('이동할 길 위의 푸른 칸을 누르세요.')
+ })
+}
+let heroPage=0
 function refreshOrders(){
  refreshPlacement()
- let heroesInPlay=allies.filter(a=>isHero(a.id))
+ let heroesInPlay=allies.filter(a=>isHero(a.id)&&(mobile.enabled||a===focus))
  $('orders').replaceChildren()
+ if(mobile.enabled&&heroesInPlay.length>2){
+  if(isHero(focus?.id))heroPage=heroesInPlay.indexOf(focus)
+  if(heroPage<0||heroPage>=heroesInPlay.length)heroPage=0
+  const total=heroesInPlay.length,g=document.createElement('div')
+  g.className='heroPager'
+  const turn=step=>{
+   clearMode();focus=null;choice=0
+   heroPage=(heroPage+step+total)%total
+   shop()
+  }
+  const prev=button('‹',()=>turn(-1)),next=button('›',()=>turn(1))
+  prev.setAttribute('aria-label','이전 영웅');next.setAttribute('aria-label','다음 영웅')
+  g.append(prev,info(heroesInPlay[heroPage].id)[0]+'　'+(heroPage+1)+' / '+heroesInPlay.length,next)
+  $('orders').append(g)
+  heroesInPlay=[heroesInPlay[heroPage]]
+ }
  for(let u of heroesInPlay){
   let i=heroIndex(u.id),[name,,spell]=heroes[i],row=document.createElement('div')
   row.className='casting';row.style.setProperty('--tone',hcols[i])
   let cast=button('',()=>castStart(u),castHero===u?'targeting':'')
   cast.id='spell'+u.id
-  cast.innerHTML='<strong>'+name+' · '+spell+'</strong><small></small><i></i>'
+  cast.innerHTML='<strong>'+name+' · '+spell+'</strong><small></small>'
   let flip=button(u.auto?'자동':'수동',()=>{
    if(complete())return
    u.auto=!u.auto;clearMode();focus=u;choice=0;shop()
   },u.auto?'sel':'')
   flip.title='자동 또는 수동 사용 전환'
-  cast.disabled=flip.disabled=complete()
+  flip.disabled=complete()
   let ult=button('',()=>{
    if(u.rank!==2)return message('출격 후 처치 경험치 55가 필요합니다.')
-   if(!ultimate(u))message(state!=='live'?'전투 중에만 사용할 수 있습니다.':u.ult>0?'궁극기를 충전하고 있습니다.':'공격 가능한 적이 있어야 합니다.')
+   if(!ultimate(u))message(state!=='live'?'전투 중에만 사용할 수 있습니다.':'공격 가능한 적이 있어야 합니다.')
   },'ultimate')
   ult.id='ult'+u.id
   ult.title=ultimates[i].join(' · ')
-  ult.innerHTML='<strong></strong><small></small><i></i>'
-  ult.disabled=complete()
-  row.append(cast,flip,ult);$('orders').append(row)
+  ult.innerHTML='<strong></strong><small></small>'
+  row.append(cast,flip,ult)
+  if(!mobile.enabled)row.append(moveHeroButton())
+  $('orders').append(row)
  }
  $('orders').hidden=heroesInPlay.length===0
- if(castHero)$('hint').textContent=powerNames[castHero.id]+'　·　표시된 사거리 안에서 시전할 길을 누르세요. 다시 스킬을 누르면 취소됩니다.'
  updateMeters()
 }
 function bossLabel(e){
@@ -166,13 +190,13 @@ function updateMeters(){
  for(let u of allies)if(isHero(u.id)){
   let cast=$('spell'+u.id)
   if(!cast)continue
-  cast.querySelector('small').textContent=castHero===u?'취소':u.skill>0?Math.ceil(u.skill/chargeRate())+'초':u.auto?'준비':'시전'
-  cast.querySelector('i').style.width=100*sat(1-u.skill/(heroes[heroIndex(u.id)][4]*(run.gear===8?.82:1)))+'%'
-  let ult=$('ult'+u.id),evolved=u.rank===2,need=u.rank?55:20
-  ult.classList.toggle('lit',evolved&&u.ult<=0)
+  cast.disabled=complete()||u.skill>0&&castHero!==u
+  cast.querySelector('small').textContent=castHero===u?'취소':cast.disabled?'':u.auto?'준비':'시전'
+  const ult=$('ult'+u.id),evolved=u.rank===2,need=u.rank?55:20
+  ult.disabled=complete()||evolved&&u.ult>0
+  ult.classList.toggle('lit',evolved&&!ult.disabled)
   ult.querySelector('strong').textContent=evolved?ultimates[heroIndex(u.id)][0]:u.rank?'최종 진화':'1차 진화'
-  ult.querySelector('small').textContent=evolved?(u.ult>0?Math.ceil(u.ult/ultRate())+'초':u.auto?'자동':'발동'):u.xp+' / '+need+' XP'
-  ult.querySelector('i').style.width=100*sat(evolved?1-u.ult/45:u.xp/need)+'%'
+  ult.querySelector('small').textContent=evolved?(ult.disabled?'':u.auto?'자동':'발동'):u.xp+' / '+need+' XP'
  }
 }
 function screenPoint(e){

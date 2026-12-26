@@ -183,7 +183,7 @@ function buildLand(w){
 function roadPulse(map,t,units){
  const {w,courses}=map,multi=courses.length>1
  c.drawImage(map.trail(),0,0,960,540)
- const battle=multi&&units===allies&&stage===w&&!complete()
+ const battle=multi&&units===allies&&battleMap===w&&!complete()
  const next=battle?queue[spawned]:null
  for(const road of courses){
   const {len,approach,gate}=road

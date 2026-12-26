@@ -1,4 +1,5 @@
-// The command row stays in place even while its meter is charging.
+// Desktop orders come from the menu. Keep just the active targeting action on the field.
+$('cancelOrder').onclick=()=>{clearMode();shop();updateOrders()}
 const commandButtons=commands.map((cmd,i)=>{
  const b=button('',()=>{
   if(state!=='live'||run.ops.energy<1)return
@@ -15,10 +16,9 @@ const commandButtons=commands.map((cmd,i)=>{
 })
 function updateOrders(){
  const {energy,armed}=run.ops,slots=Math.floor(energy)
- const left=Math.ceil((slots+1-energy)*chargeSeconds)
  const status=state==='ready'?'전투 중 기술을 고른 뒤 전장을 누르세요':state==='pause'?'전투를 재개하면 지휘할 수 있습니다':complete()?'전투 종료':
   armed>=0?commands[armed].hint+' · 다시 눌러 취소':
-  slots===2?'충전 완료 · 기술을 고르고 전장을 누르세요':(slots?'기술 선택 후 전장을 누르세요':'지휘력 충전 중')+' · '+left+'초'
+  slots===2?'충전 완료 · 기술을 고르고 전장을 누르세요':slots?'기술 선택 후 전장을 누르세요':'지휘력 충전 중'
  if($('commandHelp').textContent!==status)$('commandHelp').textContent=status
  const label='지휘 '+slots+' / 2'
  if($('energyCount').textContent!==label)$('energyCount').textContent=label
@@ -29,6 +29,12 @@ function updateOrders(){
   if(b.getAttribute('aria-pressed')!==String(i===armed))b.setAttribute('aria-pressed',i===armed)
  }
  $('commands').classList.toggle('armed',armed>=0)
+ const cancel=$('cancelOrder')
+ if(cancel.hidden!==(armed<0))cancel.hidden=armed<0
+ if(armed>=0){
+  const label=commands[armed].name+' 취소 ×'
+  if(cancel.textContent!==label)cancel.textContent=label
+ }
 }
 function grovePrompt(e){
  const g=e.grove,next=g.nodes.find(n=>!n.cut)

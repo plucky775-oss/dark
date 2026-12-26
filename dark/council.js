@@ -20,19 +20,23 @@ function crest(k,col){
  return '<svg viewBox="0 0 44 44" aria-hidden="true" style="color:'+col+'"><path d="M22 1L41 12V32L22 43L3 32V12Z" fill="currentColor" opacity=".11"/><path d="M22 1L41 12V32L22 43L3 32V12Z" fill="none" stroke="currentColor" opacity=".62"/><path d="'+icons[k]+'" transform="translate(6 6)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 }
 // Only rebuild the buttons when the offer changes so taps and focus survive frames.
-const perkBrief=['장치 피해 +7%','영웅 피해 +18%','즉시 +75 G','내구도 +3','사거리 +7%','정예·보스 +14%','스킬 충전 +25%','둔화 적 등 +16%','장치 공속 +7%','결정 근처 +24%','봉쇄 시간 −35%','조합 +70% · 30 G']
-let displayedOffer,barKey=''
-$('autoPerks').onclick=()=>{
+const perkBrief=['장치 피해 +7%','영웅 피해 +18%','즉시 +75 G','내구도 +3','사거리 +7%','정예·보스 +14%','스킬 충전 +25%','둔화 적 등 +16%','장치 공속 +7%','결정 근처 +24%','봉쇄 시간 −35%','조합 +70% · 30 G']
+let displayedOffer
+function showAutoSetting(){
+ $('pAuto').textContent='자동 강화 '+(handsFree?'켜짐':'꺼짐')
+ $('pAuto').setAttribute('aria-pressed',String(handsFree))
+}
+$('pAuto').onclick=()=>{
  handsFree=!handsFree
  try{localStorage.setItem('dark-defense-auto-perks',handsFree?'1':'0')}catch{}
  if(handsFree&&run.draft)takePerk(run.draft,run.draft.auto)
- drawUpgradeBar()
+ showAutoSetting();drawUpgradeBar()
 }
 function drawUpgradeBar(){
  const d=run.draft,box=$('livePicks')
  if(displayedOffer!==d){
   displayedOffer=d
-  $('perkStatus').hidden=!!d;box.hidden=!d
+  $('perkBar').hidden=box.hidden=!d
   box.replaceChildren()
   if(d){
    for(const i of d.offers){
@@ -51,17 +55,7 @@ function drawUpgradeBar(){
   const text=Math.ceil(d.left)+'초 뒤 금색 강화 자동 적용'
   if($('pickClock').textContent!==text)$('pickClock').textContent=text
   box.lastChild.style.transform='scaleX('+sat(d.left/draftSeconds)+')'
-  return
  }
- const key=[stage.wave,state,run.gift,run.options,run.round,run.lastPerk,handsFree,run.endless].join('/')
- if(key===barKey)return
- barKey=key
- const ready=state==='ready',i=run.lastPerk
- const chosen=run.gift<0?recommended(run.options,true):run.gift
- $('perkTitle').textContent=i!==null?perks[i][0]+' 적용':(run.gift<0?'시작 시 자동 선택 · ':'특수 능력 · ')+gifts[chosen][0]
- $('perkTip').textContent=i!==null?perks[i][1]:ready?(run.gift<0?'능력 선택에서 직접 고를 수 있어요':gifts[chosen][1]):stage.wave<=10?'푸른 보호막 뒤로 금빛 잔상을 남기는 돌격병이 따라옵니다':handsFree?'공세마다 추천 강화를 즉시 받습니다':'2차 공세부터 여기서 강화를 선택하세요'
- $('autoPerks').setAttribute('aria-pressed',String(handsFree))
- $('perkBar').hidden=complete()
 }
 function openCouncil(tab,start=false){
  const box=$('choices'),footer=$('after')
@@ -76,10 +70,10 @@ function openCouncil(tab,start=false){
   box.append(b)
   return b
  }
- $('kicker').textContent=(run.endless?'∞ 무한 방어':String(stage.wave).padStart(2,'0')+'판')+'　·　'+stage.map
+ $('kicker').textContent=(run.endless?'∞ 무한 방어':waveLabel(stage.wave))+'　·　'+battleMap.map
  if(tab==='bonuses'){
   $('cTitle').textContent='공세 강화'
-  $('lead').textContent='2차 공세부터 전장 아래에서 하나를 고르세요. 8초가 지나면 금색으로 표시한 강화를 받습니다. 자동 강화를 켜면 즉시 받습니다.'
+  $('lead').textContent='첫 웨이브에서는 2~5차 공세에, 이후에는 3차 공세에 하나를 고르세요. 8초가 지나면 금색으로 표시한 강화를 받습니다. 자동 강화를 켜면 즉시 받습니다.'
   const list=run.perks.length?run.perks:perks.map((_,i)=>i)
   box.className='codex'
   for(const i of list){
@@ -87,11 +81,11 @@ function openCouncil(tab,start=false){
    row.innerHTML=crest(k,crestColors[k])+'<span><strong>'+title+'</strong><small>'+detail+'</small></span>'
    box.append(row)
   }
-  footer.textContent=run.perks.length?'이번 판에 선택한 강화입니다.':'선택할 수 있는 강화 목록입니다. 영웅을 배치하면 영웅 전용 강화도 등장합니다.'
+  footer.textContent=run.perks.length?'이번 스테이지에 선택한 강화입니다.':'선택할 수 있는 강화 목록입니다. 영웅을 배치하면 영웅 전용 강화도 등장합니다.'
  }else if(tab==='training'){
   const ready=state==='ready'
   $('cTitle').textContent='영구 특성　✦ '+freePoints()+'점'
-  $('lead').textContent='전장별 최고 별 1개당 1점, 각 전장에서 2차 공세 이후 처음 패배하면 1점을 더 받습니다. 전투 전에 무료로 다시 배분할 수 있습니다.'
+  $('lead').textContent='웨이브별 최고 별 1개당 1점, 각 웨이브에서 2차 공세 이후 처음 패배하면 1점을 더 받습니다. 전투 전에 무료로 다시 배분할 수 있습니다.'
   for(let i=0;i<traits.length;i++){
    const [name,detail,step,k]=traits[i],n=training.levels[i],price=costAt(n),unit=i===4?' G':'%'
    const b=card(k,name+'　'+n+' / 5',detail+' +'+step*n+unit+(n<5?'  →  +'+step*(n+1)+unit:''),n>=5?'최고 단계':'✦ '+price+'점',()=>{
@@ -111,20 +105,20 @@ function openCouncil(tab,start=false){
   renderForge(box,footer,start)
  }else if(tab==='events'){
   $('cTitle').textContent='돌발 사건과 보스 변신'
-  $('lead').textContent='매 전투의 1·2·4차 공세에 사건이 한 번씩 일어납니다. 6초 전 경고를 보고 대비하세요.'
+  $('lead').textContent='매 웨이브의 1·2·4차 공세에 사건이 한 번씩 일어납니다. 6초 전 경고를 보고 대비하세요.'
   for(const [i,[title,desc,color]] of incidents.entries()){
    const row=document.createElement('div')
    row.innerHTML=crest([6,9,4][i],color)+'<span><strong>'+title+'</strong><small>'+desc+'</small></span>'
    box.append(row)
   }
-  footer.textContent=stage.wave===5?'체력이 절반이 되면 뿌리 결계가 펼쳐집니다. 꽃봉오리를 둘 다 누르면 결계가 깨지고 오르목이 기절합니다.':'보스는 체력이 절반으로 줄면 변신하고 9초마다 추가 기술을 사용합니다.'
+  footer.textContent=chapterOf(stage.wave)===1?'체력이 절반이 되면 뿌리 결계가 펼쳐집니다. 꽃봉오리를 둘 다 누르면 결계가 깨지고 오르목이 기절합니다.':'보스는 체력이 절반으로 줄면 변신하고 9초마다 추가 기술을 사용합니다.'
   if(run.incomingBoss){
    const [title,spell]=forms[run.incomingBoss.id-61]
    footer.append(document.createElement('br'),title+' · '+spell+'　'+formDetails[run.incomingBoss.id-61])
   }
  }else if(tab==='gift'){
-  $('cTitle').textContent=run.gift<0?'특수 능력을 하나 고르세요':'이번 전투의 특수 능력'
-  $('lead').textContent=run.gift<0?'무작위로 뽑힌 세 가지 중 하나를 고르면 이번 판이 끝날 때까지 유지됩니다.':'새 전투를 준비할 때 다시 선택할 수 있습니다.'
+  $('cTitle').textContent=run.gift<0?'특수 능력을 하나 고르세요':'이번 스테이지의 특수 능력'
+  $('lead').textContent=run.gift<0?'무작위로 뽑힌 세 가지 중 하나를 고르면 스테이지가 끝날 때까지 유지됩니다.':'새 전투를 준비할 때 다시 선택할 수 있습니다.'
   for(let i of run.gift<0?run.options:[run.gift]){
    const b=card([9,8,6,1,11,0,2,5,4][i],...gifts[i],run.gift<0?'선택':'적용 중',()=>{
     if(!chooseGift(i))return
@@ -138,15 +132,15 @@ function openCouncil(tab,start=false){
   $('lead').textContent='보스 처치 시 영구 획득합니다. 전투 전에 하나를 장착할 수 있고, 같은 장비를 다시 얻으면 80 G를 받습니다.'
   for(let i=0;i<12;i++){
    const owned=collection.owned.includes(i),equipped=run.gear===i
-   const b=card(i,...relics[i],!owned?(i+1)*5+'판 보스':equipped?'장착 중':'장착',()=>{
-    if(state!=='ready'||!collection.owned.includes(i))return
+   const b=card(i,...relics[i],!owned?chapterName(i+1)+' 보스':equipped?'장착 중':'장착',()=>{
+    if(state!=='ready'||run.resumed||!collection.owned.includes(i))return
     collection.gear=run.gear=equipped?-1:i
     persistLoot();sound.cue('shield');hud();openCouncil('relic')
-   },!owned||state!=='ready')
+   },!owned||state!=='ready'||run.resumed)
    b.classList.toggle('chosen',equipped)
    b.classList.toggle('locked',!owned)
   }
-  if(state!=='ready')footer.textContent='다음 전투를 준비할 때 장비를 바꿀 수 있습니다.'
+  if(state!=='ready'||run.resumed)footer.textContent='새 스테이지를 준비할 때 장비를 바꿀 수 있습니다.'
  }else if(tab==='codex'){
   $('cTitle').textContent='장치 연계와 원소 조합'
   $('lead').textContent='두 장치가 같은 적을 4초 안에 맞히면 연계합니다. 대상마다 3초 후 다시 발동합니다. 원소 조합은 영웅과 장치가 함께 쓸 수 있고 재사용은 2.4초입니다.'
@@ -164,8 +158,8 @@ function openCouncil(tab,start=false){
   footer.innerHTML+='<div class="matchChart"><b>영웅 상성 · 보스는 비행 중에도 보스로 판정</b>'+[...needs.keys()].filter(isHero).map(id=>'<div><strong>'+info(id)[0]+' · '+heroes[heroIndex(id)][1]+'</strong> '+affinityText(id)+'</div>').join('')+'</div>'
  }else{
   $('cTitle').textContent=run.endless?'일반 전장으로 돌아가기':'무한 모드'
-  $('lead').textContent=(run.endless?'60판 준비 화면으로 돌아갑니다.':'60판 전장에서 방어선을 유지하며 끝없이 싸웁니다. 다섯 공세마다 다른 보스가 등장합니다.')+(state==='live'||state==='pause'?' 진행 중인 전투는 종료됩니다.':'')
-  footer.append(button(run.endless?'60판으로 돌아가기':'무한 모드 준비',()=>{book.close();setup(60,!run.endless)},'prime'))
+  $('lead').textContent=(run.endless?'스테이지 12 준비 화면으로 돌아갑니다.':'꺼진 왕관에서 방어선을 유지하며 끝없이 싸웁니다. 다섯 공세마다 다른 보스가 등장합니다.')+(state==='live'||state==='pause'?' 진행 중인 전투는 종료됩니다.':'')
+  footer.append(button(run.endless?'스테이지 12로 돌아가기':'무한 모드 준비',()=>{book.close();run.endless?startChapter(12):setup(60,true)},'prime'))
  }
  if(!book.open){sound.stop();book.showModal();book.scrollTop=0}
 }
@@ -179,7 +173,7 @@ $('relic').onclick=()=>openCouncil('relic')
 $('codex').onclick=()=>openCouncil('codex')
 $('infinity').onclick=()=>{if(clears[60])openCouncil('infinite')}
 function updateTime(){
- let t=clockText(clock)
+ let t=run.interlude>clock?'준비 '+Math.ceil(run.interlude-clock)+'초':clockText(clock)
  if($('elapsed').textContent!==t)$('elapsed').textContent=t
 }
 function battleInfo(){
@@ -191,18 +185,17 @@ function battleInfo(){
  $('forge').classList.toggle('available',!complete()&&candidates(null).length>=2&&coins>=forgeCost)
  $('infinity').disabled=!clears[60]
  $('infinity').textContent=run.endless?'일반 전장으로':'∞ 무한 모드'
- $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'60판 승리 후 열립니다'
+ $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'스테이지 12 승리 후 열립니다'
  $('blessing').textContent=run.gift<0?'✦ 능력 선택':gifts[run.gift][0]
  $('blessing').classList.toggle('bright',run.gift<0)
  $('relic').textContent=run.gear<0?'전설 장비 '+collection.owned.length:relics[run.gear][0]
- $('roundLabel').textContent=run.endless?'∞ '+run.round+'차':'공세 '+run.round+' / 5'
- $('waveTicks').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<=((run.round-1)%5)?'hot':'')+'"></i>').join('')
+ $('roundLabel').textContent=run.endless?'∞ '+run.round+'차':'WAVE '+waveOf(stage.wave)+'/5 · 공세 '+run.round+'/5'
+ $('waveTicks').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<=(run.endless?(run.round-1)%5:waveOf(stage.wave)-1)?'hot':'')+'"></i>').join('')
  updateTime()
- $('depth').title=run.endless?'무한 모드에서는 공세가 끝날 때마다 최고 기록을 저장합니다.':'60판을 방어하면 무한 모드에 도전할 수 있습니다.'
  const box=$('results'),ended=complete()
  box.hidden=!ended&&run.loot<0
  const loot=run.loot<0?'':(run.fresh?'전설 획득　':'중복 +80 G　')+relics[run.loot][0]
- box.innerHTML=(ended?'<b>'+(run.endless?'무한 '+run.done+'차 방어':state==='won'?stage.wave+'판 클리어':'패배 · 결정 파괴')+'</b><span>처치 '+run.kills+'　조합 '+run.combo+'　'+clockText(clock)+'</span>':'')+(loot?'<strong>'+loot+'</strong>':'')
+ box.innerHTML=(ended?'<b>'+(run.endless?'무한 '+run.done+'차 방어':state==='won'?chapterName(chapterOf(stage.wave))+' 클리어':'패배 · 결정 파괴')+'</b><span>처치 '+run.kills+'　조합 '+run.combo+'　'+clockText(clock)+'</span>':'')+(loot?'<strong>'+loot+'</strong>':'')
 }
 function drawEvolved(u){
  let t=u.t,col=hcols[heroIndex(u.id)]
@@ -244,10 +237,10 @@ function drawReactions(){
 function presentResult(won,stars){
  const box=$('outcome'),seal=$('seal'),prizes=$('rewards')
  box.className=won?'victory':'defeat'
- $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':stage.wave+'판')+'　/　'+stage.map
- $('verdict').textContent=won?'스테이지 클리어!':'패배'
+ $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':waveLabel(stage.wave))+'　/　'+battleMap.map
+ $('verdict').textContent=won?chapterName(chapterOf(stage.wave))+' 클리어!':'패배'
  $('resultStars').innerHTML=won?'<span aria-label="별 '+stars+'개">'+'★'.repeat(stars)+'<i>'+'★'.repeat(3-stars)+'</i></span>':'수호 결정이 파괴되었습니다'
- $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'내구도 '+hp+' / 10':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
+ $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'스테이지 최고 기록 ★ '+chapterStars(chapterOf(stage.wave))+' / 15':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
  const ops=run.ops,stats=ops.links.map((n,i)=>n?crossfire[i].name+' '+n+'회':'').filter(Boolean)
  stats.push('지휘 '+ops.casts.reduce((a,b)=>a+b,0)+'회')
  if(ops.buds)stats.push('뿌리 절단 '+ops.buds+'회')
@@ -278,12 +271,6 @@ function presentResult(won,stars){
   }
  }
  $('growth').textContent=saveIssue||run.unsaved?'저장 설정을 확인하세요.':(run.earned?'특성 포인트 +'+run.earned+'　·　':'')+'사용 가능 ✦ '+freePoints()+'점'
- if(run.capacityGained){
-  const gain=document.createElement('strong')
-  gain.className='capacityGain'
-  gain.textContent='방어장치 한도 증가 · '+(towerLimit-1)+'대 → '+towerLimit+'대'
-  $('growth').append(gain)
- }
  const count=clearCount()
  if(run.loot>=0){
   const loot=document.createElement('div')
@@ -291,8 +278,8 @@ function presentResult(won,stars){
   $('report').append(loot)
  }
  $('pathAhead').textContent=run.unsaved?'기록을 저장하지 못했습니다. 브라우저 저장 설정을 확인하세요.':
-  won?('전장 '+count+' / 60　·　'+nextUnlock(count)):run.endless?'최고 기록　'+collection.best+'차 방어':'적이 몰리는 굽이에 사거리가 겹치도록 배치해 보세요.'
- $('advance').textContent=won?stage.wave===60?'무한 모드 ▸':'다음 판 ▸':'재도전'
+  won?('웨이브 '+count+' / 60　·　'+nextUnlock(count)):run.endless?'최고 기록　'+collection.best+'차 방어':checkpoint?'이 웨이브 시작 시점의 배치와 골드로 재도전합니다.':'길이 꺾이는 곳에 사거리가 겹치도록 배치해 보세요.'
+ $('advance').textContent=won?stage.wave===60?'무한 모드 ▸':'다음 스테이지 ▸':checkpoint?'WAVE '+waveOf(stage.wave)+' 재도전':'재도전'
  box.showModal();box.scrollTop=0
 }
 $('inspect').onclick=()=>$('outcome').close()

@@ -491,5 +491,5 @@ const sound=(()=>{
  })
  window.addEventListener('pagehide',stop)
  refresh()
- return {score,stop,outcome,cue,fire,hit,skill,creature,invocation,previewAttack}
+ return {score,stop,outcome,unlock:ids=>{cue('win',480,.42);announce([ids.join('-')],.28)},cue,fire,hit,skill,creature,invocation,previewAttack}
 })()

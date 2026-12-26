@@ -22,7 +22,7 @@ function deckMark(x,y,key,col){
 function paintCells(){
  if(complete()||castHero||run.ops.armed>=0)return
  const hero=isHero(choice)||choice===-1
- const full=towerList().length>=towerLimit
+ const full=towerList().length>=buildCells.length
  const visible=(showGrid||anchor)&&!full
  if(hero){
   if(!showGrid)return
@@ -71,16 +71,15 @@ function paintCells(){
 function cellLabels(){
  if(complete())return
  if(focus?.cell&&isTower(focus.id)&&!castHero&&run.ops.armed<0)deckMark(focus.x,focus.y+25,focus.cell,cream)
- if(hoverCell&&showGrid&&isTower(choice)&&!anchor&&!onCell(hoverCell)&&towerList().length<towerLimit&&run.ops.armed<0)deckMark(hoverCell.x,hoverCell.y+22,hoverCell.key,cream)
+ if(hoverCell&&showGrid&&isTower(choice)&&!anchor&&!onCell(hoverCell)&&towerList().length<buildCells.length&&run.ops.armed<0)deckMark(hoverCell.x,hoverCell.y+22,hoverCell.key,cream)
  if(anchor?.cell&&isTower(anchor.id))deckMark(anchor.x,anchor.y+16,anchor.cell,'#a1ffdf')
 }
 function updateDeck(){
- const count=towerList().length,full=count>=towerLimit,heroes=allies.length-count
- $('capacity').textContent='장치 '+count+' / '+towerLimit
+ const count=towerList().length,full=count>=buildCells.length,heroes=allies.length-count
+ $('capacity').textContent='장치 '+count+'대 · 빈칸 '+(buildCells.length-count)
  $('limits').classList.toggle('full',full)
- $('capacity').title=full?'장치를 합성하거나 판매하면 한 칸이 비어요.':(towerLimit-count)+'칸 남음'
- $('sockets').innerHTML=Array.from({length:towerLimit},(_,i)=>'<i class="'+(i<count?'taken':'')+'"></i>').join('')
- $('party').textContent='영웅 '+heroes+' / '+heroLimit
+ $('capacity').title=full?'장치를 합성하거나 판매하면 한 칸이 비어요.':(buildCells.length-count)+'칸 남음'
+ $('party').textContent='영웅 '+heroes+' / '+heroRoster()
  $('gridMode').setAttribute('aria-pressed',String(showGrid))
  $('gridMode').textContent=showGrid?'격자 숨기기':'격자 보기'
  $('gridMode').disabled=complete()
@@ -253,6 +252,6 @@ function renderForge(box,footer,start){
  footer.append(wallet,reset,ok)
 }
 function resetBoardUI(){
- mobile.reset()
+ mobile.reset();heroPage=0
  showGrid=true;mergeTrail=null
 }

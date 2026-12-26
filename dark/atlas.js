@@ -6,7 +6,7 @@ vistaCtx.lineJoin=vistaCtx.lineCap='round'
 const padded=n=>String(n).padStart(2,'0')
 for(let j=0;j<12;j++){
  const w=waves[j*5]
- $('region').add(new Option(padded(j+1)+'　'+w.region,j))
+ $('region').add(new Option(chapterName(j+1)+' · '+w.region,j))
 }
 function landList(j){
  $('region').value=j
@@ -23,10 +23,6 @@ function landList(j){
    label.title=gateNotes(w)
    row.append(label)
   }
-  if(w.boss){
-   let badge=document.createElement('strong')
-   badge.textContent='보스';row.append(badge)
-  }
   row.dataset.wave=w.wave
   return row
  })
@@ -37,8 +33,8 @@ function visit(n){
  let j=Math.floor((n-1)/5)
  if(panorama?.j!==j)landList(j)
  if(panorama?.n!==n){
-  panorama=stage.wave===n?bg:buildLand(waves[n-1])
-  atlasClock=stage.wave===n?fieldTime:0
+  panorama=battleMap.wave===n?bg:buildLand(waves[n-1])
+  atlasClock=battleMap.wave===n?fieldTime:0
  }
  tourClock=0
  let {w}=panorama
@@ -52,7 +48,16 @@ function visit(n){
  atlasControls()
  $('worldCount').textContent=(w.branches?gateLabel(w)+'　':'전장　')+padded(n)+'  /  60'
  $('vista').setAttribute('aria-label',w.region+' · '+w.map+' · '+gateNotes(w)+' · '+places[n-1][0])
- $('switch').textContent=stage.wave===n&&state==='live'?'전투 계속　▸':'이 전장에서 전투　▸'
+ const chapter=j+1,locked=chapter>unlockedChapter()
+ const current=chapterOf(stage.wave)===chapter&&!complete()&&!run.endless
+ const save=current?null:readStage(chapter)
+ const continuing=current&&(run.resumed||state!=='ready'||allies.length)||save
+ const label=continuing?'WAVE '+waveOf(current?stage.wave:save.wave)+' 계속':'스테이지 시작'
+ $('switch').textContent=locked?'스테이지 잠김':label+'　▸'
+ $('switch').disabled=!!locked
+ $('chapterInfo').innerHTML='<div><b>'+chapterName(chapter)+' · '+w.region+'</b><span>★ '+chapterStars(chapter)+' / 15</span></div>'+
+  '<div><strong>WAVE 5　'+waves[chapter*5-1].boss.name+'</strong><small>'+
+  (locked?chapterName(chapter-1)+' 클리어 후 열립니다':continuing?'이어하기 · '+(current?battleMap.map:waves[save.map-1].map):'맵 5개 중 하나를 뽑아 보스까지 유닛과 골드 유지')+'</small></div>'
  viewLand(0)
 }
 function openAtlas(n){
@@ -66,7 +71,12 @@ function openAtlas(n){
  visit(n)
 }
 function enterField(){
- if(panorama.n!==stage.wave||run.endless&&state!=='live')setup(panorama.n)
+ const j=panorama.j+1
+ if(j>unlockedChapter()){
+  visit(chapterStart(unlockedChapter()))
+  return
+ }
+ if(chapterOf(stage.wave)!==j||complete()||run.endless)startChapter(j)
  switchView(true)
 }
 function viewLand(dt){
@@ -101,7 +111,7 @@ function expandView(){
  $('listPanel').inert=full;document.querySelector('header').inert=full
 }
 $('enlarge').onclick=expandView
-$('world').onclick=()=>openAtlas(active?stage.wave:panorama?.n||1)
+$('world').onclick=()=>openAtlas(active?battleMap.wave:panorama?.n||1)
 $('region').onchange=e=>{visit(+e.target.value*5+1);$('region').blur()}
 $('priorGroup').onclick=()=>visit(5*panorama.j-4)
 $('nextGroup').onclick=()=>visit(5*panorama.j+6)
