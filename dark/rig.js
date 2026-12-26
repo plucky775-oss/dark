@@ -30,6 +30,16 @@ const hcols=['#f1a939','#3ee3ff','#ff5422','#c05bff','#74f4a2','#79dfff','#ffde7
 const isHero=id=>id>=73&&id<=78||id===99
 const isTower=id=>id>=79&&id<=98
 const heroIndex=id=>id===99?6:id-73
+// All combat art is anchored to the feet. Collision, path length and weapon
+// ranges remain in map coordinates. The gallery has its own portrait framing.
+const bossMagnification=1.30
+const bossSize=e=>e.boss?bossMagnification*(e.ascended?1.13:1):1
+const bossArtScale=e=>1.18*bossSize(e)
+const aimHeight=e=>e.boss?35*bossSize(e):19
+function insideEnemy(e,p){
+ const scale=bossSize(e)
+ return abs(p.x-e.x)<(e.boss?36*scale:22)&&p.y<=e.y+12*scale&&p.y>e.y-(e.boss?88*scale:51)
+}
 // In contact, the foot travels back at the speed of the ground.
 // The swing half uses a cycloidal recovery with matching endpoint velocities.
 function stride(q){
@@ -47,9 +57,10 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
  if(isTower(id))tower(id,t,ang,level,u)
  else {
   c.scale(face,1)
-  if(id>=73)hero(id,t,p,m,wind,a,blink)
+  if(id===99)drawAurel(t,p,m,wind,a)
+  else if(id>=73)hero(id,t,p,m,wind,a,blink)
   else monster(id,t,p,m,wind,a,u,stateData)
-  if(id>=73&&u>.38&&u<.84){
+  if(id>=73&&id!==99&&u>.38&&u<.84){
    begin(13,-36,-.75+3*(u-.38))
    c.globalAlpha*=sin((u-.38)/.46*PI)
    let col=hcols[heroIndex(id)]

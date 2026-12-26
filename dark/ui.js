@@ -8,6 +8,16 @@ const waves=DATA.waves, heroes=[
  ['설휘','냉기','빙창','반경 2칸 안에 60의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',18],
  ['아우렐','빛','광휘의 창','반경 2칸 안에 있는 적의 보호막을 깨고 80의 빛 피해를 줍니다.',15]
 ]
+// Gallery captions follow the same hero order as the ultimate voice track.
+const heroLines=[
+ ['Hold!','Stone wall!','Let the earth decide!'],
+ ['Flow!','Tide, rise!','Unleash the depths!'],
+ ['Burn!','Blaze up!','Turn to ash!'],
+ ['Too slow!','Lightning, strike!','Spear of thunder!'],
+ ['Got you!','Gale, blow!','Ride the storm!'],
+ ['Stay still!','Ice lance!','Winter never ends.'],
+ ['Onward!','Lance of light!','Sun, heed my call!']
+]
 const groups=[['영웅',73,78],['몬스터',1,60],['보스',61,72],['방어장치',79,98]]
 function groupIds(g){
  const [,lo,hi]=groups[g],list=Array.from({length:hi-lo+1},(_,i)=>lo+i)
@@ -88,16 +98,24 @@ function choose(id){
  controls()
 }
 function catalog(g,id){
- if(g!==group&&(mode===4||mode===5))mode=0;group=g;let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
+ if(g!==group&&mode>=4)mode=0;group=g;let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
  for(let j of groupIds(g)){
  let b=button('',()=>choose(j),'card'),s=document.createElement('span');b.dataset.id=j;s.textContent=info(j)[0];b.append(pic(j),s);grid.append(b)
  }
  choose(id||groups[g][1])
 }
 function controls(){
- let btns=['자동','대기',group==3?'조준':'이동',group==3?'발사':group===0?'스킬':'고유 능력'].map((s,i)=>button(s,()=>{sound.stop();mode=i;time=0;paused=false;if(growing){growing=false;choose(selected)}else controls()},mode===i?'sel':''))
- if(group===0||group===2)btns.push(button(group===0?'필살기':'2단계 변신',()=>{sound.stop();mode=5;time=0;paused=false;controls()},mode===5?'sel':''))
- if(group==0)btns.push(button('원화',()=>{sound.stop();mode=4;controls()},mode==4?'sel':''))
+ function actionButton(label,index){
+  return button(label,()=>{
+   sound.stop();mode=index;time=0;paused=false
+   if(growing){growing=false;choose(selected)}else controls()
+  },mode===index?'sel':'')
+ }
+ let btns=[actionButton('자동',0),actionButton('대기',1),actionButton(group===3?'조준':'이동',2)]
+ if(group===0)btns.push(actionButton('평타',6))
+ btns.push(actionButton(group===3?'발사':group===0?'스킬':'고유 능력',3))
+ if(group===0||group===2)btns.push(actionButton(group===0?'필살기':'2단계 변신',5))
+ if(group===0)btns.push(actionButton('원화',4))
  if(mode===4){$('controls').replaceChildren(...btns);return}
  let sep=document.createElement('div');sep.className='sep'
  $('controls').replaceChildren(...btns,sep,button(rate+'×',()=>{rate=rate==1?.5:rate==.5?2:1;controls()}),button(paused?'▶ 재생':'Ⅱ 정지',()=>{if(!paused)sound.stop();paused=!paused;controls()}))
@@ -115,6 +133,15 @@ function switchView(val){
  active=val;$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
 $('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
 window.addEventListener('keydown',e=>{if($('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
+function galleryLine(id,index){
+ c.save()
+ c.textAlign='right';c.font='italic bold 33px Georgia, serif'
+ c.shadowColor='#050917';c.shadowBlur=7
+ c.lineWidth=5;c.strokeStyle='#090e1cdd';c.fillStyle=cream
+ const line='“'+heroLines[heroIndex(id)][index]+'”'
+ c.strokeText(line,950,608,550);c.fillText(line,950,608,550)
+ c.restore()
+}
 function drawScene(dt){
  c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round';c.drawImage(court,0,0,1000,667)
  time+=dt;let clock=time%6.6,id=selected
@@ -160,7 +187,7 @@ function drawScene(dt){
    begin(x,508,0,3.73)
    ascendedArt({id,x:0,y:0},time,p);end()
   }
-  unit(id,x,516,(boss?monsterScale(id)*.93:4.45)*(1+zoom),time,phase,0,trigger,1,-.35,3)
+  unit(id,x,516,(boss?monsterScale(id)*.93:id===99?3.97:4.45)*(1+zoom),time,phase,0,trigger,1,-.35,3)
   if(p>.64&&p<2.56){
    const q=(p-.64)/1.92
    spellArt({id,scale:boss?2.15:3.35,x:boss?x:706,y:463,sx:x,sy:320,life:1-q,span:1,type:''},true)
@@ -168,16 +195,19 @@ function drawScene(dt){
   begin(970,45);c.textAlign='right';c.fillStyle=color;c.font='bold 22px sans-serif'
   c.fillText(boss?'Ⅱ  '+spell:spell+'   /   궁극기',0,0)
   c.fillStyle=cream;c.font='bold 32px sans-serif';c.fillText(name,0,39);end()
+  if(!boss&&p>=.24&&p<2.65)galleryLine(id,2)
   return
  }
- let motion=mode==0?(clock<1.1?1:clock<3.6?2:3):mode
- let action=(mode===0?clock-3.6:time)%1.5
+ const basic=mode===6
+ let motion=mode==0?(clock<1.1?1:clock<3.6?2:3):basic?3:mode
+ const period=basic?1.9:1.5
+ let action=(mode===0?clock-3.6:time)%period
  let trigger=motion===3?action/.97:-1
  if(trigger>1)trigger=-1
  walk+=((motion===2?1:0)-walk)*(1-exp(-dt*9))
  phase+=dt*(id<73?cadence(id):7.3)*(1+id%5*.035)*walk
  let x=(id==75||id==78?448:492)+walk*14*sin(time*1.75),y=isHero(id)?518:513
- let s=id>=73?(id==73?5.04:4.54):monsterScale(id)
+ let s=id>=73?(id==73?5.04:id===99?4.31:4.54):monsterScale(id)
  for(let j=0;j<68;j++){
  let h=(j*239+time*(26+j%19))%639,px=(j*83+13*sin(time+j))%1000
  c.globalAlpha=.4+.37*sin(time*1.7+j);el(px,639-h,1.5,2.4,'#ffda8c',null)
@@ -186,10 +216,15 @@ function drawScene(dt){
  halo(x,y-86,200,color,.16)
  unit(id,x,y,s,time,phase,walk,trigger,1,-.4+.38*walk*sin(time*3),3)
  if(motion===3&&action>=.32&&action-dt<.32){
-  if(id>=73)sound.skill(id,430,610)
+  if(basic)sound.previewAttack(id,Math.floor(time/period)%3)
+  else if(id>=73)sound.skill(id,430,610)
   else sound.creature(id,480)
  }
- if(motion===3&&action>.32&&action<1.42){
+ if(motion===3&&action>=.32&&isHero(id)){
+  if(basic&&Math.floor(time/period)%3===2)galleryLine(id,0)
+  if(!basic)galleryLine(id,1)
+ }
+ if(!basic&&motion===3&&action>.32&&action<1.42){
   let dx=id>=73?x+129:x
   let m=id>72?2.95:id>60?3.14:4
   spellArt({id,scale:m,x:dx,y:y-20,sx:x,sy:y-105,life:1.42-action,span:1.10,type:''},true)
@@ -201,11 +236,15 @@ function frame(now){let dt=min(.06,(now-last)/1000);last=now;if(touring)viewLand
 function boot(){
  const requested=Number(/^#stage=(\d{1,2})$/.exec(window.location.hash)?.[1])
  const initial=waves[requested-1]?.wave||1
- catalog(0,75);setup(initial);openAtlas(initial);$('loading').hidden=true;requestAnimationFrame(frame)
+ const aurelPreview=window.location.hash==='#aurel'
+ catalog(0,aurelPreview?99:75);setup(initial)
+ if(aurelPreview||window.location.hash==='#heroes')switchView(false)
+ else openAtlas(initial)
+ $('loading').hidden=true;requestAnimationFrame(frame)
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.
-const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
+const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
 async function loadGame(){
  let next=0,done=0
  const retry=$('retry')

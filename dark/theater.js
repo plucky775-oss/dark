@@ -85,7 +85,7 @@ function forgeArt(u,front){
 }
 function ascendedArt(e,t,age){
  const [,,color]=forms[e.id-61],j=e.id-61
- begin(e.x,e.y)
+ begin(e.x,e.y,0,e.boss?bossMagnification:1)
  halo(0,-51,84,color,.55);sigil(48,t,color,5+j%4)
  begin(0,-57,t*(j%2?-1:1)*.5)
  const n=6+j%6

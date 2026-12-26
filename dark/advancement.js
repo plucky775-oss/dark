@@ -110,7 +110,7 @@ function fuse(a,b){
  allies.splice(allies.indexOf(b),1)
  a.core=b;a.design=forgeType(a,b);a.flare=0
  a.value+=b.value+forgeCost;a.burst=.62
- b.x=a.x;b.y=a.y;b.satellite=true
+ b.x=a.x;b.y=a.y;b.cell=a.cell;b.satellite=true
  clearMode();choice=0;focus=a
  effect(a,designs[a.design][2],100);sound.cue('up',a.x);sound.cue('build',a.x)
  shop();hud()

@@ -108,14 +108,14 @@ function drawOrders(){
   if(cursor)drawOrderZone(ops.armed,cursor.x,cursor.y,t,1,true)
   else if(ops.armed===2)for(const u of towerList())el(u.x,u.y,29,12,null,commands[2].col,2.5)
   else if(ops.armed===0){
-   for(const e of foes)if(live(e)&&!untargetable(e))el(e.x,e.y,e.boss?35:16,e.boss?16:7,null,commands[0].col,1.8)
+   for(const e of foes)if(live(e)&&!untargetable(e))el(e.x,e.y,e.boss?35*bossSize(e):16,e.boss?16*bossSize(e):7,null,commands[0].col,1.8)
   }
  }
 }
 function drawGrove(e,t){
  const g=e.grove,remain=sat((g.start+groveDuration-clock)/groveDuration)
  const pulse=sin(t*4),col=remain<.25?'#ff9876':'#c3ff90'
- begin(e.x,e.y-42)
+ begin(e.x,e.y-42*bossSize(e),0,bossSize(e))
  el(0,0,51,62,'#6bc63b2a',col,2)
  for(let j=0;j<12;j++){
   begin(0,0,j*TAU/12+t*.2)

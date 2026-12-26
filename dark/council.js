@@ -63,34 +63,12 @@ function drawUpgradeBar(){
  $('autoPerks').setAttribute('aria-pressed',String(handsFree))
  $('perkBar').hidden=complete()
 }
-function showForge(u,container){
- const ok=u.lvl>=2&&candidates(u).length>0
- const b=button('✦ 전설 합성　'+(ok?forgeCost+' G':'장치 두 대 Lv.2 이상'),()=>openCouncil('forge',u),'forgeShortcut')
- b.disabled=complete()
- container.append(b)
-}
-function pairLabel(u){
- return info(u.id)[0]+' Lv.'+u.lvl+' · '+(u.y<180?'북':u.y>360?'남':'')+(u.x<320?'서쪽':u.x>640?'동쪽':u.y>=180&&u.y<=360?'중앙':'쪽')
-}
-function towerCard(box,u,title,desc,action){
- const b=button('',action)
- const el=document.createElement('span')
- el.innerHTML='<strong>'+title+'</strong><small>'+desc+'</small>'
- b.append(pic(u.id),el);box.append(b)
- const preview=document.createElement('canvas')
- preview.width=180;preview.height=102
- const ctx=preview.getContext('2d')
- ctx.drawImage(board,0,0,180,102)
- ctx.beginPath();ctx.arc(u.x*180/960,u.y*102/540-4,6,0,TAU)
- ctx.lineWidth=3;ctx.strokeStyle='#fff080';ctx.stroke()
- b.append(preview)
- return b
-}
 function openCouncil(tab,start=false){
  const box=$('choices'),footer=$('after')
  box.replaceChildren();footer.replaceChildren()
  book.scrollTop=0
- box.className=tab
+ box.className=tab;footer.className=''
+ book.classList.toggle('forgeBook',tab==='forge'||tab==='confirmForge')
  function card(i,title,desc,status,callback,locked=false){
   let b=button('',callback)
   b.disabled=locked
@@ -129,41 +107,8 @@ function openCouncil(tab,start=false){
    reset.disabled=!training.levels.some(Boolean)
    footer.append(reset)
   }
- }else if(tab==='forge'){
-  const target=start&&isTower(start.id)&&!start.core&&start.lvl>=2?start:null
-  $('cTitle').textContent=target?'두 번째 장치 선택':'전설 합성'
-  const list=candidates(target)
-  const valid=target?list.length:list.length>=2
-  $('lead').textContent=(target?pairLabel(target)+' 자리에 합성합니다. ': '기준 장치를 고르세요. ')+
-   '2레벨 이상 장치 두 대와 80 G가 필요합니다. 두 무기가 더 긴 사거리를 공유하고 각자 발사합니다.'
-  if(valid){
-   for(const u of list){
-    const design=target?designs[forgeType(target,u)]:null
-    towerCard(box,u,pairLabel(u),design?design[0]+' · '+design[1]:'이 위치를 유지합니다.',()=>{
-     if(target)openCouncil('confirmForge',[target,u])
-     else openCouncil('forge',u)
-    })
-   }
-  }else{
-   for(const [i,[name,desc,color]] of designs.entries()){
-    const row=document.createElement('div')
-    row.innerHTML=crest([5,7,10][i],color)+'<span><strong>'+name+'</strong><small>'+['기계식 + 기계식','기계식 + 마법','마법 + 마법'][i]+' · '+desc+'</small></span>'
-    box.append(row)
-   }
-  }
-  footer.textContent=valid?'보유 골드 · '+coins+' G　마지막 단계에서 결과를 확인할 수 있습니다.':'합성 가능한 장치가 부족합니다. 두 장치를 2레벨까지 강화한 뒤 다시 열어 주세요.'
- }else if(tab==='confirmForge'){
-  const [a,b]=start,[name,desc,color]=designs[forgeType(a,b)]
-  $('cTitle').textContent='전설 · '+name
-  $('lead').textContent=desc+' 두 장치의 강화 단계가 유지됩니다. 합성한 장치는 다시 분리할 수 없습니다.'
-  towerCard(box,a,pairLabel(a),'이 자리에 새 전설 장치가 생깁니다.',()=>openCouncil('forge'))
-  towerCard(box,b,pairLabel(b),'기준 장치로 옮겨지고 이 자리는 비워집니다.',()=>openCouncil('forge',a))
-  const ok=button(coins<forgeCost?(forgeCost-coins)+' G 부족':'합성 확정 · 80 G',()=>{
-   if(fuse(a,b)){book.close();message(name+' 완성!')}
-  },'prime')
-  ok.disabled=complete()||coins<forgeCost
-  ok.id='confirmForge'
-  footer.append(button('다시 선택',()=>openCouncil('forge')),ok)
+ }else if(tab==='forge'||tab==='confirmForge'){
+  renderForge(box,footer,start)
  }else if(tab==='events'){
   $('cTitle').textContent='돌발 사건과 보스 변신'
   $('lead').textContent='매 전투의 1·2·4차 공세에 사건이 한 번씩 일어납니다. 6초 전 경고를 보고 대비하세요.'
@@ -226,7 +171,7 @@ function openCouncil(tab,start=false){
 }
 $('training').onclick=()=>openCouncil('training')
 $('bonuses').onclick=()=>openCouncil('bonuses')
-$('forge').onclick=()=>openCouncil('forge')
+$('forge').onclick=()=>openCouncil('forge',focus)
 $('eventBook').onclick=()=>openCouncil('events')
 $('dismiss').onclick=()=>book.close()
 $('blessing').onclick=()=>openCouncil('gift')
@@ -241,6 +186,7 @@ function battleInfo(){
  $('training').textContent='특성 ✦ '+freePoints()
  $('training').classList.toggle('bright',freePoints()>0&&state==='ready')
  $('bonuses').textContent='공세 강화 '+run.perks.length
+ updateDeck()
  $('forge').disabled=complete()
  $('forge').classList.toggle('available',!complete()&&candidates(null).length>=2&&coins>=forgeCost)
  $('infinity').disabled=!clears[60]
@@ -262,7 +208,7 @@ function drawEvolved(u){
  let t=u.t,col=hcols[heroIndex(u.id)]
  begin(u.x,u.y)
  sigil(23+3*u.rank,t,col,6)
- if(u.rank===2){
+ if(u.rank===2&&u.id!==99){
   halo(0,-44,33,col,.43)
   for(let s of [-1,1])for(let k=0;k<3;k++){
    begin(0,-21,.035*sin(3*t),s,1)
@@ -272,7 +218,8 @@ function drawEvolved(u){
    end()
   }
  }
- for(let j=0;j<u.rank+1;j++)gem((j-u.rank/2)*10,-72+sin(t*3+j)*2,3.5,col,1.5)
+ // Leave the eclipse visible, with rank diamonds on the front of the ground ring.
+ for(let j=0;j<u.rank+1;j++)gem((j-u.rank/2)*10,(u.id===99?9:-72)+sin(t*3+j)*2,3.5,col,1.5)
  end()
 }
 function drawReactions(){

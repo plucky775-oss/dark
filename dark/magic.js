@@ -205,7 +205,7 @@ function spellArt(b,preview=false){
 
 function statusArt(e,t){
  let i=e.id,z=magicColor(i),r=e.boss?45:20,h=e.boss?40:19
- begin(e.x,e.y)
+ begin(e.x,e.y,0,bossSize(e))
  if(e.rankType==='captain'){
   el(0,1,25,8,'#ffae3329','#ffbd58',1.6)
   begin(0,-66+1.5*sin(t*4))
@@ -264,7 +264,7 @@ function statusArt(e,t){
 }
 function showCast(u){
  let {targets,left,duration,charge}=u.cast,z=magicColor(u.id),t=1-left/duration
- begin(u.x,u.y)
+ begin(u.x,u.y,0,bossSize(u))
  sigil(51+9*sin(PI*t),clock,z,7)
  halo(0,-37,40+23*t,z,.28+t*.31)
  if(u.id===68){
@@ -284,7 +284,7 @@ function showCast(u){
  for(let a of targets){
   begin(a.x,a.y);sigil(33+6*sin(t*7),t*3,z,5)
   el(0,-23,28,28,'#120e2244',z,1.7);end()
-  traced(u.x,u.y-47,a.x,a.y-16,clock,z,1)
+  traced(u.x,u.y-47*bossSize(u),a.x,a.y-16,clock,z,1)
  }
 }
 function drawPowerGround(){

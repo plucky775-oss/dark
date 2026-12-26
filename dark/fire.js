@@ -78,7 +78,7 @@ function contact(s){
   }
   linkHit(v,s.id,l)
  }
- shots.push({kind:'hit',id:s.id,x,y:y-(radius?7:e.boss?35:19),level:l,span:.39,life:.39})
+ shots.push({kind:'hit',id:s.id,x,y:y-(radius?7:aimHeight(e)),level:l,span:.39,life:.39})
 }
 function lingering(e,dt){
  if(!e.ailments)return
@@ -94,8 +94,8 @@ function lingering(e,dt){
 function paintShot(s){
  let i=s.id-79,h=sat(1-s.life/s.span)
  if(s.kind==='hit'){detonation(i,s.x,s.y,h,s.level,clock);return}
- let x=s.from?.x??s.x,y=s.from?s.from.y-(s.from.boss?35:19):s.y
+ let x=s.from?.x??s.x,y=s.from?s.from.y-aimHeight(s.from):s.y
  let [tx,ty]=shotPoint(s)
- ty-=s.kind==='return'?-pivot(i,s.level)*turretSize(s.to):ids(i,1,19)?7:s.to.boss?35:19
+ ty-=s.kind==='return'?-pivot(i,s.level)*turretSize(s.to):ids(i,1,19)?7:aimHeight(s.to)
  flight(i,x,y,tx,ty,h,clock,s.level,s.lane)
 }

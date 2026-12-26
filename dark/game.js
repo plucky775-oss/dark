@@ -16,8 +16,9 @@ function setup(n,endless=false){
  if($('outcome').open)$('outcome').close()
  sound.stop()
  tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=null
+ resetBoardUI()
  stage=waves[n-1];$('stagePick').value=n;bg=buildLand(stage);fieldTime=0
- lanes=roadsFor(stage)
+ lanes=roadsFor(stage);mapCells()
  foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
  initRun(endless)
  const sideNames=gateNotes(stage)
@@ -64,15 +65,16 @@ function shop(){
  }
  const split=devices.length>6
  if(split)for(let tab=0;tab<2;tab++){
-  el.querySelector('.shopTabs').append(button((tab?'마법':'기계식')+' 장치 '+tabs[tab].length+'종',()=>{clearMode();shopTab=tab;choice=tabs[tab][0];focus=null;shop()},tab===shopTab?'sel':''))
+  el.querySelector('.shopTabs').append(button((tab?'마법':'기계식')+' 장치 '+tabs[tab].length+'종',()=>{clearMode();showGrid=true;shopTab=tab;choice=tabs[tab][0];focus=null;shop()},tab===shopTab?'sel':''))
  }
  else el.querySelector('.shopTabs').innerHTML='<h3>방어장치　'+devices.length+' / 20</h3>'
  const visible=split?tabs[shopTab]:devices
  el.querySelector('.catalog').style.setProperty('--cols',visible.length===6?3:min(5,visible.length))
  for(let id of [...visible,...heroesOpen]){
   let ally=allies.find(u=>u.id==id),hero=isHero(id)
-  let b=button('',()=>{clearMode();if(hero&&ally){focus=ally;choice=0}else{choice=id;focus=null}shop()
+  let b=button('',()=>{clearMode();showGrid=true;if(hero&&ally){focus=ally;choice=0}else{choice=id;focus=null}shop()
    if(!focus&&board.getBoundingClientRect().top<0)board.scrollIntoView({block:'center'})
+   if(!hero&&towerList().length>=towerLimit)message('장치 6칸을 모두 사용했어요. 합성하거나 판매하면 한 칸이 비어요.')
   },choice==id||focus?.id==id?'sel':'')
   b.dataset.id=id
   let label=document.createElement('span')
@@ -87,7 +89,7 @@ function shop(){
   note.textContent='다음 영웅 · '+info(nextHero.at(-1))[0]+'까지 '+(nextHero[0]-count)+'판'
   el.querySelector('.unlockGoal').append(note)
  }
- if(isTower(item))el.querySelector('.buy').textContent=statText(item-79,focus?.lvl||1)
+ if(isTower(item))el.querySelector('.buy').textContent=(focus?.cell?focus.cell+' · ':'')+statText(item-79,focus?.lvl||1)
  if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
  showPairGuide(el,item,count)
  let description=$('hint')
@@ -95,14 +97,14 @@ function shop(){
  let u=focus,hero=isHero(u.id)
  description.textContent=hero?info(u.id)[0]+' · '+info(u.id)[3]+'　자동 또는 수동을 선택하세요.':info(u.id)[0]+' · 레벨 '+u.lvl+'　'+info(u.id)[3]
  let line=document.createElement('div');line.className='flex'
- if(hero)line.append(button('위치 이동',()=>{clearMode();choice=-1;description.textContent='새로 이동할 길 위의 위치를 누르세요.'}))
+ if(hero)line.append(button('위치 이동',()=>{clearMode();choice=-1;showGrid=true;updateDeck();description.textContent='이동할 길 위의 푸른 칸을 누르세요.'}))
  else{
  el.append(priorities(u))
  const {cost}=forgeUpgrade(u)
  if(u.core){
   const [name,desc]=designs[u.design]
   description.textContent='전설 · '+name+'　'+desc
-  el.querySelector('.buy').textContent=[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
+  el.querySelector('.buy').textContent=u.cell+' · '+[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
  }
  if(!u.core)showForge(u,el)
  if(cost&&!u.core)el.querySelector('.buy').textContent+='　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1)
@@ -114,9 +116,9 @@ function shop(){
  }else{
  let s=stage.newEnemy
  el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':''))
- description.textContent=isTower(choice)?info(choice)[0]+'　·　'+info(choice)[3]+'　빈 땅을 눌러 사거리를 확인하고, 같은 곳을 다시 누르면 설치됩니다.':info(choice)[0]+'　·　'+info(choice)[3]+'　길 위를 눌러 위치를 고르고, 같은 곳을 다시 누르면 출격합니다.'
+ description.textContent=isTower(choice)?info(choice)[0]+'　·　'+info(choice)[3]+'　육각 칸을 눌러 사거리를 확인하세요. 같은 칸을 다시 누르면 설치됩니다.':info(choice)[0]+'　·　'+info(choice)[3]+'　길 위의 푸른 칸을 누르고 같은 칸을 다시 누르면 출격합니다.'
  }
- refreshOrders()
+ updateDeck();refreshOrders()
 }
 function nearest(list,z){return list.reduce((a,b)=>!a||gap(b,z)<gap(a,z)?b:a,null)}
 function deploy(x,y){
@@ -126,22 +128,35 @@ function deploy(x,y){
  const body=nearest(allies.filter(a=>abs(x-a.x)<21&&y>a.y-53&&y<a.y),z)
  if(castHero)return castAt(z)
  if(!choice||isTower(choice)){
-  const found=nearest(foes.filter(e=>e.hp>0&&abs(x-e.x)<(e.boss?36:22)&&y<=e.y+12&&y>e.y-(e.boss?88:51)),z)
-  if(found&&(!u||gap(z,u)>22)&&(!choice||groundAt(z).distance<50)){
+  const found=nearest(foes.filter(e=>e.hp>0&&insideEnemy(e,z)),z)
+  // When a boss overlaps a tile, keep explicit building and occupied tiles selectable.
+  const hit=cellAt(z)
+  if(found&&(!u||gap(z,u)>22)&&(!hit||found.boss&&!choice&&!onCell(hit))&&(!choice||groundAt(z).distance<50)){
    if(untargetable(found))return message('은신 중에는 직접 조준할 수 없습니다.')
    mark=mark===found?null:found;updateMeters();return
   }
  }
- const target=u&&gap(u,z)<27?u:!choice||isTower(choice)&&blockedAt(z)?body:null
+ const hit=cellAt(z)
+ let target=u&&gap(u,z)<27?u:null
+ if(!target&&(!choice||isTower(choice)))target=onCell(hit)||(!hit?body:null)
  if(target&&choice!==-1){clearMode();choice=0;focus=target;shop();return}
- if(!choice){choice=79;focus=null;shop();return}
+ if(!choice){
+  choice=79;focus=null;shop()
+  if(!hit)return
+ }
  if(choice===-1){
-  const {point,distance}=groundAt(z)
-  if(distance>56)return message('길 위에 배치하세요')
+  const point=heroCellAt(z)
+  if(!point)return message('길 위의 푸른 칸을 누르세요.')
+  if(heroOn(point,focus))return message('다른 영웅이 있는 칸입니다.')
   if(focus.move>0)return message(Math.ceil(focus.move)+'초 뒤 이동 가능')
-  sound.cue('rush',x,.49);focus.dest={x:point.x,y:point.y};focus.move=8;choice=0;shop();return
+  sound.cue('rush',x,.49);focus.dest={x:point.x,y:point.y,d:point.d,lane:point.lane,cell:point.key};focus.move=8;choice=0;shop();return
  }
  if(!available(choice))return message('아직 합류하지 않은 유닛입니다.')
+ if(isTower(choice)&&towerList().length>=towerLimit){
+  clearMode();refreshPlacement()
+  return message('장치 6칸을 모두 사용했어요. 합성하거나 판매하면 한 칸이 비어요.')
+ }
+ if(!showGrid){showGrid=true;updateDeck()}
  anchor={...placementAt(choice,z),tap:z}
  message('');refreshPlacement()
 }
@@ -151,7 +166,7 @@ function confirmPlacement(){
  refreshPlacement()
  const cost=priceOf(choice)
  if(anchor.problem||coins<cost)return false
- const z={x:anchor.x,y:anchor.y}
+ const z={x:anchor.x,y:anchor.y,cell:anchor.cell}
  coins-=cost
  let a={...z,id:choice,xp:0,rank:0,ult:0,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
  sound.cue(isHero(choice)?'join':'build',a.x);allies.push(a);effect(a,gold,46)
@@ -215,17 +230,17 @@ function paintField(){
  const camera=viewCamera()
  c.translate(camera.dx,camera.dy);c.scale(camera.scale,camera.scale)
  drawLand(bg,fieldTime,true,allies)
- drawIncident()
+ paintCells();drawIncident()
  if(focus){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawLinkPreview();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
- let enemy=u.id<73,s=enemy?u.boss?1.18:u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
+ let enemy=u.id<73,s=enemy?u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
  let target=enemy?min(1,u.vel/26):u.dest?1:0
  if(!enemy&&isHero(u.id))el(u.x,u.y,20,7,'#122543bb',hcols[heroIndex(u.id)],2.6)
  if(u.egg>0){eggArt(u);continue}
  if(u.rank)drawEvolved(u)
- if(u.ascended){s*=1.13;ascendedArt(u,fieldTime,clock-u.changed)}
+ if(u.ascended)ascendedArt(u,fieldTime,clock-u.changed)
  if(u.core)forgeArt(u,false)
  if(u.treasure||u.raid)eventArt(u,false)
  if(u.veil>0){begin();c.globalAlpha=.33}
@@ -255,17 +270,21 @@ function paintField(){
   for(let k=-1;k<=1;k+=2)ln(color,3,20*k,-16,-20*k,16)
   c.fillStyle=white;c.font='bold 13px sans-serif';c.fillText(Math.ceil(u.stun)+'초',-10,-23);end()
  }
- if(u.freeze>0||!enemy&&u.stun>0&&ids(u.bound,55,71)){gem(u.x,u.y-30,23,'#8edeff99',1.63);halo(u.x,u.y-32,34,'#91ffff',.58)}
+ if(u.freeze>0||!enemy&&u.stun>0&&ids(u.bound,55,71)){
+  const size=bossSize(u)
+  gem(u.x,u.y-30*size,23*size,'#8edeff99',1.63);halo(u.x,u.y-32*size,34*size,'#91ffff',.58)
+ }
  if(enemy){
- let w=u.boss?68:31,y=max(10,u.y-(u.boss?112:59))
+ const size=bossSize(u),w=u.boss?68*bossMagnification:31
+ const y=max(10,u.y-(u.boss?112*size:59)),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
  if(u.elite)gem(u.x-38,y,4,'#ffb246',1.5)
  if(u.armor>0){
-  el(u.x,u.y-42,57,44,'#ff6ddc22','#ffd17a',1.4)
-  c.fillStyle='#fff8d3';c.font='bold 15px sans-serif';c.fillText(u.armor,u.x+37,y+6)
+  el(u.x,u.y-42*size,57*size,44*size,'#ff6ddc22','#ffd17a',1.4)
+  c.fillStyle='#fff8d3';c.font='bold 15px sans-serif';c.fillText(u.armor,barX+w/2+4,y+6)
  }
- if(u.cast)ln(soul(u.id),2.6,u.x-w/2,y+6,u.x-w/2+w*(1-u.cast.left/u.cast.duration),y+6)
- if(mark===u)el(u.x,u.y,26,10,null,'#ff3e2a',3)
- ln(dark,6,u.x-w/2,y,u.x+w/2,y);ln(u.shield>0?'#66dfff':u.boss?'#ffa534':'#fa555d',3,u.x-w/2,y,u.x-w/2+w*max(0,u.hp/u.max),y)
+ if(u.cast)ln(soul(u.id),2.6,barX-w/2,y+6,barX-w/2+w*(1-u.cast.left/u.cast.duration),y+6)
+ if(mark===u)el(u.x,u.y,26*size,10*size,null,'#ff3e2a',3)
+ ln(dark,6,barX-w/2,y,barX+w/2,y);ln(u.shield>0?'#66dfff':u.boss?'#ffa534':'#fa555d',3,barX-w/2,y,barX-w/2+w*max(0,u.hp/u.max),y)
  }else if(isTower(u.id))for(let i=0;i<u.lvl;i++)gem(u.x+8*(i-(u.lvl-1)/2),u.y+6,4,gold)
  }
  for(let fx of bursts)spellArt(fx)
@@ -274,7 +293,7 @@ function paintField(){
  if(s.kind){paintShot(s);continue}
  let h=1-s.life/s.span
  if(!s.to){begin(s.x,s.y,0,1,.6);c.globalAlpha=1-h;el(0,0,s.r*h,s.r*h,null,s.color,6);halo(0,0,s.r,s.color,.6);end();continue}
- let xx=s.to.x,yy=s.to.y-17,x=s.x+h*(xx-s.x),y=s.y+h*(yy-s.y)
+ let xx=s.to.x,yy=s.to.y-(s.to.boss?aimHeight(s.to):17),x=s.x+h*(xx-s.x),y=s.y+h*(yy-s.y)
  if(s.id==76){shock(s.x,s.y,xx,yy,clock,s.color);continue}
  ln(s.color,4,x,y,x-(xx-s.x)*.15,y-(yy-s.y)*.15)
  el(x,y,3,3,cream,s.color,2)
@@ -294,7 +313,7 @@ function gameFrame(dt){
   while(tickDebt>=.025-1e-9&&state==='live'){tick(.025,rateNow);tickDebt-=.025}
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
- updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders()
+ updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0);drawFilm();incidentLabel()
 }
 stages()

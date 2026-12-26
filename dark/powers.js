@@ -539,7 +539,7 @@ function enemyStep(e,dt){
  if(!ground&&extra>0)extra=0
  e.d=max(0,e.d+dt*e.vel+extra)
  let halfStep=ids(i,6,25,55,61,66)?18:i==7&&e.t<4?75:parts[i][0]==='beasts'?24:22
- e.step+=(dt*e.vel+max(0,min(extra,dt*120)))*PI/(halfStep*(e.boss?1.18:.68))
+ e.step+=(dt*e.vel+max(0,min(extra,dt*120)))*PI/(halfStep*(e.boss?bossArtScale(e):.68))
  let [x,y]=pos(e.d,e.lane),[fx]=pos(e.d+8,e.lane)
  if(abs(fx-x)>1)e.face=fx<x?-1:1
  e.x=x;e.y=y

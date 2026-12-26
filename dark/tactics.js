@@ -1,29 +1,12 @@
 // Purchases are local to a run. Never modify the campaign or the atlas cache.
 const complete=()=>state==='won'||state==='lost'
-function blockedAt(p){
- if(!p||!Number.isFinite(p.x+p.y)||p.x<33||p.x>927||p.y<65||p.y>514)return '전장 가장자리에서 조금 안쪽으로 옮기세요.'
- if(groundAt(p).distance<50)return '길에서 한 칸 이상 떨어진 곳을 선택하세요.'
- if(towerList().some(a=>nearBy(a,p,58)))return '다른 방어장치와 너무 가깝습니다.'
- if(nearBy(p,{x:stage.route.at(-1)[0],y:stage.route.at(-1)[1]},70))return '결정에서 조금 더 떨어진 곳을 선택하세요.'
- return ''
-}
 function clearMode(){
  if(run?.ops)run.ops.armed=-1
- cursor=anchor=castHero=null
+ hoverCell=cursor=anchor=castHero=null
  if(choice===-1){choice=79;focus=null}
 }
 function stopBuilding(){
  clearMode();shop();message(state==='pause'?'일시정지':'',true)
-}
-function placementAt(id,p){
- if(isTower(id))return {id,x:p.x,y:p.y,problem:blockedAt(p)}
- const {point,distance}=groundAt(p)
- if(distance>56)return {id,x:p.x,y:p.y,problem:'길 위를 눌러 영웅을 배치하세요.'}
- const heroes=allies.filter(a=>isHero(a.id))
- const problem=heroes.some(a=>a.id===id)?'이미 출격한 영웅입니다.':
-   heroes.length>=2?'영웅은 최대 두 명까지 출격합니다.':
-   heroes.some(a=>nearBy(a,point,34))?'다른 영웅에게서 더 떨어진 위치를 고르세요.':''
- return {id,x:point.x,y:point.y,problem}
 }
 // Position the two controls in screen pixels. Unit locations use the 960 × 540
 // game board, including the pan and zoom of an ultimate.
@@ -73,7 +56,7 @@ function refreshPlacement(){
  const id=anchor.id,cost=priceOf(id),action=isHero(id)?'출격':'설치'
  const warning=anchor.problem||(coins<cost?(cost-coins)+' G 부족':'')
  anchor.link=anchor.problem?null:linkPreview(anchor)
- const text=info(id)[0]+' · 사거리 '+Number((range(anchor)/48).toFixed(2))+'칸'+(anchor.link?' · '+(anchor.link.paths.length?anchor.link.name+' 가능':'공통 사거리 없음'):'')
+ const text=(anchor.cell?anchor.cell+' · ':'')+info(id)[0]+' · 사거리 '+Number((range(anchor)/48).toFixed(2))+'칸'+(anchor.link?' · '+(anchor.link.paths.length?anchor.link.name+' 가능':'공통 사거리 없음'):'')
  if(note.textContent!==text)note.textContent=text
  const label=warning||action+'  '+cost+' G'
  if(ok.textContent!==label)ok.textContent=label
@@ -85,11 +68,10 @@ function refreshPlacement(){
 function tapField(p,tolerance){
  if(run.ops.armed>=0)return executeOrder(p)
  if(!castHero&&!anchor&&choice!==-1&&cutBud(p,max(43,2*tolerance)))return true
- // A hero snaps to the nearest road. Accept the actual tap as well as the
- // snapped position, but never treat a different spot as a second purchase.
- if(anchor&&anchor.id===choice&&!anchor.problem&&!castHero&&
-    (nearBy(anchor,p,tolerance)||nearBy(anchor.tap||anchor,p,tolerance))){
-  return confirmPlacement()
+ // Only a second tap inside this same cell commits a purchase.
+ if(anchor&&anchor.id===choice&&!anchor.problem&&!castHero){
+  const cell=isTower(choice)?cellAt(p):heroCellAt(p)
+  if(cell&&cell.key===anchor.cell)return confirmPlacement()
  }
  deploy(p.x,p.y)
 }
@@ -203,8 +185,13 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(positionPlacement).obs
 $('cancelPlace').onclick=stopBuilding
 $('confirmPlace').onclick=confirmPlacement
 $('marked').onclick=()=>{mark=null;updateMeters()}
-board.onpointermove=e=>{if(castHero||run?.ops.armed>=0)cursor=screenPoint(e)}
-board.onpointerleave=()=>cursor=null
+board.onpointermove=e=>{
+ if(!run)return
+ const p=screenPoint(e)
+ if(castHero||run.ops.armed>=0)cursor=p
+ else if(e.pointerType==='mouse')hoverCell=isHero(choice)||choice===-1?heroCellAt(p):cellAt(p)
+}
+board.onpointerleave=()=>{hoverCell=cursor=null}
 window.addEventListener('keydown',e=>{
- if(active&&e.key==='Escape'&&(anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
+ if(active&&!$('council').open&&e.key==='Escape'&&(anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })
