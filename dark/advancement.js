@@ -119,6 +119,13 @@ const designs=[
  ['뇌전 장막','주변 적을 감전시키고 기절','#d0a2ff',3,4,'감전',6,76,4,6],
  ['흑월','맹독으로 회복을 억제하고 받는 피해 증가','#f3a3ff',4,4,'침식',11,99,5,5]
 ]
+// Light spell art (99) has no standalone skill sample. Use the sniper and
+// gravity hit sounds for these two designs in both the gallery and combat.
+function fusionCue(style){
+ if(style===4)return 'h88'
+ if(style===14)return 'h97'
+ return 'k'+designs[style][7]
+}
 const forgeCost=80
 function forgeType(a,b){
  const i=schoolOf(a.id),j=schoolOf(b.id)
@@ -147,7 +154,7 @@ function pulseCore(u,target,near,manual){
   spectacle(name,target,spell,spell,radius)
   effect(u,color,76);u.burst=.62
  }
- sound.cue('k'+spell,u.x,manual?.85:.32,manual?.89:1.1)
+ sound.cue(fusionCue(style),u.x,manual?.85:.32,manual?.89:1.1)
  for(const [k,v] of targets.entries()){
   if(complete())break
   if(!live(v))continue

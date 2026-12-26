@@ -303,7 +303,11 @@ const sound=(()=>{
   if(!ready())return
   const voice=name[0]==='v',t=ctx.currentTime+delay
   if(voice?!prefs.voices:!prefs.effects)return
-  const [offset,duration]=CUES[name]
+  // A missing sample must never interrupt a simulation tick or animation frame.
+  const sample=CUES[name]
+  if(!Array.isArray(sample))return
+  const [offset,duration]=sample
+  if(!Number.isFinite(offset)||offset<0||!Number.isFinite(duration)||duration<=0)return
   const src=ctx.createBufferSource(),amp=ctx.createGain()
   src.buffer=bank;src.playbackRate.value=pitch
   const end=t+duration/pitch

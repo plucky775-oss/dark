@@ -119,7 +119,7 @@ const fusionBook=(()=>{
   end()
   if(mode===3){
    if(p<.68)halo(325,302,60+175*p,col,.76)
-   if(step(.68))sound.cue('k'+spell,480,.78,.89)
+   if(step(.68))sound.cue(fusionCue(u.design),480,.78,.89)
    if(p>=.68&&p<2.25){
     const h=(p-.68)/1.57
     spellArt({id:spell,type:spell===76?'strike':'',sx:325,sy:295,x:720,y:403,scale:2.48,life:1-h,span:1},true)
