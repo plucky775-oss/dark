@@ -1,7 +1,7 @@
 // Purchases are local to a run. Never modify the campaign or the atlas cache.
 const complete=()=>state==='won'||state==='lost'
 function clearMode(){
- blastAim=null
+ handAim=blastAim=null
  if(run?.ops)run.ops.armed=-1
  hoverCell=cursor=anchor=castHero=fusion=null
  if(choice===-1){choice=79;focus=null}
@@ -116,6 +116,7 @@ function tapFusion(p){
  return true
 }
 function tapField(p,tolerance=16){
+ if(handAim)return castHand(p)
  if(blastAim){stopBuilding();return true}
  if(fusion)return tapFusion(p)
  if(run.ops.armed>=0)return executeOrder(p)
@@ -142,6 +143,7 @@ function tapField(p,tolerance=16){
  deploy(p.x,p.y)
 }
 function castStart(u){
+ if(repairing(u))return message('영웅 회복 중')
  if(complete()||state==='ready')return message('전투가 시작되면 사용할 수 있습니다.')
  if(castHero===u){castHero=null;cursor=null;shop();return}
  if(u.dest)return message('영웅이 이동 중입니다.')
@@ -150,7 +152,7 @@ function castStart(u){
 }
 function castAt(p){
  let u=castHero
- if(!u||!allies.includes(u)||u.skill>0||u.dest||complete()||state==='ready')return
+ if(!u||repairing(u)||!allies.includes(u)||u.skill>0||u.dest||complete()||state==='ready')return
  let {point,distance}=groundAt(p)
  if(distance>62||!nearBy(point,u,range(u)+2))return message('영웅의 사거리 안에 있는 길을 선택하세요.')
  heroCast(u,point);castHero=cursor=null;shop();message('')
@@ -163,6 +165,7 @@ function priorities(u){
 }
 function moveHeroButton(){
  return button('위치 이동',()=>{
+  if(repairing(focus))return message('영웅 회복 중')
   if(choice===-1)return stopBuilding()
   clearMode();choice=-1;showGrid=true;updateDeck()
   message('이동할 길 위의 푸른 칸을 누르세요.')
@@ -256,11 +259,11 @@ function updateMeters(){
  for(let u of allies)if(isHero(u.id)){
   let cast=$('spell'+u.id)
   if(!cast)continue
-  cast.disabled=complete()||u.skill>0&&castHero!==u
+  cast.disabled=repairing(u)||complete()||u.skill>0&&castHero!==u
   cast.querySelector('small').textContent=castHero===u?'취소':cast.disabled?'':u.auto?'준비':'시전'
   const ult=$('ult'+u.id),evolved=u.rank===2,need=u.rank?55:20
   const ready=ultimateReady(u)
-  ult.disabled=complete()||evolved&&!ready
+  ult.disabled=repairing(u)||complete()||evolved&&!ready
   ult.classList.toggle('lit',ready)
   ult.querySelector('strong').textContent=evolved?ultimates[heroIndex(u.id)][0]:u.rank?'최종 진화':'1차 진화'
   ult.querySelector('small').textContent=evolved?(ready?'발동':''):u.xp+' / '+need+' XP'
@@ -277,12 +280,12 @@ $('cancelPlace').onclick=stopBuilding
 $('confirmPlace').onclick=confirmPlacement
 $('marked').onclick=()=>{mark=null;updateMeters()}
 board.onpointermove=e=>{
- if(!run)return
+ if(!run||handAim)return
  const p=screenPoint(e)
  if(castHero||run.ops.armed>=0)cursor=p
  else if(e.pointerType==='mouse')hoverCell=isHero(choice)||choice===-1?heroCellAt(p):cellAt(p)
 }
 board.onpointerleave=()=>{hoverCell=cursor=null}
 window.addEventListener('keydown',e=>{
- if(active&&!$('council').open&&e.key==='Escape'&&(blastAim||fusion||anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
+ if(active&&!$('council').open&&e.key==='Escape'&&(handAim||blastAim||fusion||anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })

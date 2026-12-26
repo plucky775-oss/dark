@@ -267,7 +267,7 @@ function spectacle(name,z,a,b,r){
 // Stage saves store the energy still needed in u.ult. Final evolution grants
 // the first charge. A full charge is held indefinitely, even on auto.
 const ultimateCost=90
-const ultimateReady=u=>state==='live'&&isHero(u.id)&&u.rank===2&&u.ult===0&&!u.dest&&u.stun<=0
+const ultimateReady=u=>state==='live'&&!repairing(u)&&isHero(u.id)&&u.rank===2&&u.ult===0&&!u.dest&&u.stun<=0
 function ultimate(u){
  if(!ultimateReady(u)||!allies.includes(u))return false
  const id=u.id,targets=foes.filter(live).sort(ordered)

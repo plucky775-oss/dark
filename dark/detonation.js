@@ -42,17 +42,19 @@ function payload(u){
  // One L5 is worth about 6 L1 devices. Fixed region scaling never tracks boss HP.
  const region=chapterOf(stage?.wave||1)
  const raw=parts.reduce((v,p,i)=>v+[0,104,202,335,510,732][p.lvl]*modes[i][5]*(.70+towers[p.id-79][1]/470),0)
- const power=Math.round(raw*(1+.23*(region-1))*(u.core ? .89 : 1))
- const radius=94+tier*15+(u.core?22:0)
- const name=recipe<0?modes[0][0]:finishers[recipe][0]
+ const charged=overloaded(u),enhanced=charged&&!!u.core
+ const power=(charged?2:1)*Math.round(raw*(1+.23*(region-1))*(u.core ? .89 : 1))
+ const radius=(94+tier*15+(u.core?22:0))*(charged?1.3:1)
+ const name=(charged?'과부하 · ':'')+(recipe<0?modes[0][0]:finishers[recipe][0])
  const colors=parts.map(p=>tcols[p.id-79])
  const tone=u.core?designs[recipe][2]:colors[0]
- const tags=[...flags].map(k=>payloadNames[k])
- return {x:u.x,y:u.y,parts,modes,flags,tier,radius,power,name,recipe,tone,colors,
+ const tags=[...flags].map(k=>enhanced?payloadNames[k].replace('5초','6초').replace('4초','5초'):payloadNames[k])
+ if(charged)tags.unshift('피해 ×2 · 반경 +30%'+(enhanced?' · 합체 특수 효과 강화':''))
+ return {x:u.x,y:u.y,charged,enhanced,parts,modes,flags,tier,radius,power,name,recipe,tone,colors,
   detail:tags.length?tags.join(' · '):'광역 파편',kills:0,age:0}
 }
 function canBlast(u){
- return state==='live'&&!!u&&focus===u&&isTower(u.id)&&allies.includes(u)&&!blastWait(u)&&
+ return state==='live'&&!!u&&!handAim&&!repairing(u)&&focus===u&&isTower(u.id)&&allies.includes(u)&&!blastWait(u)&&
   !anchor&&!fusion&&!castHero&&run.ops.armed<0&&!$('council').open&&!$('pBook').open
 }
 function armBlast(u){
@@ -63,15 +65,24 @@ function armBlast(u){
  shop();hud()
  return true
 }
+function cancelOverload(){
+ blastAim=null
+ shop()
+ message('과부하 종료 · 자폭을 다시 선택하세요.')
+}
 function commitBlast(u,preview){
  if(!preview||preview!==blastAim||preview.unit!==u||!canBlast(u))return false
+ if(preview.charged!==overloaded(u)){
+  cancelOverload()
+  return false
+ }
  // Commit once, before any on-kill reward, checkpoint or boss victory.
  const b=preview
  allies.splice(allies.indexOf(u),1)
  clearMode();focus=null;choice=79
  run.ops.blasts=(run.ops.blasts||0)+1
  b.delay=b.flags.has('pull')?.44:b.recipe===6?.32:0
- b.duration=b.flags.has('fire')||b.flags.has('toxin')?5:0
+ b.duration=b.flags.has('fire')||b.flags.has('toxin')?(b.enhanced?6:5):0
  b.next=.5
  run.blasts.push(b)
  shop();hud()
@@ -109,7 +120,7 @@ function payloadHit(b,v,power,tick=false,burn=false){
 }
 function burstPayload(b){
  b.fired=true
- const f=b.flags
+ const f=b.flags,boost=b.enhanced?1.25:1
  const group=foes.filter(v=>live(v)&&nearBy(v,b,b.radius)).sort((a,z)=>Number(a.boss)-Number(z.boss)||gap(a,b)-gap(z,b))
  b.targets=[]
  // The arc travels between the nearest remaining targets inside the preview.
@@ -127,15 +138,15 @@ function burstPayload(b){
   if(!live(v)||complete())continue
   if(f.has('break'))v.shield=0
   if(f.has('crack')){v.armored=0;v.armor=0}
-  const execute=f.has('execute')&&v.hp<=v.max*.35
+  const execute=f.has('execute')&&v.hp<=v.max*(b.enhanced?.45:.35)
   if(!payloadHit(b,v,b.power*(execute?1.65:1)))continue
-  if(f.has('ice'))debuff(v,'freeze',4)
-  if(f.has('wet'))soak(v,5)
-  if(f.has('crack'))v.cracked=max(v.cracked||0,5)
-  if(f.has('volt')||f.has('stun'))debuff(v,'stun',f.has('volt')?1.6:1.25)
+  if(f.has('ice'))debuff(v,'freeze',4*boost)
+  if(f.has('wet'))soak(v,5*boost)
+  if(f.has('crack'))v.cracked=max(v.cracked||0,5*boost)
+  if(f.has('volt')||f.has('stun'))debuff(v,'stun',boost*(f.has('volt')?1.6:1.25))
   if(f.has('wind')){
-   if(v.boss)debuff(v,'slow',3)
-   else {startRush(v,-min(v.d,99+b.tier*16),.56);v.rush.blast=true}
+   if(v.boss)debuff(v,'slow',3*boost)
+   else {startRush(v,-min(v.d,(99+b.tier*16)*boost),.56);v.rush.blast=true}
   }
  }
 }

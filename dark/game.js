@@ -103,7 +103,7 @@ function carryWave(stars){
  stage=waves[stage.wave]
  run.unlocked=[];run.round=1;run.impact=null;run.fx=[];run.haste=0
  run.ops.fx=[];run.draft=null
- mark=null;shots=[];fields=[];bursts=[];run.blasts=[];blastAim=null
+ mark=null;shots=[];fields=[];bursts=[];run.blasts=[];blastAim=handAim=null
  for(const u of allies){
   if(u.dest){Object.assign(u,u.dest);u.dest=null}
   u.stun=u.ink=u.overdrive=0
@@ -131,7 +131,7 @@ function setup(n,endless=false,mapId=n,saved=null){
  if($('council').open)$('council').close()
  if($('outcome').open)$('outcome').close()
  sound.stop()
- blastAim=null;tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=fusion=null
+ handImpact=handAim=blastAim=null;tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=fusion=null
  resetBoardUI()
  stage=waves[n-1];battleMap=waves[mapId-1];bg=buildLand(battleMap);fieldTime=0
  lanes=roadsFor(battleMap);mapCells()
@@ -234,6 +234,10 @@ function shop(){
  line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;if(mobile.enabled&&!window.confirm(info(u.id)[0]+' 판매를 확정할까요?'))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
  }
  }
+ if(!blastAim&&u.integrity<100){
+  const status=repairing(u)?(hero?'회복 중':'수리 중'):(hero?'체력 ':'내구도 ')+u.integrity+'%'
+  el.querySelector('.buy').append(' · '+status)
+ }
  if(!hero){line.classList.add('blastActions');if(!blastAim)line.append(blastButton(u))}
  if(line.childElementCount)el.append(line)
  if(!hero&&!mobile.enabled){
@@ -246,7 +250,7 @@ function shop(){
  let s=stage.newEnemy
  el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':''))
  }
- updateDeck();refreshOrders();mobile.sync();syncBlastButton()
+ updateDeck();refreshOrders();mobile.sync();syncBlastButton();syncHand()
 }
 function nearest(list,z){return list.reduce((a,b)=>!a||gap(b,z)<gap(a,z)?b:a,null)}
 function deploy(x,y){
@@ -276,6 +280,7 @@ function deploy(x,y){
   const point=heroCellAt(z)
   if(!point)return message('길 위의 푸른 칸을 누르세요.')
   if(heroOn(point,focus))return message('다른 영웅이 있는 칸입니다.')
+  if(repairing(focus))return message('영웅 회복 중')
   if(focus.move>0)return message('아직 이동할 수 없습니다.')
   sound.cue('rush',x,.49);focus.dest={x:point.x,y:point.y,d:point.d,lane:point.lane,cell:point.key};focus.move=8;choice=0;shop();return
  }
@@ -302,7 +307,7 @@ function confirmPlacement(){
  shop();hud();return true
 }
 board.onclick=e=>{
- if(mobile.suppressTap())return
+ if(discardHandClick||mobile.suppressTap())return
  const radius=(e.pointerType==='mouse'?8:14)*960/board.getBoundingClientRect().width
  tapField(screenPoint(e),min(32,radius))
 }
@@ -312,7 +317,7 @@ $('go').onclick=()=>{
  if(state==='lost')return retryWave()
  if(state==='won')return nextBattle()
  if(state==='ready'&&run.gift===-1)chooseGift(recommended(run.options,true))
- if(state==='live'){sound.stop();if(blastAim){blastAim=null;shop()}}
+ if(state==='live'){sound.stop();if(blastAim||handAim){clearMode();shop()}}
  else if(state==='ready'){
   if(!run.resumed){coins+=training.levels[4]*10;if(run.gear===0)coins+=45}
   sound.cue('start')
@@ -381,7 +386,7 @@ function paintField(){
  drawLand(bg,fieldTime,true,allies)
  paintCells();drawIncident()
  drawBlastGround()
- if(focus&&!blastAim){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
+ if(focus&&!blastAim&&!handAim){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawLinkPreview();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
  let enemy=u.id<73,s=enemy?u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
@@ -400,10 +405,10 @@ function paintField(){
   shadow(u.x,u.y,21,.4);begin(u.x,u.y-u.rush.lift*arc,-u.face*.25*arc)
   c.translate(-u.x,-u.y)
  }
- if(u.veil>0){begin();c.globalAlpha=.33}
+ if(u.veil>0||!enemy&&repairing(u)){begin();c.globalAlpha=.33}
  if(u.treasure)goblinArt(u)
  else unit(u.id,u.x,u.y,s,t,u.step,target,u.anim,u.face,u.ang,u.lvl,u.hit/.16||0,enemy?u:null)
- if(u.veil>0)end()
+ if(u.veil>0||!enemy&&repairing(u))end()
  if(enemy)statusArt(u,fieldTime)
  if(lifted)end()
  if(u.core)forgeArt(u,true)
@@ -481,9 +486,10 @@ function gameFrame(dt){
  c.setTransform(1.6,0,0,1.6,0,0)
  if(fusion)drawFusion()
  else for(const u of allies){
+  drawAllyHealth(u)
   if(ultimateReady(u))readySparkles(u)
-  if(u.core&&!complete())drawCoreCharge(u)
+  if(u.core&&!complete()&&!repairing(u))drawCoreCharge(u)
  }
- drawBlastOverlay(playingNow?dt:0);syncBlastButton();incidentLabel();mobile.status()
+ drawBlastOverlay(playingNow?dt:0);syncBlastButton();drawHand(playingNow||complete()?dt:0);syncHand();incidentLabel();mobile.status()
 }
 stages()

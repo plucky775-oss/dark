@@ -172,53 +172,56 @@ function rewind(e){
 // are different events, even if all four originated from the same turret.
 function damage(e,amount,id,origin=null,flags={}){
  if(run.bossSlain||!e||e.hp<=0||amount<=0)return false
- amount*=damageBonus(e,id,flags.dot,origin)
+ if(!flags.divine)amount*=damageBonus(e,id,flags.dot,origin)
  let i=e.id,hit=!flags.dot&&!flags.combo,lightning=id===76||id===81,pierce=id===82
  if(e.egg){e.hp-=amount;e.hit=.16;if(e.hp<=0)perish(e,false,flags.blast);return false}
- if(i===43&&e.first&&hit&&flags.direct!==false){
-  e.first=false;startRush(e,96,.49);proc(e);return false
- }
- if(i===3&&e.first){e.first=false;proc(e);return false}
- if(e.armor>0){
-  if(hit){sound.cue('shield',e.x);e.armor--;emit(63,e,e,.61,'block')}
-  return false
- }
- if(flags.burn){
-  if(i===22){heal(e,e,amount/e.max);return false}
-  ignite(e)
- }
- if(i===67&&lightning&&e.t%13<5){grantShield(e,amount);proc(e);return false}
- if(i===28&&hit&&e.count<3){e.count++;amount*=.2;proc(e)}
- if(i===62&&e.t%12>=6)amount*=1.3
- if(i===70&&e.t%12<4&&origin&&isTower(id)){
-  let [x1,y1]=pos(e.d-3,e.lane),[x2,y2]=pos(e.d+3,e.lane)
-  if((origin.x-e.x)*(x2-x1)+(origin.y-e.y)*(y2-y1)>0)amount*=.1
- }
- if(i===5&&e.group>=3)amount*=.8
- if(i===6)amount=max(1,amount-5)
- if(i===11&&e.rest>0)amount*=.5
- if(i===53)amount*=1-.1*e.count
- if(i===59&&e.armored>0)amount*=.6
- if(e.cloud&&flags.chain)amount*=.5
- if(!pierce){
-  if(i===15&&e.hp>e.max*.5)amount*=.65
-  if(i===25&&e.armored>0)amount*=.6
-  if(i===54&&e.first)amount*=.5
-  if(i===62&&e.t%12<6)amount*=.25
-  if(i===72&&!e.phase)amount*=.4
-  if(e.sun)amount*=.7
- }
- if(e.wet>0)amount*=1.2
- if(e.cracked>0)amount*=1.18
- if(e.boss&&e.guard&&live(e.guard)&&nearBy(e,e.guard,144)){
-  let g=e.guard
-  amount*=.5;g.hp-=amount;g.hit=.16
-  emit(50,g,e,.9,'guard')
-  if(g.hp<=0)perish(g,false,flags.blast)
- }
- if(hit&&!flags.blast&&(isTower(id)||isHero(id))){
-  if(e.shield>0||e.armored>0)sound.cue('shield',e.x,.48)
-  if(!e.shield||amount>e.shield)sound.hit(id,e.x,origin?.lvl)
+ // Divine damage is fixed before shields. Keep revives, phase changes and boss gates.
+ if(!flags.divine){
+  if(i===43&&e.first&&hit&&flags.direct!==false){
+   e.first=false;startRush(e,96,.49);proc(e);return false
+  }
+  if(i===3&&e.first){e.first=false;proc(e);return false}
+  if(e.armor>0){
+   if(hit){sound.cue('shield',e.x);e.armor--;emit(63,e,e,.61,'block')}
+   return false
+  }
+  if(flags.burn){
+   if(i===22){heal(e,e,amount/e.max);return false}
+   ignite(e)
+  }
+  if(i===67&&lightning&&e.t%13<5){grantShield(e,amount);proc(e);return false}
+  if(i===28&&hit&&e.count<3){e.count++;amount*=.2;proc(e)}
+  if(i===62&&e.t%12>=6)amount*=1.3
+  if(i===70&&e.t%12<4&&origin&&isTower(id)){
+   let [x1,y1]=pos(e.d-3,e.lane),[x2,y2]=pos(e.d+3,e.lane)
+   if((origin.x-e.x)*(x2-x1)+(origin.y-e.y)*(y2-y1)>0)amount*=.1
+  }
+  if(i===5&&e.group>=3)amount*=.8
+  if(i===6)amount=max(1,amount-5)
+  if(i===11&&e.rest>0)amount*=.5
+  if(i===53)amount*=1-.1*e.count
+  if(i===59&&e.armored>0)amount*=.6
+  if(e.cloud&&flags.chain)amount*=.5
+  if(!pierce){
+   if(i===15&&e.hp>e.max*.5)amount*=.65
+   if(i===25&&e.armored>0)amount*=.6
+   if(i===54&&e.first)amount*=.5
+   if(i===62&&e.t%12<6)amount*=.25
+   if(i===72&&!e.phase)amount*=.4
+   if(e.sun)amount*=.7
+  }
+  if(e.wet>0)amount*=1.2
+  if(e.cracked>0)amount*=1.18
+  if(e.boss&&e.guard&&live(e.guard)&&nearBy(e,e.guard,144)){
+   let g=e.guard
+   amount*=.5;g.hp-=amount;g.hit=.16
+   emit(50,g,e,.9,'guard')
+   if(g.hp<=0)perish(g,false,flags.blast)
+  }
+  if(hit&&!flags.blast&&(isTower(id)||isHero(id))){
+   if(e.shield>0||e.armored>0)sound.cue('shield',e.x,.48)
+   if(!e.shield||amount>e.shield)sound.hit(id,e.x,origin?.lvl)
+  }
  }
  if(e.shield>0){let block=min(amount,e.shield);e.shield-=block;amount-=block}
  if(i===26&&e.first&&!e.extra){
@@ -237,7 +240,7 @@ function damage(e,amount,id,origin=null,flags={}){
   e.hp=max(1,e.hp)
   ascend(e)
  }
- if(hit&&!flags.blast&&e.hp>0&&amount>0)infuse(e,elements[id])
+ if(hit&&!flags.blast&&!flags.divine&&e.hp>0&&amount>0)infuse(e,elements[id])
  if(e.gone)return false
  if(i===40&&e.first&&e.hp<=e.max*.5)rewind(e)
  if(e.hp<=0){perish(e,false,flags.blast);return false}
@@ -411,6 +414,7 @@ function bossStep(e,dt){
  }
 }
 function heroCast(u,at){
+ if(repairing(u))return
  let id=u.id,color=hcols[heroIndex(id)]
  u.skill=heroes[heroIndex(id)][4]*(run.gear===8?.82:1);u.anim=0;u.face=at.x<u.x?-1:1
  sound.skill(id,u.x,at.x)
@@ -455,6 +459,7 @@ function aim(u,near){
  return near[0]
 }
 function allyStep(u,dt){
+ if(repairing(u)){repairAlly(u);if(repairing(u))return}
  u.t+=dt;u.anim+=dt*(isTower(u.id)?1/animDuration(u.id-79):1.3)
  u.burst=max(0,(u.burst||0)-dt);u.stun-=dt;u.move-=dt;u.ink-=dt;u.skill=max(0,u.skill-dt*chargeRate());u.cd-=dt*(u.overdrive>clock?1.4:1)
  if(u.dest){

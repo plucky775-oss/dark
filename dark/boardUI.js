@@ -20,7 +20,7 @@ function deckMark(x,y,key,col,scale=1){
  end()
 }
 function paintCells(){
- if(blastAim||fusion||complete()||castHero||run.ops.armed>=0)return
+ if(handAim||blastAim||fusion||complete()||castHero||run.ops.armed>=0)return
  const hero=isHero(choice)||choice===-1
  const full=towerList().length>=buildCells.length
  const visible=(showGrid||anchor)&&!full
@@ -69,7 +69,7 @@ function paintCells(){
  }
 }
 function cellLabels(){
- if(blastAim||fusion||complete())return
+ if(handAim||blastAim||fusion||complete())return
  if(focus?.cell&&isTower(focus.id)&&!castHero&&run.ops.armed<0)deckMark(focus.x,focus.y+25,focus.cell,cream)
  if(hoverCell&&showGrid&&isTower(choice)&&!anchor&&!onCell(hoverCell)&&towerList().length<buildCells.length&&run.ops.armed<0)deckMark(hoverCell.x,hoverCell.y+22,hoverCell.key,cream)
  if(anchor?.cell&&isTower(anchor.id))deckMark(anchor.x,anchor.y+16,anchor.cell,'#a1ffdf')

@@ -58,7 +58,7 @@ function drawUpgradeBar(){
  }
 }
 function openCouncil(tab){
- if(blastAim)stopBuilding()
+ if(blastAim||handAim)stopBuilding()
  const box=$('choices'),footer=$('after')
  box.replaceChildren();footer.replaceChildren()
  book.scrollTop=0
@@ -142,6 +142,7 @@ function openCouncil(tab){
  }else if(tab==='codex'){
   $('cTitle').textContent='합체 도감 · 15종'
   $('lead').textContent='레벨 2 이상 장치 두 대와 80G가 필요합니다. 처음 누른 칸에 합쳐집니다. 두 무기는 계속 공격하고, 4초마다 합체 기술을 씁니다. 5회 충전되면 장치 아래 번개를 눌러 강화 기술을 쓸 수 있습니다. 두 장치 모두 설치 10초 후부터 자폭할 수 있고, 두 무기의 효과가 함께 발동합니다.'
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">신의 손길 · 60초마다</h3><p>전장을 누른 채 조준하고 손을 떼세요. 반경 2.5칸 안의 일반 적에게 최대 체력의 80%, 정예에게 50%, 보스에게 8% 피해를 줍니다. 보호막이 먼저 피해를 받습니다.</p><p>장치는 50%, 합체 장치는 35%, 영웅은 40%를 잃습니다. 0%가 되면 10초간 쉬고 완전히 회복합니다. 붉게 빛나는 장치를 5초 안에 자폭시키면 피해가 2배, 반경이 1.3배가 됩니다.</p>')
   for(const [idx,[name,desc,color,a,b,,icon]] of designs.entries()){
    const row=document.createElement('div')
    row.innerHTML=crest(icon,color)+'<span><strong style="color:'+color+'">'+name+'</strong>　'+schools[a]+' + '+schools[b]+'<small>'+desc+'</small><small class="blastBook">자폭 · '+finishers[idx][0]+'</small></span>'
@@ -245,6 +246,7 @@ function presentResult(won,stars){
  $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'스테이지 최고 기록 ★ '+chapterStars(chapterOf(stage.wave))+' / 15':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
  const ops=run.ops,stats=ops.links.map((n,i)=>n?crossfire[i].name+' '+n+'회':'').filter(Boolean)
  stats.push('지휘 '+ops.casts.reduce((a,b)=>a+b,0)+'회')
+ if(ops.hands)stats.push('신의 손길 '+ops.hands+'회')
  if(ops.blasts)stats.push('자폭 '+ops.blasts+'회 · '+(ops.blastKills||0)+'명 처치')
  if(ops.lastStrikes)stats.push('최후의 일격! '+ops.lastStrikes+'회')
  if(ops.buds)stats.push('뿌리 절단 '+ops.buds+'회')

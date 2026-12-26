@@ -25,15 +25,18 @@ function syncBlastButton(){
  if(!focus||!isTower(focus.id))return
  if(blastAim){
   const b=blastAim,node=$('blastCount')
+  if(b.charged&&!overloaded(b.unit))return cancelOverload()
   const count=foes.reduce((n,e)=>n+(live(e)&&nearBy(b,e,b.radius)?1:0),0)
-  const text='범위 내 '+count+'명'
+  const text='범위 내 '+count+'명'+(b.charged?' · '+Math.ceil(b.unit.overloadUntil-clock)+'초':'')
   if(node&&node.textContent!==text)node.textContent=text
  }else{
   const node=$('armBlast')
   if(!node)return
   const wait=blastWait(focus)
   node.disabled=!canBlast(focus)
-  const text=wait?'자폭 '+wait+'초':'자폭'
+  const hot=overloaded(focus)
+  node.classList.toggle('overloaded',hot)
+  const text=repairing(focus)?'수리 '+Math.ceil(focus.repairUntil-clock)+'초':wait?'자폭 '+wait+'초':hot?'자폭 ×2':'자폭'
   if(node.textContent!==text)node.textContent=text
  }
 }
@@ -162,6 +165,14 @@ function drawDetonation(b){
  }
  const h=sat(t/1.3),fade=sat((1-h)*2),reach=1-(1-sat(t/.63))**3
  c.globalAlpha=fade*(reduced?.65:1)
+ if(b.charged){
+  blastRing(r*(.28+.72*reach),'#ff7955',0,16)
+  for(let i=0;i<8;i++){
+   begin(0,0,i*PI/4)
+   ln('#ff592b',5,9,0,r*.4*reach,10,r*.8*reach,-5)
+   ln(cream,1.8,9,0,r*.4*reach,10,r*.8*reach,-5);end()
+  }
+ }
  if(b.recipe>=0){
   begin(0,0,(reduced?0:h*1.4)+b.recipe*.13)
   const ring=r*(.34+.56*reach)

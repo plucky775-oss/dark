@@ -23,7 +23,7 @@ const mobile=(()=>{
    $('pTop').prepend($('pMenu'))
    move(field,frame);move($('msg'),frame)
    place('pStatus','king','incident','marked')
-   place('pRun','go','speed','gridMode')
+   place('pRun','go','speed','gridMode','godHand')
    place('pModes','forge')
    place('pCards','shop')
    place('pPanel','mergeHint','orders','commands','perkBar')
@@ -147,7 +147,9 @@ const mobile=(()=>{
   const side=$('fronts').hidden?'':$('fronts').textContent
   write(title.lastChild,$('roundLabel').textContent+(side?' · '+side:''))
   const armed=run.ops.armed
-  const tip=blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:focus?.core?designs[focus.design][0]+' · '+designs[focus.design][1]:
+  const tip=handAim?'길게 눌러 조준 · 손을 떼면 아군도 피해를 입어요':
+   repairing(focus)?(isHero(focus.id)?'영웅 회복 중':'장치 수리 중')+' · '+Math.ceil(focus.repairUntil-clock)+'초':
+   blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:focus?.core?designs[focus.design][0]+' · '+designs[focus.design][1]:
    anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
    armed>=0?commands[armed].hint:
@@ -166,7 +168,7 @@ const mobile=(()=>{
  }
  const readable=node=>Array.from(node.childNodes,n=>n.textContent.trim()).filter(Boolean).join('  ')
  function showMenu(){
-  if(blastAim)stopBuilding()
+  if(blastAim||handAim)stopBuilding()
   const intel=$('pIntel')
   intel.replaceChildren()
   const notes=enabled?$('shop').querySelectorAll('.pairGuide,.unlockGoal,.routeInfo,h3:not(:first-child),p'):[]
@@ -216,12 +218,12 @@ const mobile=(()=>{
  }
  board.addEventListener('pointerdown',e=>{
   dragged=false
-  if(!enabled||zoom===1||!e.isPrimary)return
+  if(handAim||!enabled||zoom===1||!e.isPrimary)return
   pan={id:e.pointerId,a:e.clientX,b:e.clientY,x,y}
   board.setPointerCapture(e.pointerId)
  })
  board.addEventListener('pointermove',e=>{
-  if(!pan||pan.id!==e.pointerId)return
+  if(handAim||!pan||pan.id!==e.pointerId)return
   const dx=e.clientX-pan.a,dy=e.clientY-pan.b
   if(!dragged&&Math.hypot(dx,dy)<7)return
   if(!dragged&&anchor){anchor=null;refreshPlacement()}

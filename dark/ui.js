@@ -128,7 +128,7 @@ function cycle(d){
 }
 $('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1)
 function switchView(val){
- if(blastAim)stopBuilding()
+ if(blastAim||handAim)stopBuilding()
  sound.stop()
  if(!stage)return
  touring=false;$('switch').disabled=false;$('atlas').hidden=true;$('world').classList.remove('sel')

@@ -61,7 +61,7 @@ function visit(n){
  viewLand(0)
 }
 function openAtlas(n){
- if(blastAim)stopBuilding()
+ if(blastAim||handAim)stopBuilding()
  sound.stop()
  if(!stage)return
  active=false;touring=true;slideshow=false;mobile.view()

@@ -125,7 +125,7 @@ function forgeType(a,b){
  return designs.findIndex(d=>d[3]===min(i,j)&&d[4]===max(i,j))
 }
 const corePulses=5
-const coreReady=u=>!!u?.core&&u.pulses>=corePulses&&u.stun<=0&&state==='live'
+const coreReady=u=>!!u?.core&&!repairing(u)&&u.pulses>=corePulses&&u.stun<=0&&state==='live'
 function coreBadge(u){return {x:u.x,y:u.y+23}}
 function triggerCore(u){
  if(!allies.includes(u)||!coreReady(u))return false
@@ -173,13 +173,16 @@ function pulseCore(u,target,near,manual){
  }
  if(!complete())effect(target,color,manual?radius:48)
 }
-const isFusable=u=>isTower(u?.id)&&u.lvl>=2&&!u.core
+const isFusable=u=>isTower(u?.id)&&u.lvl>=2&&!u.core&&!repairing(u)
 const candidates=()=>allies.filter(isFusable)
 const canFuse=()=>!complete()&&coins>=forgeCost&&candidates().length>=2
 function fuse(a,b){
  if(complete()||coins<forgeCost||a===b||!isFusable(a)||!isFusable(b)||!allies.includes(a)||!allies.includes(b))return false
  coins-=forgeCost
  allies.splice(allies.indexOf(b),1)
+ // Retain the damage on both components when the chassis is combined.
+ a.integrity=Math.round(((a.integrity??100)+(b.integrity??100))/2)
+ a.overloadUntil=max(a.overloadUntil||0,b.overloadUntil||0)
  a.core=b;a.design=forgeType(a,b);a.flare=0;a.pulses=0
  a.value+=b.value+forgeCost;a.burst=.62
  b.x=a.x;b.y=a.y;b.cell=a.cell;b.satellite=true
