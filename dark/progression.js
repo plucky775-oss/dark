@@ -6,6 +6,14 @@ const milestones=[
 ]
 const needs=new Map(milestones.flatMap(([n,...ids])=>ids.map(id=>[id,n])))
 const clearCount=()=>waves.filter(w=>clears[w.wave]>0).length
+const towerCapacity=count=>6+Math.floor(count/10)
+let towerLimit=towerCapacity(0)
+const fullDeckMessage=()=>'장치 '+towerLimit+'대 배치 완료 · 합성하거나 판매해 자리를 비우세요.'
+function capacityGoal(count){
+ const next=(Math.floor(count/10)+1)*10
+ return next>waves.length?'방어장치 최대 '+towerLimit+'대 배치 가능':
+  '장치 한도 '+towerLimit+'대 → '+towerCapacity(next)+'대 · '+(next-count)+'판 더 클리어'
+}
 const available=(id,count=clearCount())=>needs.get(id)<=count
 const priceOf=id=>isHero(id)?200:towers[id-79][1]
 function nextUnlock(count){
@@ -30,6 +38,8 @@ function recordVictory(stars){
  clears[stage.wave]=max(stars,clears[stage.wave]||0)
  try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{run.unsaved=true}
  const count=clearCount()
+ towerLimit=towerCapacity(count)
+ run.capacityGained=towerLimit>towerCapacity(before)
  run.unlocked=count>before?(milestones.find(([n])=>n===count)?.slice(1)??[]):[]
  stages();$('stagePick').value=stage.wave
 }

@@ -58,7 +58,7 @@ function visit(n){
 function openAtlas(n){
  sound.stop()
  if(!stage)return
- active=false;touring=true;slideshow=false
+ active=false;touring=true;slideshow=false;mobile.view()
  $('battle').hidden=$('gallery').hidden=true;$('atlas').hidden=false
  $('world').classList.add('sel')
  for(let id of ['show','fight'])$(id).classList.remove('sel')

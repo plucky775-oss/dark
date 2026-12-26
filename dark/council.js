@@ -59,7 +59,7 @@ function drawUpgradeBar(){
  const ready=state==='ready',i=run.lastPerk
  const chosen=run.gift<0?recommended(run.options,true):run.gift
  $('perkTitle').textContent=i!==null?perks[i][0]+' 적용':(run.gift<0?'시작 시 자동 선택 · ':'특수 능력 · ')+gifts[chosen][0]
- $('perkTip').textContent=i!==null?perks[i][1]:ready?(run.gift<0?'상단의 능력 선택에서 직접 고를 수 있어요':gifts[chosen][1]):stage.wave<=10?'푸른 보호막 뒤로 금빛 잔상을 남기는 돌격병이 따라옵니다':handsFree?'공세마다 추천 강화를 즉시 받습니다':'2차 공세부터 여기서 강화를 선택하세요'
+ $('perkTip').textContent=i!==null?perks[i][1]:ready?(run.gift<0?'능력 선택에서 직접 고를 수 있어요':gifts[chosen][1]):stage.wave<=10?'푸른 보호막 뒤로 금빛 잔상을 남기는 돌격병이 따라옵니다':handsFree?'공세마다 추천 강화를 즉시 받습니다':'2차 공세부터 여기서 강화를 선택하세요'
  $('autoPerks').setAttribute('aria-pressed',String(handsFree))
  $('perkBar').hidden=complete()
 }
@@ -278,6 +278,12 @@ function presentResult(won,stars){
   }
  }
  $('growth').textContent=saveIssue||run.unsaved?'저장 설정을 확인하세요.':(run.earned?'특성 포인트 +'+run.earned+'　·　':'')+'사용 가능 ✦ '+freePoints()+'점'
+ if(run.capacityGained){
+  const gain=document.createElement('strong')
+  gain.className='capacityGain'
+  gain.textContent='방어장치 한도 증가 · '+(towerLimit-1)+'대 → '+towerLimit+'대'
+  $('growth').append(gain)
+ }
  const count=clearCount()
  if(run.loot>=0){
   const loot=document.createElement('div')

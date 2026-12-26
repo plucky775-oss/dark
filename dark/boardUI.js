@@ -40,15 +40,15 @@ function paintCells(){
   if(u){
    if(u===focus||visible){
     const ink=u===focus?cream:'#e5b765'
-    outlineHex(h.x,h.y,hexRadius-3,'#482f1154','#1b1c29bc',4)
-    outlineHex(h.x,h.y,hexRadius-3,null,ink,u===focus?3:1.6)
+    outlineHex(h.x,h.y,cellRadius(h)-3,'#482f1154','#1b1c29bc',4)
+    outlineHex(h.x,h.y,cellRadius(h)-3,null,ink,u===focus?3:1.6)
    }
    continue
   }
   if(!visible)continue
   const selected=anchor?.cell===h.key,hot=selected||hoverCell===h
   const ink=selected?'#9bffdf':hot?cream:'#ffedb5'
-  const r=hexRadius-2.4
+  const r=cellRadius(h)-2.4
   const alpha=anchor&&!hot?.56:1
   begin(h.x,h.y);c.globalAlpha=alpha
   outlineHex(0,0,r,selected?'#0c6b6e9e':hot?'#89643075':'#101c3461','#07101b9d',4)
@@ -107,8 +107,8 @@ function drawMergeTrail(){
   const xx=x+(to.x-x)*p,yy=y+(to.y-y)*p-18-55*sin(PI*p)
   traced(x,y-15,xx,yy,t,'#a0f8ff',2);star(xx,yy,13,color,t*6)
  }
- outlineHex(x,y,hexRadius-4,'#0c375857','#8eedff',2)
- outlineHex(to.x,to.y,hexRadius-4,'#f8aa342a','#ffda78',3)
+ outlineHex(x,y,cellRadius(cellAt({x,y}))-4,'#0c375857','#8eedff',2)
+ outlineHex(to.x,to.y,cellRadius(cellAt(to))-4,'#f8aa342a','#ffda78',3)
  deckMark(x,y,from+' 빈칸','#96eaff')
  deckMark(to.x,to.y+24,to.cell+' 완성',cream)
  end()
@@ -153,14 +153,15 @@ function forgeBoard(keep,source){
    const reach=range(source?{...keep,core:source}:keep)
    c.setLineDash([10,7]);el(keep.x,keep.y,reach,reach,'#ffde751e','#ffdc88be',2.6);c.setLineDash([])
   }
-  for(const h of buildCells)outlineHex(h.x,h.y,hexRadius-3,'#0f193d20','#dce5ff34')
+  for(const h of buildCells)outlineHex(h.x,h.y,cellRadius(h)-3,'#0f193d20','#dce5ff34')
   for(const u of towerList()){
    const target=u===keep,empty=u===source,valid=isFusable(u)
    const ink=target?'#ffdc79':empty?'#74ecff':valid?'#e1f5fa':'#9fa5b9'
    begin(u.x,u.y)
    if(!valid)c.globalAlpha=.44
-   outlineHex(0,0,hexRadius-3,target?'#8d5705da':empty?'#073e57dc':'#0c1d30cc',ink,valid?3:1)
-   if(target||empty)outlineHex(0,0,hexRadius-9,null,ink,1.8)
+   const radius=cellRadius(cellAt(u))
+   outlineHex(0,0,radius-3,target?'#8d5705da':empty?'#073e57dc':'#0c1d30cc',ink,valid?3:1)
+   if(target||empty)outlineHex(0,0,radius-9,null,ink,1.8)
    if(empty)c.globalAlpha=.35
    if(target&&source)halo(0,-21,61,'#ffcc62',.85)
    fieldPiece('garrison',0,0,0,61,54)
@@ -245,12 +246,13 @@ function renderForge(box,footer,start){
   if(fuse(keep,source)){
    book.close();flyCore(from,keep)
    message(keep.cell+'에 '+name+' 완성 · '+from.cell+' 칸 사용 가능')
-   board.scrollIntoView({block:'nearest'})
+   if(!mobile.enabled)board.scrollIntoView({block:'nearest'})
   }
  },'prime')
  ok.id='confirmForge';ok.disabled=!pair||complete()||coins<forgeCost
  footer.append(wallet,reset,ok)
 }
 function resetBoardUI(){
+ mobile.reset()
  showGrid=true;mergeTrail=null
 }

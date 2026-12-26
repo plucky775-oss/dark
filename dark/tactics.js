@@ -40,12 +40,13 @@ function positionPlacement(){
  const x=anchor.x*scale+camera.dx*r.width/960,y=anchor.y*scale+camera.dy*r.height/540
  const tapY=y+((anchor.tap?.y??anchor.y)-anchor.y)*scale
  const w=panel.offsetWidth,h=panel.offsetHeight,pad=5
- const left=max(pad,-r.left+pad),right=min(r.width,window.innerWidth-r.left)-pad
- let top=max(pad,-r.top+pad),bottom=min(r.height,window.innerHeight-r.top)-pad
+ const clip=mobile.enabled?$('pWindow').getBoundingClientRect():{left:0,top:0,right:window.innerWidth,bottom:window.innerHeight}
+ const left=max(pad,clip.left-r.left+pad),right=min(r.width,clip.right-r.left)-pad
+ let top=max(pad,clip.top-r.top+pad),bottom=min(r.height,clip.bottom-r.top)-pad
  if(bottom-top<h){top=pad;bottom=r.height-pad}
  const p=placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY)
- const style=panel.style
- style.left=Math.round(p.x)+'px';style.top=Math.round(p.y)+'px'
+ const style=panel.style,host=board.parentElement.getBoundingClientRect()
+ style.left=Math.round(p.x+r.left-host.left)+'px';style.top=Math.round(p.y+r.top-host.top)+'px'
  panel.dataset.side=p.side
  style.setProperty('--pin',max(15,min(w-15,x-p.x))+'px')
 }

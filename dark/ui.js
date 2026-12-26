@@ -130,7 +130,7 @@ function switchView(val){
  if(!stage)return
  touring=false;$('atlas').hidden=true;$('world').classList.remove('sel')
  if(!val)choose(selected)
- active=val;$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
+ active=val;mobile.view();$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
 $('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
 window.addEventListener('keydown',e=>{if($('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function galleryLine(id,index){
@@ -238,7 +238,8 @@ function boot(){
  const initial=waves[requested-1]?.wave||1
  const aurelPreview=window.location.hash==='#aurel'
  catalog(0,aurelPreview?99:75);setup(initial)
- if(aurelPreview||window.location.hash==='#heroes')switchView(false)
+ if(window.location.hash==='#play')switchView(true)
+ else if(aurelPreview||window.location.hash==='#heroes')switchView(false)
  else openAtlas(initial)
  $('loading').hidden=true;requestAnimationFrame(frame)
 }

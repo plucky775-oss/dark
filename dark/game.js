@@ -18,6 +18,7 @@ function setup(n,endless=false){
  tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=null
  resetBoardUI()
  stage=waves[n-1];$('stagePick').value=n;bg=buildLand(stage);fieldTime=0
+ towerLimit=towerCapacity(clearCount())
  lanes=roadsFor(stage);mapCells()
  foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
  initRun(endless)
@@ -54,7 +55,7 @@ function shop(){
  const devices=roster.filter(isTower).sort((a,b)=>a-b),heroesOpen=roster.filter(isHero)
  const tabs=[devices.filter(id=>id<89),devices.filter(id=>id>=89)]
  let el=$('shop')
- el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / 2</h3><div class="grid team"></div><div class="unlockGoal"><b>전장 클리어　'+count+' / 60</b><meter min="0" max="60" value="'+count+'"></meter><span>'+nextUnlock(count)+'</span></div>'
+ el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / 2</h3><div class="grid team"></div><div class="unlockGoal"><b>전장 클리어　'+count+' / 60</b><meter min="0" max="60" value="'+count+'"></meter><span>'+nextUnlock(count)+'</span><span class="capacityGoal">'+capacityGoal(count)+'</span></div>'
  if(lanes.length>1){
   const plan=document.createElement('div')
   plan.className='routeInfo'
@@ -68,13 +69,13 @@ function shop(){
   el.querySelector('.shopTabs').append(button((tab?'마법':'기계식')+' 장치 '+tabs[tab].length+'종',()=>{clearMode();showGrid=true;shopTab=tab;choice=tabs[tab][0];focus=null;shop()},tab===shopTab?'sel':''))
  }
  else el.querySelector('.shopTabs').innerHTML='<h3>방어장치　'+devices.length+' / 20</h3>'
- const visible=split?tabs[shopTab]:devices
+ const visible=split&&!mobile.enabled?tabs[shopTab]:devices
  el.querySelector('.catalog').style.setProperty('--cols',visible.length===6?3:min(5,visible.length))
  for(let id of [...visible,...heroesOpen]){
   let ally=allies.find(u=>u.id==id),hero=isHero(id)
   let b=button('',()=>{clearMode();showGrid=true;if(hero&&ally){focus=ally;choice=0}else{choice=id;focus=null}shop()
-   if(!focus&&board.getBoundingClientRect().top<0)board.scrollIntoView({block:'center'})
-   if(!hero&&towerList().length>=towerLimit)message('장치 6칸을 모두 사용했어요. 합성하거나 판매하면 한 칸이 비어요.')
+   if(!mobile.enabled&&!focus&&board.getBoundingClientRect().top<0)board.scrollIntoView({block:'center'})
+   if(!hero&&towerList().length>=towerLimit)message(fullDeckMessage())
   },choice==id||focus?.id==id?'sel':'')
   b.dataset.id=id
   let label=document.createElement('span')
@@ -110,15 +111,16 @@ function shop(){
  if(cost&&!u.core)el.querySelector('.buy').textContent+='　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1)
  else if(!cost)el.querySelector('.buy').textContent+='　·　최고 레벨'
  if(cost)line.append(button('강화 '+cost+' G',()=>{if(!improve(u))message('골드가 부족합니다')}))
- line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
+ line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;if(mobile.enabled&&!window.confirm(info(u.id)[0]+' 판매를 확정할까요?'))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
  }
  el.append(line)
  }else{
  let s=stage.newEnemy
  el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':''))
- description.textContent=isTower(choice)?info(choice)[0]+'　·　'+info(choice)[3]+'　육각 칸을 눌러 사거리를 확인하세요. 같은 칸을 다시 누르면 설치됩니다.':info(choice)[0]+'　·　'+info(choice)[3]+'　길 위의 푸른 칸을 누르고 같은 칸을 다시 누르면 출격합니다.'
+ const action=isTower(choice)?'육각 칸을 눌러 사거리를 확인하세요. 같은 칸을 다시 누르면 설치됩니다.':'길 위의 푸른 칸을 누르고 같은 칸을 다시 누르면 출격합니다.'
+ description.textContent=choice?info(choice)[0]+'　·　'+info(choice)[3]+'　'+action:'지휘 기술이나 영웅 스킬을 고르고 전장을 누르세요.'
  }
- updateDeck();refreshOrders()
+ updateDeck();refreshOrders();mobile.sync()
 }
 function nearest(list,z){return list.reduce((a,b)=>!a||gap(b,z)<gap(a,z)?b:a,null)}
 function deploy(x,y){
@@ -154,7 +156,7 @@ function deploy(x,y){
  if(!available(choice))return message('아직 합류하지 않은 유닛입니다.')
  if(isTower(choice)&&towerList().length>=towerLimit){
   clearMode();refreshPlacement()
-  return message('장치 6칸을 모두 사용했어요. 합성하거나 판매하면 한 칸이 비어요.')
+  return message(fullDeckMessage())
  }
  if(!showGrid){showGrid=true;updateDeck()}
  anchor={...placementAt(choice,z),tap:z}
@@ -174,6 +176,7 @@ function confirmPlacement(){
  shop();hud();return true
 }
 board.onclick=e=>{
+ if(mobile.suppressTap())return
  const radius=(e.pointerType==='mouse'?8:14)*960/(board.getBoundingClientRect().width*viewCamera().scale)
  tapField(screenPoint(e),min(32,radius))
 }
@@ -188,7 +191,7 @@ $('go').onclick=()=>{
  state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
 }
 $('speed').onclick=()=>{tempo=tempo==1?2:tempo==2?3:1;$('speed').textContent=tempo+'×'}
-$('restart').onclick=()=>setup(stage.wave,run.endless)
+$('restart').onclick=()=>{if(!mobile.enabled||complete()||!allies.length&&state==='ready'||window.confirm('현재 전투를 처음부터 다시 시작할까요?'))setup(stage.wave,run.endless)}
 $('stagePick').onchange=e=>setup(+e.target.value)
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
 function tick(dt,speed=tempo){
@@ -300,6 +303,7 @@ function paintField(){
  }
 }
 function gameFrame(dt){
+ if(mobile.menuOpen)return
  const playingNow=state==='live'&&!$('council').open
  if(playingNow&&run.film){
   advanceFilm(dt)
@@ -314,6 +318,6 @@ function gameFrame(dt){
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
  updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
- c.setTransform(1.6,0,0,1.6,0,0);drawFilm();incidentLabel()
+ c.setTransform(1.6,0,0,1.6,0,0);drawFilm();incidentLabel();mobile.status()
 }
 stages()

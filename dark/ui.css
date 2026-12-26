@@ -273,6 +273,8 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #shop .team button:only-child{grid-column:span 2;padding:6px 10px}
 .unlockGoal{display:grid;gap:5px;font-size:13px;margin-bottom:15px;padding:12px 0;border-block:1px solid #374257;color:#c5d3ec}
 .unlockGoal b,.matchChart b{color:#ffe0a3}
+.capacityGoal,.capacityGain{color:#9deadd}
+.capacityGain{display:block;font-size:14px}
 .unlockGoal meter{display:block;width:100%;height:9px}
 .unlockGoal meter::-webkit-meter-bar{background:#26354e;border:none}
 .unlockGoal meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#dfa04e,#ffdc98)}
@@ -427,6 +429,8 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #limits{padding:4px 12px;gap:13px;font-size:13px;background:linear-gradient(90deg,#121c2c,#131a29);border-bottom:1px solid #655537;min-height:49px}
 #deckCount{gap:11px;color:#ffe3a6;font-variant-numeric:tabular-nums}
 #sockets{gap:3px}
+#sockets:has(i:nth-child(9)){display:grid;grid-template-columns:repeat(6,auto);gap:1px 3px}
+#deckCount,#party,#limits button{white-space:nowrap}
 #sockets i{height:16px;width:14px;background:#6d829e;position:relative}
 #sockets i,#sockets i:after{clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 #sockets i:after{content:'';position:absolute;inset:1.5px;background:#19263d}
@@ -494,6 +498,359 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 @media(max-width:359px){
  #limits #party{display:none}
  #after.mergeActions{flex-wrap:wrap}
+}
+
+/* Keep the map and touch controls inside the visible part of a phone screen. */
+.playingPhone,.playingPhone body{height:100%;overflow:hidden;overscroll-behavior:none}
+.playingPhone header,.playingPhone main{display:none}
+#pocket{
+ --edge:#38435b;--accent:#f8d287;--key:clamp(42px,6dvh,52px);
+ position:fixed;inset:0;height:100vh;height:100dvh;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ background:linear-gradient(170deg,#111b31,#080e1a);color:#e4ecfa;
+ display:grid;grid-template-rows:auto minmax(0,1fr);
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent;overflow:hidden;font-size:14px;
+}
+#pocket button,#pBook button{touch-action:manipulation;min-width:0;white-space:nowrap;line-height:1.3}
+#pView,#pPad,#pWindow,#pPanel,#pShelf,#pCards{min-height:0;min-width:0}
+#pView{display:flex;flex-direction:column;position:relative}
+#pTop{display:flex;gap:clamp(6px,2.5vw,16px);align-items:center;padding:3px 7px;background:linear-gradient(#172036,#0f1628);border-bottom:1px solid #937248;position:relative;z-index:7}
+#pTop #soundBox{position:static;margin:0}
+#pMenu,#pTop #soundButton,#pClose{display:grid;place-items:center;width:42px;height:42px;flex:none;padding:0;border-radius:9px;border:1px solid #455069;background:#1c273e;color:var(--accent)}
+#pTop #soundPanel{position:fixed;right:max(7px,env(safe-area-inset-right));top:calc(49px + env(safe-area-inset-top));max-height:calc(100dvh - 60px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+#pStage{flex:1;min-width:0;line-height:1.32}
+#pStage b,#pStage small{display:block;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+#pStage b{color:#ffe1a5;font-family:"Noto Serif CJK KR",serif;font-size:15px}
+#pStage small{color:#b9c7dc;font-size:12px;margin-top:2px}
+#pTop #hp,#pTop #cash{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:clamp(13px,3.7vw,16px)}
+#pWindow{overflow:hidden;position:relative;display:grid;place-items:center;grid-template:100% / 100%;background:#080e17;isolation:isolate}
+#pWindow .stage{width:100%;aspect-ratio:16/9;position:relative;flex:none}
+#pWindow #map{touch-action:none;display:block;width:100%;height:auto}
+#pWindow #msg{bottom:5%;max-width:93%;width:max-content;font-size:13px;padding:6px 10px;line-height:1.4;text-align:center}
+#pWindow #placement{border-radius:11px;gap:4px;padding:3px}
+#pWindow #placement button{min-height:44px;font-size:14px}
+#pWindow #confirmPlace{width:107px}
+#pWindow #confirmPlace:disabled{font-size:11px}
+#pStatus{height:36px;flex:none;display:flex;align-items:center;justify-content:center;background:#101a2e;border-block:1px solid #36405a;color:#dce8ff;position:relative;gap:4px}
+#pTip,#pStatus #incident,#pStatus #king{font-size:12px;text-align:center;line-height:1.22;letter-spacing:-.2px;padding:1px 6px;overflow:hidden;max-height:100%}
+#pStatus #king,#pStatus #incident{position:absolute;inset:0;z-index:1}
+#pStatus #king{padding-bottom:4px;z-index:2}
+#pStatus #kingBar{height:3px}
+#pStatus:has(#king:not([hidden]),#incident:not([hidden])) #marked{position:absolute;right:3px;bottom:calc(100% + 3px);z-index:1;background:#210f1ced}
+#pStatus #kingHp{font-size:10px}
+#pStatus #marked{position:relative;margin:0;font-size:11px;flex:none;padding:5px}
+#pPad{container-type:size;display:flex;flex-direction:column;gap:8px;padding:7px 9px 9px;position:relative;overflow:hidden}
+#pRun,#pModes,#pNav,#pDetail .flex{display:flex;gap:5px}
+#pRun button,#pModes button,#pDetail button,#pBook button,#pSelect select{
+ min-height:var(--key);flex:1;padding:4px;font-size:13px;font-weight:700;background:linear-gradient(#23314a,#172137);
+ border:1px solid var(--edge);color:#d7e1f3;border-radius:8px;
+}
+#pRun #go,#pDetail .flex:not(.priority) button:first-child{background:linear-gradient(#ffe5aa,#daa24e);color:#291909;border-color:#ffd98c;box-shadow:inset 0 0 0 2px #ffdf9c66}
+#pRun #go{flex:1.38;font-size:15px}
+#pRun #speed{flex:.55}
+#pRun #gridMode{font-size:12px;flex:1.15}
+#pRun #pZoom{display:flex;align-items:center;justify-content:center;gap:4px}
+#pZoom[aria-pressed=true] .plus{display:none}
+#pRun #pZoom[aria-pressed=true],#pDetail .sel{color:#9bf8ff;border-color:#67bdbf}
+#pModes{gap:0;border-bottom:1px solid var(--edge);background:#111a2b}
+#pModes button{flex:1.1;border-radius:0;border:0;border-bottom:2px solid transparent;background:none;color:#b9c6dd;padding:4px 1px;font-size:13px;min-height:42px}
+#pModes button[aria-pressed=true]{border-color:#f3be6d;color:#ffda8a;background:linear-gradient(transparent,#d896371e)}
+#pModes #forge{color:#f0cb91}
+#pModes #forge.available{background:#442e2e;color:#ffdb87}
+#pPanel{position:relative;flex:1;display:flex;flex-direction:column;gap:8px}
+#pShelf{display:flex;align-items:center;gap:5px;flex:none}
+#pShelf>button{background:#1b263b;border:1px solid var(--edge);font:26px Georgia;padding:0;color:#fcd696;flex:0 0 32px;align-self:stretch}
+#pCards{flex:1;touch-action:none}
+#pocket #pCards button{touch-action:none}
+#pCards #shop{display:block;border:0;margin:0;background:none;padding:0}
+#pCards #shop>*{display:none}
+#pocket[data-pane=build] #shop .catalog,#pocket[data-pane=party] #shop .team{
+ display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));gap:5px;margin:0
+}
+#pCards #shop .grid button{grid-column:auto;flex-direction:column;position:relative;border-radius:9px;overflow:hidden;gap:1px;background:linear-gradient(#25314b,#151f31);padding:3px 1px 6px;text-align:center;align-items:center;justify-content:flex-start}
+#pCards #shop .grid button.sel{border-color:#f3bf70;background:linear-gradient(#57412c,#2c2420);box-shadow:inset 0 0 0 1px #f4c77b80}
+#pCards #shop .grid .pic{flex:none;width:min(100%,clamp(40px,8dvh,75px));max-width:none;aspect-ratio:1;pointer-events:none}
+#pCards #shop .grid span{display:flex;flex:1;flex-direction:column;justify-content:space-between;align-items:center;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.22;letter-spacing:-.4px}
+#pCards #shop .grid small{font-size:12px;padding:2px 0 0;white-space:nowrap;letter-spacing:0}
+#pSummary{min-height:0;flex:auto;color:#c2cde3;overflow:hidden;font-size:13px;line-height:1.55}
+#pSummary strong{color:#ffdc9b;font-size:14px;margin-right:10px}
+#pSummary small{color:#c6d2e6;font-size:12px}
+#pSummary p{margin:5px 0 0;border-left:2px solid #72c4ca;padding:3px 8px;color:#bac9df;font-size:12px}
+#pDetail{display:grid;flex:none;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:6px}
+#pDetail .flex{min-width:0}
+#pDetail .priority{grid-column:1/-1}
+#pDetail .pBack,#pDetail .pCast{padding-inline:14px}
+#pDetail .flex:not(.priority) button:nth-child(2){color:#ffb7b4}
+#pocket #commands{padding:0;background:none;border:0;gap:5px;flex-wrap:nowrap;order:-1;flex:none}
+#pocket #commandKeys{gap:4px;flex:1}
+#pocket #commandKeys button{padding:3px;min-height:var(--key);font-size:13px;flex:1;gap:4px}
+#pocket #commandKeys svg{width:22px;height:22px}
+#pocket .powerBank{width:62px;font-size:12px}
+#pocket #commandHelp,#pocket:not([data-pane=cast]) #orders{display:none}
+#pocket #orders{order:-1;flex:none;flex-wrap:nowrap;flex-direction:column;background:none;padding:0;gap:5px}
+#pocket .casting{display:flex;gap:4px;flex:1 0 auto;min-width:0}
+#pocket .casting button{min-width:0;min-height:var(--key);flex:1;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:12px}
+#pocket .casting button:nth-child(2){flex:0 0 46px}
+#pocket .casting strong{white-space:normal;line-height:1.15}
+#pocket .casting button{overflow-wrap:anywhere}
+#pocket .casting button:first-child{flex:1.35}
+#pocket #perkBar{height:auto;flex:none;margin-top:auto;padding:6px;border:1px solid var(--edge);border-radius:9px;overflow:hidden}
+#pocket #perkStatus{min-height:42px}
+#pocket #perkTip{line-height:1.4}
+#pocket #autoPerks{min-height:40px}
+#pocket.drafting #perkBar{margin-top:auto}
+#pocket[data-pane=cast] #pSummary{padding-top:5px}
+#pocket.drafting #pSummary{display:none}
+#pBook{--edge:#394866;--accent:#f4cc8b;--key:44px;width:min(94vw,510px);max-height:92dvh;overflow:auto;border:1px solid #b48c56;border-radius:15px;color:#d8e1f1;background:linear-gradient(155deg,#202c43,#101727);padding:15px;overscroll-behavior:contain}
+#pBook::backdrop{background:#050a16cf}
+#pBook .bookHead{margin-bottom:12px}
+#pBook h2{font-size:22px;color:#ffde9a}
+#pBook #pClose{font-size:24px;flex:none;padding:0}
+#pOptions,#pSelect{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+#pBook #tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+#pSelect #stagePick{font-size:16px;flex:auto;min-width:0;max-width:70%}
+#pBook .bright{color:#ffe0a2;border-color:#d3a767}
+#pIntel p{line-height:1.5;font-size:13px;color:#c4d1e8;overflow-wrap:anywhere}
+#pBook #restart{color:#ffad9f}
+@media (orientation:portrait){
+ #pWindow{height:min(56.25vw,calc(100dvh - 355px));min-height:130px;container-type:size}
+ #pWindow .stage{width:min(100vw,max(231px,calc((100dvh - 355px)*16/9)))}
+ #pocket.magnified #pWindow{height:min(96vw,calc(100dvh - 355px));min-height:143px}
+ #pocket:not(.drafting).magnified #perkBar{display:none}
+}
+@media (max-height:720px),(orientation:landscape){
+ #pPad,#pPanel{gap:5px}
+ #pPad{padding:5px}
+ #pocket{--key:42px}
+ #pocket:not(.drafting) #perkBar{display:none}
+ #pCards #shop .grid .pic{width:min(100%,48px)}
+ #pSummary p{margin-top:2px}
+}
+@media (max-height:620px),(orientation:landscape){
+ #pStatus{height:32px}
+ #pTop{padding:2px 4px;gap:6px}
+ #pShelf{gap:3px}
+ #pCards #shop .grid span{font-size:11px}
+ #pCards #shop .grid small{font-size:11px}
+ #pCards #shop .grid .pic{width:min(100%,38px)}
+ #pCards #shop .grid button{padding:1px 0 3px}
+ #pShelf>button{flex-basis:29px}
+ #pocket #perkBar{padding:2px 4px 4px}
+ #pocket #livePicks button{height:42px;gap:0;text-align:center;justify-content:center}
+ #pocket #livePicks svg{display:none}
+ #pocket #livePicks small{font-size:10px;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+ #pocket #offerHeading{margin:0}
+ #pocket #pModes button{min-height:40px;font-size:12px}
+}
+@media (orientation:landscape){
+ #pocket{grid-template-columns:minmax(0,1fr) clamp(230px,34vw,340px);grid-template-rows:minmax(0,1fr) auto}
+ #pView{display:contents}
+ #pTop{grid-area:1/1/2/2;align-self:start;height:47px}
+ #pWindow{container-type:size;grid-area:1/1/3/2;margin-top:47px}
+ #pPad{grid-area:1/2/2/3}
+ #pStatus{grid-area:2/2/3/3;height:34px}
+ #pStatus #king,#pStatus #incident,#pTip{font-size:11px}
+ #pStatus #king,#pStatus #incident{gap:3px;padding-inline:2px}
+ #pStatus #kingState{flex:1}
+ #pWindow .stage{width:min(100%,calc((100dvh - 47px)*16/9));width:min(100%,177.777cqh)}
+ #pPad,#pStatus{border-left:1px solid #5c4938}
+ #pStatus:has(#king:not([hidden]),#incident:not([hidden])) #marked{right:calc(100% + 6px);bottom:4px}
+ #pRun #gridMode{letter-spacing:-.4px}
+ #pocket #pModes button[data-pane=build]{flex:1.55}
+ #pocket #pModes button[data-pane=cast]{flex:.8}
+ #pocket #pModes #forge{flex:1.45}
+ #pocket #livePicks{gap:3px}
+ #pocket #livePicks strong{white-space:normal}
+ #pPad{background:linear-gradient(120deg,#151f35,#0b111e);padding:5px}
+ #pRun,#pDetail .flex,#pDetail{gap:3px}
+ #pRun button,#pRun #go,#pRun #gridMode,#pDetail button,#pModes button{font-size:12px;padding:3px 2px}
+ #pRun #pZoom{gap:0}#pZoom svg{display:none}
+ #pocket #commandKeys button{font-size:12px;gap:1px}
+ #pocket #commandKeys svg{width:18px;height:18px}
+ #pocket .powerBank{width:52px;font-size:11px}
+ #pocket #commands{gap:4px}
+ #pSummary,#pSummary small,#pSummary p{font-size:11px}
+ #pSummary strong{font-size:13px;margin-right:5px}
+ #pCards #shop .grid .pic{width:min(100%,clamp(35px,14dvh,58px))}
+ #pocket .casting button{font-size:11px}
+ #pocket .casting button:nth-child(2){flex-basis:39px}
+ #pocket #livePicks strong,#pocket #pickClock{font-size:11px}
+ #pocket #orders{gap:4px}
+ #pocket #perkBar{margin-top:0}
+ #pocket #pTop #soundPanel{left:max(6px,env(safe-area-inset-left));right:auto}
+}
+@media (orientation:landscape) and (max-height:330px){
+ #pPad,#pPanel{gap:3px}
+ #pocket{--key:39px}
+}
+@media (orientation:landscape) and (max-width:740px),(max-width:359px){
+ #pTop #hp,#pTop #cash{font-size:12px}
+ #pStage b{font-size:13px}
+ #pStage small{font-size:11px}
+ #pocket #commandKeys svg{display:none}
+ #pTop{gap:5px}
+ #pZoom svg{display:none}
+ #pocket #pModes button,#pRun #gridMode{font-size:11px;padding-inline:1px}
+ #pocket .powerBank{width:51px}
+ #pocket #pTip{font-size:11px}
+}
+@media(max-width:700px){
+ .bar{padding-top:6px}
+ #atlas .top{height:44px}
+ #showcase:not(.expand) .controls{padding:5px}
+ #atlas .layout{padding-bottom:6px}
+ #places canvas{width:min(23%,11dvh)}
+ #places button{padding:3px}
+ #places small{margin-top:2px}
+ #places{gap:4px;padding:6px}
+ #listPanel{margin-top:7px}
+ .areaChoice{padding:4px}
+ #places b{font-size:14px}
+}
+/* Size controls to the remaining space, including Safari's changing toolbar height. */
+#pocket #pSummary{container-type:size}
+#pSummary p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;}
+@container (height < 70px){
+ #pSummary p{display:none}
+}
+@container (height < 40px){
+ #pSummary small{display:none}
+}
+@container (height < 22px){
+ #pSummary strong{display:none}
+}
+@container (max-height:380px){
+ #pPanel{gap:5px}
+ #pocket #perkBar{padding:3px}
+ #pocket #livePicks button{height:47px;gap:0;padding:1px;text-align:center;justify-content:center}
+ #pocket #livePicks svg{display:none}
+ #pocket #livePicks small{font-size:10px;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+ #pocket #livePicks strong{font-size:11px}
+ #pocket #offerHeading{margin:0}
+ #pocket:not(.drafting) #perkBar{display:none}
+ #pCards #shop .grid .pic{width:min(100%,42px)}
+ #pCards #shop .grid button{padding:2px 1px 3px}
+ #pCards #shop .grid span{font-size:11px}
+ #pocket.drafting:not([data-pane=cast]) #commands{display:none}
+ #pocket.drafting #pRun button,#pocket.drafting #pModes button,#pocket.drafting #commandKeys button,#pocket.drafting .casting button{min-height:41px}
+ #pocket.drafting[data-pane=party] #offerHeading{display:none}
+}
+@container (max-height:335px){
+ #pocket[data-pane=party] #commands{display:none}
+ #pocket #commandKeys button,#pDetail button,#pocket .casting button{min-height:39px}
+ #pocket #commandKeys svg{display:none}
+ #pocket #orders{gap:3px}
+ #pocket #pDetail{gap:3px}
+ #pocket.drafting #offerHeading{display:none}
+ #pocket #pRun button,#pocket #pModes button{min-height:39px}
+ #pocket #pPanel,#pPanel #pDetail{gap:3px}
+ #pocket.drafting #pDetail .flex button{min-height:39px}
+}
+@container (max-height:291px){
+ #pocket.drafting #orders:has(+ .armed){display:none}
+ #pocket.drafting[data-pane=cast] #commands:not(.armed){display:none}
+ #pocket.drafting[data-pane=party] #pShelf:has(+ #pDetail:not([hidden])){display:none}
+}
+@container (max-height:255px){
+ #pocket:not([data-pane=cast]) #commands{display:none}
+ #pocket.drafting[data-pane=cast] #orders .casting button{min-height:35px;padding:0}
+ #pocket #pRun button,#pocket #pModes button{min-height:35px}
+ #pocket #pSummary{display:none}
+ #pCards #shop .grid .pic{width:min(100%,30px)}
+ #pocket.drafting #perkBar{padding:1px 2px}
+ #pocket.drafting #livePicks button{height:44px}
+ #pocket.drafting #pDetail .priority{display:none}
+}
+@media (orientation:portrait) and (max-height:550px){
+ #pTop #pMenu,#pTop #soundButton{height:36px;width:38px}
+ #pStatus{height:29px}
+ #pWindow .stage{width:min(100vw,max(231px,calc((100dvh - 325px)*16/9)))}
+ #pWindow{height:min(56.25vw,calc(100dvh - 325px))}
+ #pocket.magnified #pWindow{height:min(92vw,calc(100dvh - 325px))}
+}
+@media(max-width:700px),(max-width:1024px) and (max-height:560px){
+ header{position:sticky;top:0;z-index:13}
+ .playingPhone body{min-height:0}
+ #atlas h1{font-size:19px}
+ #pocket #pModes #forge.available{border-bottom-color:#e1a154}
+ .playingPhone #outcome{padding:13px;max-height:96dvh}
+ .playingPhone #pathAhead{margin:8px 0}
+ .playingPhone #report,.playingPhone #growth{margin:6px 0}
+ .playingPhone #rewards{gap:5px;padding:6px 0;margin:5px 0}
+ .playingPhone .resultActions button{padding:6px;min-height:42px}
+ #pocket button:active,#pBook button:active{filter:brightness(1.35)}
+ .playingPhone #council.forgeBook{padding:10px;max-height:98dvh}
+ .playingPhone .forgeBook #lead{font-size:12px;margin:4px 0 7px;line-height:1.4}
+ .playingPhone .forgeBook .mergeView{gap:6px}
+ .playingPhone .forgeBook #after.mergeActions{padding-top:6px;margin-top:6px}
+ .playingPhone #choices .forgeTip{font-size:12px}
+ .playingPhone .forgeBook #kicker{display:none}
+}
+@media (max-width:1024px) and (max-height:560px) and (orientation:landscape){
+ .bar,main{width:98%}
+ .bar{height:49px;padding:0;flex-wrap:nowrap}
+ .title{font-size:16px;margin-left:4px}
+ .title small{font-size:8px;letter-spacing:1px;margin-top:5px}
+ .gameIcon{width:36px;height:36px;margin:0}
+ .bar nav{order:0;flex:1;height:100%;margin:0 4px;gap:1px;max-width:310px}
+ .bar nav button{font-size:13px;padding:3px 5px;white-space:nowrap;flex:1}
+ #switch{padding:7px 8px;font-size:12px}
+ #soundBox+#switch{margin-left:5px}
+ #soundPanel{top:45px}
+ #atlas .top{height:32px}
+ #atlas .layout{display:grid;grid-template-columns:1.55fr 1fr;gap:8px;padding-bottom:4px}
+ #worldCount{font-size:11px}
+ #showcase:not(.expand) .controls{padding:3px;gap:3px}
+ #showcase:not(.expand) .controls button{font-size:11px;padding:6px 4px}
+ #showcase:not(.expand) .stage{width:min(100%,calc((100dvh - 130px)*16/9));margin:auto}
+ #places button{padding:1px;gap:4%}
+ #places b{font-size:12px}
+ #places small{display:none}
+ #places canvas{width:min(26%,calc((100dvh - 163px)*.35))}
+ #places em,#places strong{font-size:10px;padding:1px 3px;left:2px;top:auto;bottom:2px}
+ #places{gap:2px;padding:3px}
+ #listPanel{margin:0}
+ .areaChoice{padding:1px}
+ #region{font-size:13px;padding:5px}
+ .areaChoice button{padding:1px 10px}
+ .playingPhone #council.forgeBook:has(.forgeMap){width:98vw;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(228px,1fr);align-items:center;gap:5px 10px;padding:8px}
+ .playingPhone #council.forgeBook:not([open]){display:none}
+ .playingPhone .forgeBook #choices.mergeView{display:contents}
+ .playingPhone .forgeBook .bookHead,.playingPhone .forgeBook #lead,.playingPhone .forgeBook .mergeRoute,.playingPhone .forgeBook #after,.playingPhone .forgeBook .forgeTip{grid-column:2}
+ .playingPhone .forgeBook .forgeMap{grid-area:1/1/6/2;width:min(100%,calc((98dvh - 22px)*16/9))}
+ .playingPhone .forgeBook .mergeSlot{font-size:11px;gap:3px;padding:4px}
+ .playingPhone .forgeBook .mergeSlot .pic{display:none}
+ .playingPhone .forgeBook .mergeSlot small{font-size:10px}
+ .playingPhone .forgeBook .mergeRoute{gap:4px}
+ .playingPhone .forgeBook #cTitle{font-size:16px}
+ .playingPhone .forgeBook #after.mergeActions{padding:0;margin:0;gap:4px;flex-wrap:nowrap}
+ .playingPhone .forgeBook #after.mergeActions button{font-size:11px;padding:5px}
+ .playingPhone .forgeBook #after.mergeActions span{font-size:11px}
+ .playingPhone .forgeBook #lead{margin:0}
+ .playingPhone .forgeBook #choices #swapForge{min-width:39px;height:43px}
+ .playingPhone .forgeBook #choices .mapSocket b{font-size:11px;padding:1px 2px}
+}
+
+@media (max-width:1024px) and (orientation:landscape) and (max-height:560px){
+ .playingPhone #outcome[open]{display:grid;grid-template-columns:2fr 3fr;grid-template-rows:auto auto auto auto;column-gap:15px;width:min(680px,97vw);align-items:center;padding:12px 16px}
+ .playingPhone #seal{grid-row:1/3;grid-column:1;height:clamp(50px,18dvh,86px)}
+ .playingPhone #resultMap{grid-row:3;grid-column:1}
+ .playingPhone #verdict{grid-row:4;grid-column:1;font-size:22px;margin:0;line-height:1.15}
+ .playingPhone #resultStars{grid-row:5;grid-column:1;font-size:20px}
+ .playingPhone .defeat #resultStars{font-size:13px}
+ .playingPhone #report,.playingPhone #growth,.playingPhone #pathAhead,.playingPhone #rewards,.playingPhone .resultActions{grid-column:2;margin:2px 0;font-size:12px}
+ .playingPhone #growth .capacityGain{font-size:12px}
+ .playingPhone #rewards h3{font-size:12px}
+ .playingPhone #rewards>div{padding:2px 4px;gap:4px}
+ .playingPhone #rewards .pic{width:32px}
+ .playingPhone .resultActions{grid-row:5;font-size:14px}
+}
+@media (orientation:portrait) and (max-height:600px){
+ .playingPhone #seal{height:42px}
+ .playingPhone #verdict{font-size:22px}
+ .playingPhone #resultStars{font-size:19px}
+ .playingPhone #report,.playingPhone #growth,.playingPhone #pathAhead{font-size:12px}
 }
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
