@@ -96,6 +96,18 @@ function mapCells(){
    roadCells.push(p)
   }
  }
+ // A badge directly above a bend can sit on the next hero's feet. Reserve
+ // a stable alternative beside the hero before any units are placed.
+ const badges=[]
+ for(const p of roadCells){
+  const clear=b=>b.x>=25&&b.x<=935&&b.y>=18&&
+   !roadCells.some(h=>nearBy(b,h,34))&&!buildCells.some(h=>nearBy(b,h,34))&&
+   !badges.some(q=>nearBy(b,q,38))
+  const choices=[[0,-86],[35,-61],[-35,-61],[40,-39],[-40,-39],[41,-17],[-41,-17]]
+  p.badge=choices.map(([x,y])=>({x:p.x+x,y:p.y+y})).find(clear)||
+   {x:p.x+(p.x>915?-38:38),y:max(18,p.y-42)}
+  badges.push(p.badge)
+ }
 }
 function cellAt(p){
  if(!p||!Number.isFinite(p.x+p.y)||p.x<0||p.y<0||p.x>960||p.y>540)return null

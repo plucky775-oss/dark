@@ -1,61 +1,42 @@
-// Cinematics use wall time. Drawing and pointer projection share one camera so
-// a placement during the zoom still snaps to the road under the player's finger.
 const lowMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
 const reducedMotion=()=>lowMotion.matches
-function beginCinematic(u,target){
- const shot={x:u.x,y:u.y-38,tx:target.x,ty:target.y-24,id:u.id,t:0}
- if(run.film)run.films.push(shot)
- else startFilm(shot)
-}
-function startFilm(shot){
- run.film=shot
- sound.invocation(shot.id,shot.tx)
-}
-function advanceFilm(dt){
- const shot=run.film
- if(!shot)return
- shot.t+=dt
- if(shot.t>=1.95){
-  run.film=null
-  if(run.films.length)startFilm(run.films.shift())
+// The ready signal uses elapsed display time, so even at 3× its pulse is gentle.
+function readyAura(u){
+ const t=glowTime,pulse=.5+.5*sin(t*4),col=hcols[heroIndex(u.id)]
+ begin(u.x,u.y)
+ halo(0,-32,62+8*pulse,'#ffbf38',.62+.27*pulse)
+ halo(0,-44,44,col,.55)
+ el(0,0,31,12,'#ffc04e36','#6f350b',5)
+ el(0,0,31,12,null,'#fff2a8',2.8)
+ for(let i=0;i<6;i++){
+  const a=i*PI/3+t*.8
+  star(31*cos(a),12*sin(a),3.5+pulse*2,gold,.1)
  }
+ end()
 }
-function viewCamera(){
- const f=run.film
- if(!f||reducedMotion())return {dx:0,dy:0,scale:1}
- const pan=sat((f.t-.28)/.84),ease=pan*pan*(3-2*pan)
- const extra=.34*sin(PI*sat(f.t/1.95))**2
- const x=f.x+(f.tx-f.x)*ease,y=f.y+(f.ty-f.y)*ease
- return {dx:-extra*x,dy:-extra*y,scale:1+extra}
-}
-function drawFilm(){
- const f=run.film
- if(!f)return
- const {id,t}=f,k=heroIndex(id),color=hcols[k]
- const opacity=sat(t*7)*sat((1.95-t)*4)
- begin()
- c.globalAlpha=opacity
- const y=f.y>240?25:423
- const shift=reducedMotion()?0:-500*(1-sat(t*4))**3
- c.translate(shift,y)
- const gradient=c.createLinearGradient(0,0,670,0)
- gradient.addColorStop(0,'#090d1efc');gradient.addColorStop(.5,'#151322ee');gradient.addColorStop(1,'#100d1900')
- c.fillStyle=gradient;c.fillRect(0,0,680,94)
- poly(color+'38',0,0,220,0,132,94,0,94)
- poly(color+'b3',0,0,490,0,331,2,0,2)
- poly(color,0,93,295,93,501,95,0,95)
- c.save()
- c.beginPath();c.moveTo(0,0);c.lineTo(184,0);c.lineTo(109,94);c.lineTo(0,94);c.closePath();c.clip()
- halo(70,50,98,color,.85)
- const img=sheets[id===99?'aurel':'heroes']
- const cell=id===99?img.naturalHeight:512
- const left=id===99?(img.naturalWidth-cell)/2:k%3*512,top=id===99?0:Math.floor(k/3)*512
- c.drawImage(img,left,top,cell,cell,-36,-9,220,220)
- c.restore()
- ln(color,2,185,0,110,94)
- c.fillStyle=color;c.font='bold 18px sans-serif';c.fillText(heroes[k][0]+'   /   '+heroes[k][1]+'의 궁극기',192,31)
- c.fillStyle='#fff4d7';c.font='900 34px sans-serif';c.fillText(ultimates[k][0],166,72)
- for(let j=0;j<12;j++)star(396+(j*49+(reducedMotion()?0:t*62))%210,12+(j*79)%73,2+j%4,color,t+j)
+// Draw the crest above combat effects, so a crowd cannot hide the tap target.
+function readySparkles(u){
+ const t=glowTime,pulse=.5+.5*sin(t*4),col=hcols[heroIndex(u.id)]
+ const b=ultimateBadge(u)
+ begin(u.x,u.y)
+ for(let i=0;i<6;i++){
+  const a=i*TAU/6+t*.84
+  const size=3+6*(.5+.5*sin(i*8+t*4))
+  star((30+3*sin(3*a))*cos(a),-32+30*sin(a),size,i%2?gold:col,t*.3+i)
+ }
+ halo(0,-30,34,'#fff1ae',.07+.23*pulse)
+ end()
+ begin(b.x,b.y)
+ halo(0,0,28+5*pulse,gold,.78)
+ for(const s of [-1,1]){
+  begin(0,0,0,s,1)
+  path('M10 -3 L25 -8 L20 1 L9 6 Z','#ffc24d','#36203b',2)
+  ln(cream,1.7,12,-2,22,-5)
+  end()
+ }
+ path('M0 -17 L15 0 L0 17 L-15 0 Z','#261931','#341a2f',3.5)
+ path('M0 -16 L14 0 L0 16 L-14 0 Z','#261931','#ffdf79',2.3)
+ star(0,0,9+3*pulse,'#ffbe42',0)
  end()
 }
 function forgeArt(u,front){

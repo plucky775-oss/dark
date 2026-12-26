@@ -119,7 +119,7 @@ const mobile=(()=>{
   if(pane==='cast'){
    const title=document.createElement('strong'),tip=document.createElement('p')
    title.textContent=$('orders').hidden?'영웅을 출격시키면 스킬을 쓸 수 있어요.':'영웅 스킬'
-   tip.textContent=$('orders').hidden?'지휘 기술을 고르고 전장을 누르세요.':'수동 시전은 스킬을 고르고 사거리 안의 길을 누르세요.'
+   tip.textContent=$('orders').hidden?'지휘 기술을 고르고 전장을 누르세요.':'일반 스킬은 길을 지정하고 궁극기는 반짝이는 영웅을 누르세요.'
    summary.append(title,tip)
   }else{
    const title=document.createElement('strong'),copy=document.createElement('small')

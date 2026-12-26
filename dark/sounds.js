@@ -1,5 +1,5 @@
 const SCORE_SRC={"awaken": "./assets/music/awaken.mp3?v=17dc689c8495", "bed0": "./assets/music/bed0.mp3?v=4e1278a4405e", "bed1": "./assets/music/bed1.mp3?v=0b519e0e490d", "bed2": "./assets/music/bed2.mp3?v=41c96522456c", "bed3": "./assets/music/bed3.mp3?v=2a008038d00e", "bed4": "./assets/music/bed4.mp3?v=239530a655d0", "bg0": "./assets/music/bg0.mp3?v=717bf06bcb66", "bg1": "./assets/music/bg1.mp3?v=7fc63da58007", "bg10": "./assets/music/bg10.mp3?v=1b3164de56a9", "bg11": "./assets/music/bg11.mp3?v=908f40af5c2c", "bg12": "./assets/music/bg12.mp3?v=0894a9563ae8", "bg2": "./assets/music/bg2.mp3?v=b2d93831982e", "bg3": "./assets/music/bg3.mp3?v=e160965c20fe", "bg4": "./assets/music/bg4.mp3?v=701bd0846932", "bg5": "./assets/music/bg5.mp3?v=495058ba4727", "bg6": "./assets/music/bg6.mp3?v=90b43c8403a0", "bg7": "./assets/music/bg7.mp3?v=8519ce1d1399", "bg8": "./assets/music/bg8.mp3?v=a6ababf231f0", "bg9": "./assets/music/bg9.mp3?v=7778f2fe7e25", "broken": "./assets/music/broken.mp3?v=93785676aa67", "clear": "./assets/music/clear.mp3?v=4676a82bcde9", "defeat": "./assets/music/defeat.mp3?v=0e9e02f89a5c", "unlock": "./assets/music/unlock.mp3?v=9e7bd3c589b8", "invocation": "./assets/invocation.mp3?v=99feb1f1b1b9", "announcer": "./assets/announcer.mp3?v=2c3bf6e43199"}
-const AUDIO_SRC='./assets/combat.mp3?v=996b9a42b272',CUES={"s79":[0.1,0.21],"h79":[0.41,0.19],"s80":[0.7,0.8],"h80":[1.6,0.78],"s81":[2.48,0.42],"h81":[3.0,0.17],"s82":[3.27,0.58],"h82":[3.95,0.38],"s83":[4.43,0.1],"h83":[4.63,0.115],"s84":[4.845,0.4],"h84":[5.345,0.38],"s85":[5.825,0.58],"h85":[6.505,0.54],"s86":[7.145,0.58],"h86":[7.825,0.22],"s87":[8.145,0.7],"h87":[8.945,0.38],"s88":[9.425,0.67],"h88":[10.195,0.38],"s89":[10.675,0.78],"h89":[11.555,0.52],"s90":[12.175,0.58],"h90":[12.855,0.55],"s91":[13.505,0.73],"h91":[14.335,0.54],"s92":[14.975,0.58],"h92":[15.655,0.74],"s93":[16.495,0.57453],"h93":[17.16953,0.34884],"s94":[17.61838,0.58],"h94":[18.29838,0.38],"s95":[18.77838,0.72],"h95":[19.59838,0.56],"s96":[20.25838,0.88],"h96":[21.23838,0.52],"s97":[21.85837,0.88],"h97":[22.83837,0.85],"s98":[23.78837,0.74],"h98":[24.62837,0.95],"s73":[25.67837,0.33],"h73":[26.10837,0.38],"k73":[26.58837,1.19],"s74":[27.87837,0.33],"h74":[28.30838,0.38],"k74":[28.78837,1.19],"s75":[30.07838,0.33],"h75":[30.50838,0.38],"k75":[30.98838,1.19],"s76":[32.27837,0.33],"h76":[32.70837,0.34309],"k76":[33.15147,1.19],"s77":[34.44147,0.33],"h77":[34.87147,0.34394],"k77":[35.31541,1.19],"s78":[36.60541,0.33],"h78":[37.03541,0.38],"k78":[37.51541,1.19],"up":[38.80541,1.21],"coins":[40.11541,0.37],"loss":[40.58541,1.75],"growl":[42.43541,0.53],"roar":[43.06541,1.9],"shield":[45.06541,0.37],"alert":[45.53541,0.85],"rush":[46.48541,0.64],"build":[47.22541,0.44],"win":[47.76541,1.77794],"join":[49.64334,0.8],"start":[50.54334,0.6],"v730":[51.24334,0.47053],"v731":[51.81887,0.6],"v732":[52.52387,0.69194],"v733":[53.32081,1.37728],"v740":[54.80309,0.40153],"v741":[55.30962,0.39072],"v742":[55.80534,0.77316],"v743":[56.6835,1.48781],"v750":[58.27631,0.65634],"v751":[59.03766,0.53175],"v752":[59.67441,0.82812],"v753":[60.60753,1.37556],"v760":[62.08809,0.34606],"v761":[62.53916,0.59119],"v762":[63.23534,0.59944],"v763":[63.93978,1.29247],"v770":[65.33725,0.41375],"v771":[65.856,0.53244],"v772":[66.49344,0.65794],"v773":[67.25638,1.39397],"v780":[68.75534,0.31372],"v781":[69.17406,0.45059],"v782":[69.72966,0.78447],"v783":[70.61912,1.40116],"v990":[72.12528,0.44422],"v991":[72.6745,0.4775],"v992":[73.257,0.75797],"v993":[74.11997,1.30822]}
+const AUDIO_SRC='./assets/combat.mp3?v=0f71aa421d2d',CUES={"s79":[0.1,0.21],"h79":[0.41,0.19],"s80":[0.7,0.8],"h80":[1.6,0.78],"s81":[2.48,0.42],"h81":[3.0,0.17],"s82":[3.27,0.58],"h82":[3.95,0.38],"s83":[4.43,0.1],"h83":[4.63,0.115],"s84":[4.845,0.4],"h84":[5.345,0.38],"s85":[5.825,0.58],"h85":[6.505,0.54],"s86":[7.145,0.58],"h86":[7.825,0.22],"s87":[8.145,0.7],"h87":[8.945,0.38],"s88":[9.425,0.67],"h88":[10.195,0.38],"s89":[10.675,0.78],"h89":[11.555,0.52],"s90":[12.175,0.58],"h90":[12.855,0.55],"s91":[13.505,0.73],"h91":[14.335,0.54],"s92":[14.975,0.58],"h92":[15.655,0.74],"s93":[16.495,0.57453],"h93":[17.16953,0.34884],"s94":[17.61838,0.58],"h94":[18.29838,0.38],"s95":[18.77838,0.72],"h95":[19.59838,0.56],"s96":[20.25838,0.88],"h96":[21.23838,0.52],"s97":[21.85837,0.88],"h97":[22.83837,0.85],"s98":[23.78837,0.74],"h98":[24.62837,0.95],"s73":[25.67837,0.33],"h73":[26.10837,0.38],"k73":[26.58837,1.19],"s74":[27.87837,0.33],"h74":[28.30838,0.38],"k74":[28.78837,1.19],"s75":[30.07838,0.33],"h75":[30.50838,0.38],"k75":[30.98838,1.19],"s76":[32.27837,0.33],"h76":[32.70837,0.34309],"k76":[33.15147,1.19],"s77":[34.44147,0.33],"h77":[34.87147,0.34394],"k77":[35.31541,1.19],"s78":[36.60541,0.33],"h78":[37.03541,0.38],"k78":[37.51541,1.19],"up":[38.80541,1.21],"coins":[40.11541,0.37],"loss":[40.58541,1.75],"growl":[42.43541,0.53],"roar":[43.06541,1.9],"shield":[45.06541,0.37],"alert":[45.53541,0.85],"rush":[46.48541,0.64],"build":[47.22541,0.44],"win":[47.76541,1.77794],"join":[49.64334,0.8],"start":[50.54334,0.6],"v730":[51.24334,0.47053],"v731":[51.81887,0.6],"v732":[52.52387,0.69194],"v733":[53.32081,1.37728],"v740":[54.80309,0.40153],"v741":[55.30962,0.39072],"v742":[55.80534,0.77316],"v743":[56.6835,1.48781],"v750":[58.27631,0.65634],"v751":[59.03766,0.53175],"v752":[59.67441,0.82812],"v753":[60.60753,1.37556],"v760":[62.08809,0.34606],"v761":[62.53916,0.59119],"v762":[63.23534,0.59944],"v763":[63.93978,1.29247],"v770":[65.33725,0.41375],"v771":[65.856,0.53244],"v772":[66.49344,0.65794],"v773":[67.25638,1.39397],"v780":[68.75534,0.31372],"v781":[69.17406,0.45059],"v782":[69.72966,0.78447],"v783":[70.61912,1.40116],"v990":[72.12528,0.44422],"v991":[72.6745,0.4775],"v992":[73.257,0.75797],"v993":[74.11997,1.30822]}
 
 const ANNOUNCEMENTS={
   "clear": [
@@ -84,7 +84,7 @@ const sound=(()=>{
  }catch{}
  const Audio=window.AudioContext||window.webkitAudioContext
  const playing=new Set(),next=new Map(),variants=new Map()
- let ctx,master,effects,voices,announcer,duck,bank,loading,encoded,voiceEnd=0,preview=0,priority=0,cinematic=0
+ let ctx,master,effects,voices,announcer,duck,bank,loading,encoded,voiceEnd=0,preview=0,priority=0,invocationSerial=0
  function refresh(){
   const silent=prefs.muted||!channels.some(id=>prefs[id])
   button.classList.toggle('silent',silent)
@@ -283,7 +283,7 @@ const sound=(()=>{
  }
  function stop(){
   silence(.065)
-  preview++;cinematic++;priority=0
+  preview++;invocationSerial++;priority=0
   if(!ctx)return
   const t=ctx.currentTime
   for(const {src,amp} of playing){
@@ -403,17 +403,17 @@ const sound=(()=>{
   }
   call(id,x,true)
   if(id===99){cue('up',target,.7,1.25);cue('join',x,.5,.9);return}
-  // Keep the opening consonants of Ren's call clear of the lightning crack.
-  cue('k'+id,target,id===76&&prefs.voices ? .35 : .86)
+  // Leave space for Ren's opening consonants and Igna's soft voice.
+  cue('k'+id,target,prefs.voices?(id===76?.35:id===75?.45:.86):.86)
  }
  function invocation(id,x){
   cue(id===99?'up':'k'+id,x,.68)
   if(!ctx||prefs.muted||!prefs.voices||document.hidden)return
-  const stamp=++cinematic,now=ctx.currentTime
+  const stamp=++invocationSerial,now=ctx.currentTime
   releaseHeroVoices(now)
   voiceEnd=now+1.92;priority=3
   loadTrack('invocation').then(buffer=>{
-   if(stamp!==cinematic||prefs.muted||!prefs.voices||document.hidden)return
+   if(stamp!==invocationSerial||prefs.muted||!prefs.voices||document.hidden)return
    const at=ctx.currentTime+.02,src=ctx.createBufferSource(),amp=ctx.createGain()
    const track={src,amp,voice:true}
    src.buffer=buffer;src.connect(amp);amp.connect(voices)
@@ -426,7 +426,7 @@ const sound=(()=>{
    duck.gain.cancelScheduledValues(at)
    duck.gain.setTargetAtTime(.41,at,.02);duck.gain.setTargetAtTime(1,voiceEnd,.1)
   }).catch(()=>{
-   if(stamp!==cinematic)return
+   if(stamp!==invocationSerial)return
    voiceEnd=priority=0
    note.textContent='필살기 음성을 불러오지 못했습니다.'
   })

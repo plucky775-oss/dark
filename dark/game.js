@@ -97,7 +97,7 @@ function carryWave(stars){
  // The board, hero settings, XP, upgrades, fusions and purse are kept in place.
  stage=waves[stage.wave]
  run.unlocked=[];run.round=1;run.impact=null;run.fx=[];run.haste=0
- run.ops.fx=[];run.film=null;run.films=[];run.draft=null
+ run.ops.fx=[];run.draft=null
  mark=null;shots=[];fields=[];bursts=[]
  for(const u of allies){
   if(u.dest){Object.assign(u,u.dest);u.dest=null}
@@ -279,7 +279,7 @@ function confirmPlacement(){
 }
 board.onclick=e=>{
  if(mobile.suppressTap())return
- const radius=(e.pointerType==='mouse'?8:14)*960/(board.getBoundingClientRect().width*viewCamera().scale)
+ const radius=(e.pointerType==='mouse'?8:14)*960/board.getBoundingClientRect().width
  tapField(screenPoint(e),min(32,radius))
 }
 $('go').onclick=()=>{
@@ -303,9 +303,9 @@ $('restart').onclick=()=>{
 }
 $('stagePick').onchange=e=>startChapter(+e.target.value)
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
-function tick(dt,speed=tempo){
+function tick(dt){
  if(state!=='live')return
- advanceDraft(dt/speed)
+ advanceDraft(dt/tempo)
  clock+=dt;orderStep(dt);encounterStep();run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
  while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
  auras()
@@ -326,7 +326,7 @@ function tick(dt,speed=tempo){
  if(hp<=0||spawned==queue.length&&!foes.length){
  const won=hp>0,stars=won?waveStars():0
  if(won&&!run.endless&&waveOf(stage.wave)<5)return carryWave(stars)
- run.draft=null;run.film=null;run.films=[];state=won?'won':'lost'
+ run.draft=null;state=won?'won':'lost'
  clearMode();focus=null;choice=79
  if(won&&!run.endless){
   recordVictory(stars)
@@ -340,8 +340,6 @@ function tick(dt,speed=tempo){
 function paintField(){
  c=bc;c.setTransform(1.6,0,0,1.6,0,0);c.lineJoin=c.lineCap='round'
  if(!bg)return
- const camera=viewCamera()
- c.translate(camera.dx,camera.dy);c.scale(camera.scale,camera.scale)
  drawLand(bg,fieldTime,true,allies)
  paintCells();drawIncident()
  if(focus){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
@@ -353,6 +351,7 @@ function paintField(){
  if(!enemy&&isHero(u.id))el(u.x,u.y,20,7,'#122543bb',hcols[heroIndex(u.id)],2.6)
  if(u.egg>0){eggArt(u);continue}
  if(u.rank)drawEvolved(u)
+ if(ultimateReady(u))readyAura(u)
  if(u.ascended)ascendedArt(u,fieldTime,clock-u.changed)
  if(u.core)forgeArt(u,false)
  if(u.treasure||u.raid)eventArt(u,false)
@@ -413,22 +412,22 @@ function paintField(){
  el(x,y,3,3,cream,s.color,2)
  }
 }
+let glowTime=0
 function gameFrame(dt){
  if(mobile.menuOpen)return
  const playingNow=state==='live'&&!$('council').open
- if(playingNow&&run.film){
-  advanceFilm(dt)
-  if(anchor)positionPlacement()
- }
- const rateNow=state==='live'?(run.film&&!reducedMotion()?.24:tempo):1
- if(state==='live'&&!$('council').open)sound.score(battleMap.wave,foes.some(f=>f.boss&&live(f)))
- if(!$('council').open&&(state==='ready'||state==='live'))fieldTime+=dt*rateNow
- if(state==='live'&&!$('council').open){
-  tickDebt+=dt*rateNow
-  while(tickDebt>=.025-1e-9&&state==='live'){tick(.025,rateNow);tickDebt-=.025}
+ if(state==='ready'&&!$('council').open)fieldTime+=dt
+ if(playingNow){
+  sound.score(battleMap.wave,foes.some(f=>f.boss&&live(f)))
+  fieldTime+=dt*tempo
+  if(!reducedMotion())glowTime+=dt
+  tickDebt+=dt*tempo
+  while(tickDebt>=.025-1e-9&&state==='live'){tick(.025);tickDebt-=.025}
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
  updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
- c.setTransform(1.6,0,0,1.6,0,0);drawFilm();incidentLabel();mobile.status()
+ c.setTransform(1.6,0,0,1.6,0,0)
+ for(const u of allies)if(ultimateReady(u))readySparkles(u)
+ incidentLabel();mobile.status()
 }
 stages()

@@ -1,4 +1,4 @@
-// Battle overlays share the camera transform with targeting and the units.
+// Battle overlays share the same board coordinates as targeting and units.
 let showGrid=true,mergeTrail=null
 function outlineHex(x,y,r,fill,edge,w=1.6){
  c.beginPath()

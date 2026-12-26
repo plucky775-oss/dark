@@ -60,7 +60,7 @@ function shuffled(n){
  return order
 }
 function initRun(endless){
- run={endless,perks:[],picks:0,lastPerk:null,draft:null,events:[],earned:0,film:null,films:[],round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
+ run={endless,perks:[],picks:0,lastPerk:null,draft:null,events:[],earned:0,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
   ops:newOrders(),unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
 }
 function planWave(from){
@@ -205,7 +205,7 @@ function reward(e){
   if(rank>(u.rank||0)){
    u.rank=rank
    emit(u.id,u,u,1.33);sound.cue('up',u.x)
-   message(heroes[heroIndex(u.id)][0]+(rank===1?' · 1차 진화':' · 최종 진화 · '+ultimates[heroIndex(u.id)][0]))
+   message(heroes[heroIndex(u.id)][0]+(rank===1?' · 1차 진화':' · 최종 진화! 반짝이는 영웅을 눌러 궁극기 발동'))
   }
  }
 }
@@ -258,12 +258,16 @@ function spectacle(name,z,a,b,r){
  if(run.fx.length>=14)run.fx.shift()
  run.fx.push({name,x:z.x,y:z.y,a,b,r,start:clock})
 }
+// Stage saves store the energy still needed in u.ult. Final evolution grants
+// the first charge. A full charge is held indefinitely, even on auto.
+const ultimateCost=45
+const ultimateReady=u=>state==='live'&&isHero(u.id)&&u.rank===2&&u.ult===0&&!u.dest&&u.stun<=0
 function ultimate(u){
- if(state!=='live'||!allies.includes(u)||u.rank!==2||u.ult>0||u.dest||u.stun>0)return false
+ if(!ultimateReady(u)||!allies.includes(u))return false
  const id=u.id,targets=foes.filter(live).sort(ordered)
  if(!targets.length)return false
  const center=targets.find(e=>e.boss)||targets[0]
- u.ult=45;u.anim=0;u.face=center.x>u.x?1:-1
+ u.ult=ultimateCost;u.anim=0;u.face=center.x>u.x?1:-1
  let points=targets.filter(e=>nearBy(e,center,id===75?165:140))
  if(ids(id,74,77,78,99))points=targets
  if(id===76)points=[center,...targets.filter(e=>e!==center).slice(0,9)]
@@ -274,7 +278,7 @@ function ultimate(u){
   for(let a of towerList()){a.stun=a.ink=0;emit(id,a,a,.62,'clean')}
  }
  spectacle(ultimates[heroIndex(id)][0],center,id,id,165)
- emit(id,u,center,1.95);beginCinematic(u,center)
+ emit(id,u,center,1.95);sound.invocation(id,center.x)
  for(let f of points){
   if(id===73)debuff(f,'stun',3)
   if(id===74){soak(f,9);debuff(f,'slow',7);if(!f.boss)startRush(f,-120,.5)}
@@ -287,6 +291,7 @@ function ultimate(u){
  hud();return true
 }
 function heroCharge(u,dt){
- u.ult=max(0,(u.ult||0)-dt*ultRate())
- if(u.rank===2&&u.auto&&u.ult<=0&&(foes.filter(live).length>=3||foes.some(e=>e.boss&&live(e))||spawned===queue.length))ultimate(u)
+ if(u.rank!==2||u.ult<=0||!foes.some(live))return
+ u.ult=max(0,u.ult-dt*ultRate())
+ if(u.ult<1e-8)u.ult=0
 }

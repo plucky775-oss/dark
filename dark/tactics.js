@@ -8,8 +8,7 @@ function clearMode(){
 function stopBuilding(){
  clearMode();shop();message(state==='pause'?'일시정지':'',true)
 }
-// Position the two controls in screen pixels. Unit locations use the 960 × 540
-// game board, including the pan and zoom of an ultimate.
+// The board rect already includes the player's mobile zoom and pan.
 function placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY=y){
  const fit=(v,lo,hi)=>max(lo,min(hi,v))
  const low=max(y,tapY)+max(26,scale*28)
@@ -36,8 +35,8 @@ function positionPlacement(){
  if(!anchor)return
  const panel=$('placement'),r=board.getBoundingClientRect()
  if(!r.width||panel.hidden)return
- const camera=viewCamera(),scale=camera.scale*r.width/960
- const x=anchor.x*scale+camera.dx*r.width/960,y=anchor.y*scale+camera.dy*r.height/540
+ const scale=r.width/960
+ const x=anchor.x*scale,y=anchor.y*r.height/540
  const tapY=y+((anchor.tap?.y??anchor.y)-anchor.y)*scale
  const w=panel.offsetWidth,h=panel.offsetHeight,pad=5
  const clip=mobile.enabled?$('pWindow').getBoundingClientRect():{left:0,top:0,right:window.innerWidth,bottom:window.innerHeight}
@@ -66,13 +65,42 @@ function refreshPlacement(){
  panel.classList.toggle('invalid',!!warning)
  positionPlacement()
 }
-function tapField(p,tolerance){
+// Share the badge position with the renderer, including along the top edge.
+function ultimateBadge(u){
+ return roadCells.find(p=>p.key===u.cell)?.badge||{x:u.x,y:max(18,u.y-86)}
+}
+function glowingHeroAt(p,tolerance){
+ if(state!=='live'||!allies.some(ultimateReady))return null
+ const r=max(22,tolerance)
+ // The center of another unit or a build tile stays selectable.
+ if(buildCells.some(h=>nearBy(h,p,17))||roadCells.some(h=>nearBy(h,p,17)&&
+    !allies.some(u=>u.cell===h.key&&ultimateReady(u))))return null
+ let closest=null,best=Infinity
+ for(const u of allies){
+  if(!ultimateReady(u))continue
+  const badge=gap(ultimateBadge(u),p)
+  const dy=p.y-u.y,body=hypot(p.x-u.x,dy+min(59,max(0,-dy)))
+  const score=min(badge,body)
+  if(score<=r&&score<best){closest=u;best=score}
+ }
+ return closest
+}
+function tapField(p,tolerance=16){
  if(run.ops.armed>=0)return executeOrder(p)
- if(!castHero&&!anchor&&choice!==-1&&cutBud(p,max(43,2*tolerance)))return true
+ if(castHero||choice===-1)return deploy(p.x,p.y)
  // Only a second tap inside this same cell commits a purchase.
- if(anchor&&anchor.id===choice&&!anchor.problem&&!castHero){
+ if(anchor&&anchor.id===choice&&!anchor.problem){
   const cell=isTower(choice)?cellAt(p):heroCellAt(p)
   if(cell&&cell.key===anchor.cell)return confirmPlacement()
+ }
+ if(!anchor&&cutBud(p,max(43,2*tolerance)))return true
+ if(state==='live'){
+  const u=glowingHeroAt(p,tolerance)
+  if(u){
+   if(ultimate(u))return true
+   message('적이 나타나면 궁극기를 쓸 수 있어요.')
+   return false
+  }
  }
  deploy(p.x,p.y)
 }
@@ -134,14 +162,15 @@ function refreshOrders(){
    if(complete())return
    u.auto=!u.auto;clearMode();focus=u;choice=0;shop()
   },u.auto?'sel':'')
-  flip.title='자동 또는 수동 사용 전환'
+  flip.title=spell+' 자동·수동 전환 · 궁극기는 직접 발동'
+  flip.setAttribute('aria-label',name+' 일반 스킬 '+(u.auto?'자동':'수동')+' · 전환')
   flip.disabled=complete()
   let ult=button('',()=>{
    if(u.rank!==2)return message('출격 후 처치 경험치 55가 필요합니다.')
    if(!ultimate(u))message(state!=='live'?'전투 중에만 사용할 수 있습니다.':'공격 가능한 적이 있어야 합니다.')
   },'ultimate')
   ult.id='ult'+u.id
-  ult.title=ultimates[i].join(' · ')
+  ult.title=ultimates[i].join(' · ')+' · 반짝이는 영웅을 눌러 발동'
   ult.innerHTML='<strong></strong><small></small>'
   row.append(cast,flip,ult)
   if(!mobile.enabled)row.append(moveHeroButton())
@@ -193,16 +222,16 @@ function updateMeters(){
   cast.disabled=complete()||u.skill>0&&castHero!==u
   cast.querySelector('small').textContent=castHero===u?'취소':cast.disabled?'':u.auto?'준비':'시전'
   const ult=$('ult'+u.id),evolved=u.rank===2,need=u.rank?55:20
-  ult.disabled=complete()||evolved&&u.ult>0
-  ult.classList.toggle('lit',evolved&&!ult.disabled)
+  const ready=ultimateReady(u)
+  ult.disabled=complete()||evolved&&!ready
+  ult.classList.toggle('lit',ready)
   ult.querySelector('strong').textContent=evolved?ultimates[heroIndex(u.id)][0]:u.rank?'최종 진화':'1차 진화'
-  ult.querySelector('small').textContent=evolved?(ult.disabled?'':u.auto?'자동':'발동'):u.xp+' / '+need+' XP'
+  ult.querySelector('small').textContent=evolved?(ready?'발동':''):u.xp+' / '+need+' XP'
  }
 }
 function screenPoint(e){
- const r=board.getBoundingClientRect(),camera=viewCamera()
- const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*540/r.height
- return {x:(x-camera.dx)/camera.scale,y:(y-camera.dy)/camera.scale}
+ const r=board.getBoundingClientRect()
+ return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height}
 }
 window.addEventListener('resize',positionPlacement)
 window.addEventListener('scroll',positionPlacement,{passive:true})

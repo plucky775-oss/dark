@@ -126,7 +126,7 @@ function openCouncil(tab,start=false){
    })
    if(run.gift>=0)b.onclick=()=>book.close()
   }
-  $('after').textContent='출격한 영웅은 적을 처치할 때마다 경험치를 받습니다. 20과 55에서 진화하고 최종 진화 시 궁극기가 열립니다.'
+  $('after').textContent='출격한 영웅은 적을 처치할 때마다 경험치를 받습니다. 20과 55에서 진화하고 최종 진화 후 반짝이는 영웅을 누르면 궁극기가 발동합니다.'
  }else if(tab==='relic'){
   $('cTitle').textContent='전설 장비　'+collection.owned.length+' / 12'
   $('lead').textContent='보스 처치 시 영구 획득합니다. 전투 전에 하나를 장착할 수 있고, 같은 장비를 다시 얻으면 80 G를 받습니다.'
@@ -212,7 +212,7 @@ function drawEvolved(u){
   }
  }
  // Leave the eclipse visible, with rank diamonds on the front of the ground ring.
- for(let j=0;j<u.rank+1;j++)gem((j-u.rank/2)*10,(u.id===99?9:-72)+sin(t*3+j)*2,3.5,col,1.5)
+ if(!ultimateReady(u))for(let j=0;j<u.rank+1;j++)gem((j-u.rank/2)*10,(u.id===99?9:-72)+sin(t*3+j)*2,3.5,col,1.5)
  end()
 }
 function drawReactions(){
