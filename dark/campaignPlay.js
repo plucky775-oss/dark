@@ -63,7 +63,7 @@ function shuffled(n){
  return order
 }
 function initRun(endless){
- run={endless,perks:[],picks:0,lastPerk:null,draft:null,events:[],earned:0,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
+ run={endless,blasts:[],perks:[],picks:0,lastPerk:null,draft:null,events:[],earned:0,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
   ops:newOrders(),unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
 }
 function planWave(from){
@@ -179,6 +179,7 @@ function chooseGift(i){
  return true
 }
 function newDepth(){
+ if(blastAim)stopBuilding()
  run.done=run.round
  if(run.done>collection.best){collection.best=run.done;persistLoot()}
  queue=[];spawned=0;run.incomingBoss=null

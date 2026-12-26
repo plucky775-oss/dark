@@ -58,6 +58,7 @@ function drawUpgradeBar(){
  }
 }
 function openCouncil(tab){
+ if(blastAim)stopBuilding()
  const box=$('choices'),footer=$('after')
  box.replaceChildren();footer.replaceChildren()
  book.scrollTop=0
@@ -140,10 +141,10 @@ function openCouncil(tab){
   if(state!=='ready'||run.resumed)footer.textContent='새 스테이지를 준비할 때 장비를 바꿀 수 있습니다.'
  }else if(tab==='codex'){
   $('cTitle').textContent='합체 도감 · 15종'
-  $('lead').textContent='레벨 2 이상 장치 두 대와 80G가 필요합니다. 처음 누른 칸에 합쳐집니다. 두 무기는 계속 공격하고, 4초마다 합체 기술을 씁니다. 5회 충전되면 장치 아래 번개를 눌러 강화 기술을 쓸 수 있습니다.'
-  for(const [name,desc,color,a,b,,icon] of designs){
+  $('lead').textContent='레벨 2 이상 장치 두 대와 80G가 필요합니다. 처음 누른 칸에 합쳐집니다. 두 무기는 계속 공격하고, 4초마다 합체 기술을 씁니다. 5회 충전되면 장치 아래 번개를 눌러 강화 기술을 쓸 수 있습니다. 두 장치 모두 설치 10초 후부터 자폭할 수 있고, 두 무기의 효과가 함께 발동합니다.'
+  for(const [idx,[name,desc,color,a,b,,icon]] of designs.entries()){
    const row=document.createElement('div')
-   row.innerHTML=crest(icon,color)+'<span><strong style="color:'+color+'">'+name+'</strong>　'+schools[a]+' + '+schools[b]+'<small>'+desc+'</small></span>'
+   row.innerHTML=crest(icon,color)+'<span><strong style="color:'+color+'">'+name+'</strong>　'+schools[a]+' + '+schools[b]+'<small>'+desc+'</small><small class="blastBook">자폭 · '+finishers[idx][0]+'</small></span>'
    box.append(row)
   }
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">장치 연계와 원소 조합</h3>')
@@ -244,6 +245,8 @@ function presentResult(won,stars){
  $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'스테이지 최고 기록 ★ '+chapterStars(chapterOf(stage.wave))+' / 15':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
  const ops=run.ops,stats=ops.links.map((n,i)=>n?crossfire[i].name+' '+n+'회':'').filter(Boolean)
  stats.push('지휘 '+ops.casts.reduce((a,b)=>a+b,0)+'회')
+ if(ops.blasts)stats.push('자폭 '+ops.blasts+'회 · '+(ops.blastKills||0)+'명 처치')
+ if(ops.lastStrikes)stats.push('최후의 일격! '+ops.lastStrikes+'회')
  if(ops.buds)stats.push('뿌리 절단 '+ops.buds+'회')
  if(ops.breaks)stats.push('차단 '+ops.breaks+'회')
  const record=document.createElement('small')

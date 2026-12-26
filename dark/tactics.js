@@ -1,6 +1,7 @@
 // Purchases are local to a run. Never modify the campaign or the atlas cache.
 const complete=()=>state==='won'||state==='lost'
 function clearMode(){
+ blastAim=null
  if(run?.ops)run.ops.armed=-1
  hoverCell=cursor=anchor=castHero=fusion=null
  if(choice===-1){choice=79;focus=null}
@@ -115,6 +116,7 @@ function tapFusion(p){
  return true
 }
 function tapField(p,tolerance=16){
+ if(blastAim){stopBuilding();return true}
  if(fusion)return tapFusion(p)
  if(run.ops.armed>=0)return executeOrder(p)
  if(castHero||choice===-1)return deploy(p.x,p.y)
@@ -282,5 +284,5 @@ board.onpointermove=e=>{
 }
 board.onpointerleave=()=>{hoverCell=cursor=null}
 window.addEventListener('keydown',e=>{
- if(active&&!$('council').open&&e.key==='Escape'&&(fusion||anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
+ if(active&&!$('council').open&&e.key==='Escape'&&(blastAim||fusion||anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })

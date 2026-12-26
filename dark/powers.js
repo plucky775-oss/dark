@@ -72,7 +72,7 @@ function refund(e){
  if(e.bank){coins+=e.bank;e.bank=0;emit(58,e,e,1,'open');hud()}
 }
 function heal(e,f,fraction){
- if(!live(f))return
+ if(!live(f)||blocksHealing(f))return
  let actual=min(f.max-f.hp,f.max*fraction*(f.ailments?.[15]?.left>0?.5:1))
  f.hp+=actual
  if(actual>0)emit(e.id,e,f,.91,'heal')
@@ -83,7 +83,7 @@ function lock(e,u,seconds){
  u.stun=max(u.stun,seconds*(perk(10)?.65:1));u.bound=e.id
  emit(e.id,e,u,1,'lock')
 }
-function perish(e,suicide=false){
+function perish(e,suicide=false,blast=null){
  if(e.gone)return
  const i=e.id
  if(e.first&&!suicide&&ids(i,19,23)){
@@ -92,6 +92,7 @@ function perish(e,suicide=false){
   return
  }
  e.gone=true;e.hp=0;refund(e)
+ if(blast)noteBlastKill(blast)
  if(e.treasure){coins+=65;sound.cue('coins',e.x);message('보물 고블린 처치 · +65 G');effect(e,gold,65)}
  if(!e.extra&&!suicide){
   reward(e)
@@ -173,7 +174,7 @@ function damage(e,amount,id,origin=null,flags={}){
  if(run.bossSlain||!e||e.hp<=0||amount<=0)return false
  amount*=damageBonus(e,id,flags.dot,origin)
  let i=e.id,hit=!flags.dot&&!flags.combo,lightning=id===76||id===81,pierce=id===82
- if(e.egg){e.hp-=amount;e.hit=.16;if(e.hp<=0)perish(e);return false}
+ if(e.egg){e.hp-=amount;e.hit=.16;if(e.hp<=0)perish(e,false,flags.blast);return false}
  if(i===43&&e.first&&hit&&flags.direct!==false){
   e.first=false;startRush(e,96,.49);proc(e);return false
  }
@@ -213,9 +214,9 @@ function damage(e,amount,id,origin=null,flags={}){
   let g=e.guard
   amount*=.5;g.hp-=amount;g.hit=.16
   emit(50,g,e,.9,'guard')
-  if(g.hp<=0)perish(g)
+  if(g.hp<=0)perish(g,false,flags.blast)
  }
- if(hit&&(isTower(id)||isHero(id))){
+ if(hit&&!flags.blast&&(isTower(id)||isHero(id))){
   if(e.shield>0||e.armored>0)sound.cue('shield',e.x,.48)
   if(!e.shield||amount>e.shield)sound.hit(id,e.x,origin?.lvl)
  }
@@ -236,10 +237,10 @@ function damage(e,amount,id,origin=null,flags={}){
   e.hp=max(1,e.hp)
   ascend(e)
  }
- if(hit&&e.hp>0&&amount>0)infuse(e,elements[id])
+ if(hit&&!flags.blast&&e.hp>0&&amount>0)infuse(e,elements[id])
  if(e.gone)return false
  if(i===40&&e.first&&e.hp<=e.max*.5)rewind(e)
- if(e.hp<=0){perish(e);return false}
+ if(e.hp<=0){perish(e,false,flags.blast);return false}
  if(i===11&&e.first&&e.hp<=e.max*.5){e.rest=2;e.first=false;proc(e)}
  if(i===25&&e.first){e.armored=5;e.first=false;proc(e)}
  if(i===57&&e.first){e.veil=2;e.first=false;proc(e)}
@@ -405,6 +406,7 @@ function bossStep(e,dt){
  }
  if(e.healing>0){
   if(e.wet>0)e.healing=0
+  else if(blocksHealing(e))e.healing=max(0,e.healing-dt)
   else{e.hp=min(e.max,e.hp+e.max*(e.ailments?.[15]?.015:.03)*min(dt,e.healing));e.healing=max(0,e.healing-dt)}
  }
 }
@@ -548,7 +550,14 @@ function enemyStep(e,dt){
   if(clock-e.grove.start<groveDuration){e.vel=0;e.anim+=dt;return}
   finishGrove(e,false)
  }
- if(e.freeze>0||e.stun>0){e.vel=0;return}
+ if(e.freeze>0||e.stun>0){
+  e.vel=0
+  if(e.rush?.blast){
+   e.d=max(0,min(roadOf(e).length-1,e.d+rushStep(e,dt)))
+   const p=pos(e.d,e.lane);e.x=p[0];e.y=p[1]
+  }
+  return
+ }
  e.t+=dt;e.cd-=dt;e.anim+=dt
  if(e.boss)bossStep(e,dt)
  else activeMob(e)

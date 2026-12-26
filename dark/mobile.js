@@ -110,7 +110,7 @@ const mobile=(()=>{
   if(pane==='unit'||pane==='party'&&focus){
    for(const line of shopBox.querySelectorAll('.flex'))detail.append(line)
   }
-  if(pane==='unit')detail.append(button('목록',()=>switchPane('build'),'pBack'))
+  if(pane==='unit'&&!blastAim)detail.append(button('목록',()=>switchPane('build'),'pBack'))
   if(pane==='party'&&focus)detail.append(button('스킬 보기',()=>switchPane('cast'),'pCast'))
   detail.hidden=!detail.children.length
   const name=focus?.core?designs[focus.design][0]:focus?info(focus.id)[0]+(focus.lvl&&isTower(focus.id)?'  Lv.'+focus.lvl:''):''
@@ -131,6 +131,12 @@ const mobile=(()=>{
    tip.textContent=pair?readable(pair):focus?.core?designs[focus.design][1]:info(focus?.id||choice)[3]
    summary.append(tip)
   }
+  if(blastAim){
+   summary.replaceChildren()
+   const details=document.createElement('p')
+   details.textContent=blastAim.detail+' · 보스 피해 50% · 골드 환급 없음'
+   summary.append(details)
+  }
   paginate()
   status()
  }
@@ -141,7 +147,7 @@ const mobile=(()=>{
   const side=$('fronts').hidden?'':$('fronts').textContent
   write(title.lastChild,$('roundLabel').textContent+(side?' · '+side:''))
   const armed=run.ops.armed
-  const tip=focus?.core?designs[focus.design][0]+' · '+designs[focus.design][1]:
+  const tip=blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:focus?.core?designs[focus.design][0]+' · '+designs[focus.design][1]:
    anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
    armed>=0?commands[armed].hint:
@@ -160,6 +166,7 @@ const mobile=(()=>{
  }
  const readable=node=>Array.from(node.childNodes,n=>n.textContent.trim()).filter(Boolean).join('  ')
  function showMenu(){
+  if(blastAim)stopBuilding()
   const intel=$('pIntel')
   intel.replaceChildren()
   const notes=enabled?$('shop').querySelectorAll('.pairGuide,.unlockGoal,.routeInfo,h3:not(:first-child),p'):[]

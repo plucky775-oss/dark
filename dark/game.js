@@ -103,7 +103,7 @@ function carryWave(stars){
  stage=waves[stage.wave]
  run.unlocked=[];run.round=1;run.impact=null;run.fx=[];run.haste=0
  run.ops.fx=[];run.draft=null
- mark=null;shots=[];fields=[];bursts=[]
+ mark=null;shots=[];fields=[];bursts=[];run.blasts=[];blastAim=null
  for(const u of allies){
   if(u.dest){Object.assign(u,u.dest);u.dest=null}
   u.stun=u.ink=u.overdrive=0
@@ -131,7 +131,7 @@ function setup(n,endless=false,mapId=n,saved=null){
  if($('council').open)$('council').close()
  if($('outcome').open)$('outcome').close()
  sound.stop()
- tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=fusion=null
+ blastAim=null;tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=fusion=null
  resetBoardUI()
  stage=waves[n-1];battleMap=waves[mapId-1];bg=buildLand(battleMap);fieldTime=0
  lanes=roadsFor(battleMap);mapCells()
@@ -211,12 +211,14 @@ function shop(){
   label.append(tag,(focus?.cell?focus.cell+' · ':'')+statText(item-79,focus?.lvl||1))
  }
  if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
- if(!focus?.core)showPairGuide(el,item,count)
+ if(!focus?.core&&!blastAim)showPairGuide(el,item,count)
  if(focus){
  let u=focus,hero=isHero(u.id)
  let line=document.createElement('div');line.className='flex'
  if(hero&&mobile.enabled)line.append(moveHeroButton())
  if(!hero){
+ if(blastAim)showBlastPanel(el,line,u)
+ else{
  el.append(priorities(u))
  const {cost}=forgeUpgrade(u)
  if(u.core){
@@ -231,12 +233,20 @@ function shop(){
  if(cost)line.append(button('강화 '+cost+' G',()=>{if(!improve(u))message('골드가 부족합니다')}))
  line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;if(mobile.enabled&&!window.confirm(info(u.id)[0]+' 판매를 확정할까요?'))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
  }
+ }
+ if(!hero){line.classList.add('blastActions');if(!blastAim)line.append(blastButton(u))}
  if(line.childElementCount)el.append(line)
+ if(!hero&&!mobile.enabled){
+  const controls=document.createElement('div')
+  controls.className='unitControls'
+  for(const n of el.querySelectorAll('.flex,.forgeShortcut,.blastNote'))controls.append(n)
+  el.querySelector('.buy').after(controls)
+ }
  }else{
  let s=stage.newEnemy
  el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':''))
  }
- updateDeck();refreshOrders();mobile.sync()
+ updateDeck();refreshOrders();mobile.sync();syncBlastButton()
 }
 function nearest(list,z){return list.reduce((a,b)=>!a||gap(b,z)<gap(a,z)?b:a,null)}
 function deploy(x,y){
@@ -286,7 +296,7 @@ function confirmPlacement(){
  if(anchor.problem||coins<cost)return false
  const z={x:anchor.x,y:anchor.y,cell:anchor.cell}
  coins-=cost
- let a={...z,id:choice,xp:0,rank:0,ult:0,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
+ let a={...z,id:choice,builtAt:clock,xp:0,rank:0,ult:0,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
  sound.cue(isHero(choice)?'join':'build',a.x);allies.push(a);effect(a,gold,46)
  clearMode();if(isHero(choice))choice=79
  shop();hud();return true
@@ -302,7 +312,7 @@ $('go').onclick=()=>{
  if(state==='lost')return retryWave()
  if(state==='won')return nextBattle()
  if(state==='ready'&&run.gift===-1)chooseGift(recommended(run.options,true))
- if(state==='live')sound.stop()
+ if(state==='live'){sound.stop();if(blastAim){blastAim=null;shop()}}
  else if(state==='ready'){
   if(!run.resumed){coins+=training.levels[4]*10;if(run.gear===0)coins+=45}
   sound.cue('start')
@@ -324,6 +334,7 @@ function tick(dt){
  run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
  while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
  auras()
+ if(run.blasts.length){stepBlasts(dt);if(complete())return}
  for(let e of foes){
   if(e.hp>0)enemyStep(e,dt)
   if(complete())return
@@ -349,7 +360,7 @@ function finishBattle(won){
  if(state!=='live')return
  const stars=won?waveStars():0
  if(won&&!run.endless&&waveOf(stage.wave)<5)return carryWave(stars)
- run.draft=null;state=won?'won':'lost'
+ run.blasts=[];run.draft=null;state=won?'won':'lost'
  if(run.bossSlain){
   // Cancel all remaining spawns and effects without granting phantom kills.
   queue.length=spawned;mark=null;run.incomingBoss=run.impact=null
@@ -362,14 +373,15 @@ function finishBattle(won){
  }else if(!won)grantEffort()
  shop();message(won?chapterName(chapterOf(stage.wave))+' 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
  presentResult(won,stars)
- sound.outcome(won,run.unlocked)
+ sound.outcome(won,run.unlocked,won&&run.lastStrike?.life>1)
 }
 function paintField(){
  c=bc;c.setTransform(1.6,0,0,1.6,0,0);c.lineJoin=c.lineCap='round'
  if(!bg)return
  drawLand(bg,fieldTime,true,allies)
  paintCells();drawIncident()
- if(focus){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
+ drawBlastGround()
+ if(focus&&!blastAim){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawLinkPreview();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
  let enemy=u.id<73,s=enemy?u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
@@ -472,6 +484,6 @@ function gameFrame(dt){
   if(ultimateReady(u))readySparkles(u)
   if(u.core&&!complete())drawCoreCharge(u)
  }
- incidentLabel();mobile.status()
+ drawBlastOverlay(playingNow?dt:0);syncBlastButton();incidentLabel();mobile.status()
 }
 stages()

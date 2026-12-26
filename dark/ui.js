@@ -80,6 +80,8 @@ function choose(id){
   $('tag').textContent=(i<10?'기계식':'마법')+' · '+schools[schoolOf(id)]+'　·　레벨 '+displayLevel
   $('tag').style.color=shade(tcols[i],50)
   $('notes').innerHTML='<b>'+name+'<small>설치 '+tag+'</small></b><div class="stats">'+statText(i,displayLevel)+'</div>'+desc
+  const b=payload({id,lvl:1})
+  $('notes').innerHTML+='<div class="ultNote"><b>자폭 · '+b.name+'</b>'+b.detail+' · 설치 10초 후 사용 가능 · 보스 피해 50% · 환급 없음</div>'
   $('ranks').replaceChildren(...[1,2,3,4,5].map(l=>button('Lv. '+l,()=>{
     growing=false;displayLevel=l;choose(id);forgeTime=0
    },l===displayLevel?'sel':'')),button(growing?'강화 중지':'연속 강화',()=>{
@@ -126,6 +128,7 @@ function cycle(d){
 }
 $('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1)
 function switchView(val){
+ if(blastAim)stopBuilding()
  sound.stop()
  if(!stage)return
  touring=false;$('switch').disabled=false;$('atlas').hidden=true;$('world').classList.remove('sel')
