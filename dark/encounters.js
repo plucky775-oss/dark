@@ -76,25 +76,25 @@ function wrath(e){
  e.pulse=9;e.pulsed=clock
  switch(i){
   case 61:summon(e,5,2);break
-  case 62:e.shield+=e.max*.055;e.haste=2;break
-  case 63:for(const v of escorts)v.shield+=v.max*.19;e.armor=max(e.armor,3);break
+  case 62:grantShield(e,e.max*.055);e.haste=2;break
+  case 63:for(const v of escorts)grantShield(v,v.max*.19);e.armor=max(e.armor,3);break
   case 64:for(const a of units.slice(0,2))a.ink=max(a.ink,2.7);break
   case 65:for(const a of units.filter(a=>nearBy(a,e,160)).slice(0,2))lock(e,a,1.35);break
-  case 66:if(e.wet<=0)e.shield+=e.max*.075;else e.stun=max(e.stun,.8);break
+  case 66:if(e.wet<=0)grantShield(e,e.max*.075);else e.stun=max(e.stun,.8);break
   case 67:lock(e,units.find(u=>ids(u.id,81,83,79))||units[0],2.4);break
   case 68:for(const v of escorts){purify(v);v.haste=3}e.haste=1.4;break
   case 69:for(const v of escorts)if(!v.freeze)v.breeze=3.4;e.breeze=2;break
-  case 70:for(const a of units.slice(0,3))a.ink=max(2,a.ink);e.shield+=e.max*.035;break
+  case 70:for(const a of units.slice(0,3))a.ink=max(2,a.ink);grantShield(e,e.max*.035);break
   case 71:for(const u of allies)if(isHero(u.id))u.skill+=2.5;lock(e,units.at(-1),1.2);break
-  case 72:for(const v of escorts.slice(0,3))v.shield+=v.max*.14;lock(e,units[0],1);break
+  case 72:for(const v of escorts.slice(0,3))grantShield(v,v.max*.14);lock(e,units[0],1);break
  }
  proc(e,e,'crown')
  for(const v of escorts.slice(0,4))emit(i,e,v,.65)
  effect(e,forms[i-61][2],78)
 }
 const formDetails=[
- '뿌리 꼬마 둘을 부릅니다.','보호막을 얻고 질주합니다.','주변 적을 보호하고 집게 방벽을 세웁니다.',
- '가까운 장치 두 대의 사거리를 줄입니다.','근처 장치 두 대를 봉쇄합니다.','젖지 않았다면 보호막을 얻습니다.',
+ '뿌리 꼬마 둘을 부릅니다.','최대 체력의 2.75%만큼 보호막을 얻고 질주합니다.','주변 적을 보호하고 집게 방벽을 세웁니다.',
+ '가까운 장치 두 대의 사거리를 줄입니다.','근처 장치 두 대를 봉쇄합니다.','젖지 않았다면 최대 체력의 3.75%만큼 보호막을 얻습니다.',
  '연사 장치와 전격탑을 먼저 봉쇄합니다.','호위병을 정화하고 가속합니다.','호위병과 함께 가속합니다.',
- '장치 세 대의 시야를 가리고 보호막을 얻습니다.','영웅의 기술을 늦추고 먼 장치를 얼립니다.','호위병을 보호하고 가장 가까운 장치를 봉쇄합니다.'
+ '장치 세 대의 시야를 가리고 최대 체력의 1.75%만큼 보호막을 얻습니다.','영웅의 기술을 늦추고 먼 장치를 얼립니다.','호위병을 보호하고 가장 가까운 장치를 봉쇄합니다.'
 ]

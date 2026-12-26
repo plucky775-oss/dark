@@ -22,6 +22,11 @@ const cycles={13:4,14:5,17:6,18:8,29:3,37:6,48:5,55:6,60:5,
 const winds={61:2,63:.55,64:2,65:2,66:.65,68:3,69:2,71:2,72:2}
 const nearBy=(a,b,r)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r
 const live=e=>e.hp>0&&!e.egg
+// Scale only the new grant. A refresh must never shrink an existing shield.
+function grantShield(target,amount,refresh=false){
+ const value=target.boss?amount*.5:amount
+ target.shield=refresh?max(target.shield,value):target.shield+value
+}
 const towerList=()=>allies.filter(a=>isTower(a.id))
 const friends=(e,r=144)=>foes.filter(f=>f!==e&&live(f)&&nearBy(f,e,r))
 const ordered=(a,b)=>roadDelta(b,a)||a.seq-b.seq
@@ -181,7 +186,7 @@ function damage(e,amount,id,origin=null,flags={}){
   if(i===22){heal(e,e,amount/e.max);return false}
   ignite(e)
  }
- if(i===67&&lightning&&e.t%13<5){e.shield+=amount;proc(e);return false}
+ if(i===67&&lightning&&e.t%13<5){grantShield(e,amount);proc(e);return false}
  if(i===28&&hit&&e.count<3){e.count++;amount*=.2;proc(e)}
  if(i===62&&e.t%12>=6)amount*=1.3
  if(i===70&&e.t%12<4&&origin&&isTower(id)){
@@ -309,7 +314,7 @@ function activeMob(e){
  let pool=friends(e),target
  if(i===13){
   target=pool.sort((a,b)=>a.shield/a.max-b.shield/b.max||ordered(a,b))[0]
-  if(target)target.shield=max(target.shield,target.max*.25)
+  if(target)grantShield(target,target.max*.25,true)
  }
  if(i===14)startRush(e,48,.41)
  if(i===17||i===55){
@@ -329,7 +334,7 @@ function activeMob(e){
  if(i===48)for(let f of [e,...pool])heal(e,f,.08)
  if(i===60){
   target=foes.find(f=>f.boss&&live(f))
-  if(target)target.shield+=target.max*.02
+  if(target)grantShield(target,target.max*.02)
  }
  proc(e,target||e)
 }
