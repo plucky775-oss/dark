@@ -1,16 +1,16 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
-<meta name="version" content="1.20.1">
+<meta name="version" content="1.21.0">
 <meta name="theme-color" content="#0b101d">
 <meta name="apple-mobile-web-app-title" content="다크 디펜스">
-<link rel="icon" type="image/png" sizes="48x48" href="./dark/icons/nox-48.png?v=ab1c46e95ffc">
-<link rel="apple-touch-icon" sizes="180x180" href="./dark/icons/nox-180.png?v=e72ca3b0d0cc">
+<link rel="icon" type="image/png" sizes="48x48" href="./dark/icons/nox-48.png?v=278b3e4df525">
+<link rel="apple-touch-icon" sizes="180x180" href="./dark/icons/nox-180.png?v=fc28662da469">
 <meta name="description" content="영웅 13명과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
-<link rel="manifest" href="./manifest.webmanifest?v=613b2a4fdada">
+<link rel="manifest" href="./manifest.webmanifest?v=e6163bdebb0c">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=ce7c34b5d886">
+<link rel="stylesheet" href="./dark/ui.css?v=5be24487f90b">
 <body>
 <header><div class="bar">
-<img class="gameIcon" width="55" height="55" alt="" src="./dark/icons/nox-180.png?v=e72ca3b0d0cc">
+<img class="gameIcon" width="55" height="55" alt="" src="./dark/icons/nox-180.png?v=fc28662da469">
 <div class="title">다크 디펜스<small>DARK DEFENSE</small></div>
 <nav><button disabled id="world" class="sel">전장 도감</button><button disabled id="show">유닛 도감</button><button disabled id="fight">전투</button></nav>
 <div id="soundBox">
@@ -170,7 +170,7 @@
   <span id="commandHelp" role="status"></span>
  </div>
  <div id="pNav"><button id="pAtlas">전장 도감</button><button id="pGallery">유닛 도감</button><button id="pAuto" aria-pressed="false"></button></div>
- <div id="pSelect"><button id="readStory">프롤로그 다시 보기</button></div>
+ <div id="pSelect"><button id="readStory">서막 다시 보기</button><button id="chapterStory">스테이지 이야기</button></div>
  <div id="pOptions"><button id="bonuses">공세 강화</button><button id="eventBook">돌발 사건</button><button id="infinity">∞ 무한 모드</button></div>
  <div id="results" hidden></div><div id="pIntel"></div><small id="record"></small>
 </dialog>
@@ -181,7 +181,7 @@
 <dialog id="story" aria-labelledby="storyTitle" aria-describedby="storyLines">
  <div id="painting">
   <canvas width="1440" height="810" id="storyArt" aria-hidden="true"></canvas>
-  <div id="storyBar"><span>다크 디펜스　 /　 서막</span><button id="skipStory">건너뛰기  »</button></div>
+  <div id="storyBar"><span id="storyBrand">열세 번째 종소리</span><select id="storyBook" aria-label="읽을 이야기 선택" hidden></select><button id="skipStory">건너뛰기  »</button></div>
  </div>
  <div id="storyBody">
   <section aria-live="polite" aria-atomic="true">
@@ -191,7 +191,7 @@
   </section>
   <div id="storyNav">
    <button id="prevStory" aria-label="이전 장면">‹</button>
-   <span id="storySteps"></span>
+   <span id="storyProgress"><span id="storySteps" role="img"></span><small id="storyHint"></small></span>
    <button id="nextStory" class="prime" autofocus>다음　›</button>
   </div>
  </div>
@@ -200,7 +200,7 @@
  <div id="seal" aria-hidden="true"></div>
  <div id="resultMap"></div><h2 id="verdict"></h2>
  <div id="resultStars"></div><p id="report"></p>
- <p id="epilogue" hidden></p>
+ <button id="epilogue" type="button" aria-haspopup="dialog" hidden></button>
  <div id="growth"></div><section id="rewards"></section>
  <div id="pathAhead"></div>
  <div class="resultActions"><button id="inspect">전장 보기</button><button id="advance" autofocus class="prime"></button></div>
@@ -238,5 +238,5 @@
 <script defer src="./dark/divineArt.js?v=a1e4a4309922"></script>
 <script defer src="./dark/mobile.js?v=beb74dc4d817"></script>
 <script defer src="./dark/fusionBook.js?v=02d763889580"></script>
-<script defer src="./dark/story.js?v=a32666280a4e"></script>
+<script defer src="./dark/story.js?v=4009e1be9f8f"></script>
 </body></html>

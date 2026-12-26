@@ -640,6 +640,59 @@ body:has(#story[open]){overflow:hidden}
  #gallery.fused #materials select{font-size:13px}
 }
 
+/* The story selector is available on voluntary replays only. */
+#pSelect #chapterStory{color:#ffdfa6;background:linear-gradient(120deg,#4c3826,#292034);border-color:#a5804b}
+#storyBook{min-width:0;min-height:42px;max-width:65%;border:1px solid #eecb8b85;background-color:#101526de;color:#ffe0a9;font-size:14px;padding-inline:10px}
+#storyBook option{background:#141d32}
+#storyBook option:disabled{color:#93a1b8}
+#storyLines span{color:#ffe5af}
+#storyLines,#storyTitle,#epilogue{word-break:keep-all;overflow-wrap:anywhere}
+#storyProgress{display:grid;justify-items:start;gap:7px}
+#storySteps i.locked{opacity:.36}
+#storyHint{font:500 12px/1.35 system-ui;color:#d4dcec}
+#storyHint:empty{display:none}
+#outcome #epilogue{height:auto;width:100%;border:1px solid #b997576b;background:linear-gradient(110deg,#5840294a,#31263d91);min-height:42px;text-align:center;white-space:normal}
+#outcome #epilogue:hover{border-color:#e7b564}
+#epilogue span{display:inline-block;margin-inline:5px;color:#ffd07b;font:700 13px/1.5 system-ui}
+@media(max-width:680px),(max-height:470px){
+ #storyBook{font-size:12px;padding-inline:5px}
+ #storyHint{font-size:11px}
+ #storyProgress{gap:6px}
+ #storyLocation{letter-spacing:1.1px}
+ #storySteps{gap:9px}
+ #pBook #pSelect button{font-size:12px;padding-inline:1px}
+}
+@media(max-width:370px){
+ #pBook #pSelect #restart{flex:.65}
+ #storyBook{max-width:66%}
+}
+#storyLines p{text-wrap:pretty}
+@media(min-width:701px) and (max-height:830px) and (min-height:611px){
+ #storyArt{max-height:calc(97dvh - 302px);object-fit:cover;object-position:50% 34%}
+ #storyBody{padding:0 5% 2.6%}
+ #storyTitle{font-size:30px;margin:5px 0 8px}
+ #storyNav{margin-top:14px}
+ #storyLines{font-size:16px;line-height:1.6}
+}
+@media(max-width:530px) and (orientation:portrait){
+ #painting{display:flex;flex-direction:column-reverse}
+ #storyBar{position:relative;background:#10172a}
+ #painting:after{background:linear-gradient(transparent 78%,#090f1c)}
+}
+@media(min-aspect-ratio:13/8) and (max-height:730px),(max-height:610px) and (orientation:landscape){
+ #storyArt{max-height:none}
+ #storyBody{padding:3% 4%}
+ #storyBar{background:linear-gradient(#070e1b,transparent)}
+ #storyBook{font-size:12px}
+}
+@media(max-height:360px){
+ #storyBody{padding:7px 12px}
+}
+@media(max-width:530px) and (max-height:580px) and (orientation:portrait){
+ #storyArt{max-height:calc(97dvh - 322px);object-fit:cover;object-position:50% 41%}
+ #storyBook,#storyBar button{min-height:38px}
+}
+
 /* Keep the map and touch controls inside the visible part of a phone screen. */
 .playingPhone,.playingPhone body{height:100%;overflow:hidden;overscroll-behavior:none}
 .playingPhone header,.playingPhone main{display:none}
