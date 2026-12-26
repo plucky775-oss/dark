@@ -27,7 +27,7 @@ const mobile=(()=>{
    place('pModes','forge')
    place('pCards','shop')
    place('pPanel','mergeHint','orders','commands','perkBar')
-   place('pSelect','stagePick','restart')
+   place('pSelect','restart')
    place('pOptions','tools')
    $('pOptions').prepend($('tools'))
    pane=!choice&&!focus?'cast':isHero(choice)?'party':'build'
@@ -189,7 +189,6 @@ const mobile=(()=>{
   const b=e.target.closest('button')
   if(b&&!b.disabled&&b.id!=='pAuto')menu.close()
  },true)
- $('stagePick').addEventListener('change',()=>menu.close())
  function clamp(){
   const w=field.offsetWidth,h=field.offsetHeight
   const rx=Math.max(0,(w*zoom-frame.clientWidth)/2),ry=Math.max(0,(h*zoom-frame.clientHeight)/2)

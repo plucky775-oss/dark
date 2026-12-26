@@ -18,8 +18,9 @@ const heroLines=[
  ['Stay still!','Ice lance!','Winter never ends.'],
  ['Onward!','Lance of light!','Sun, heed my call!']
 ]
-const groups=[['영웅',73,78],['몬스터',1,60],['보스',61,72],['방어장치',79,98]]
+const groups=[['영웅',73,78],['몬스터',1,60],['보스',61,72],['방어장치',79,98],['합체']]
 function groupIds(g){
+ if(g===4)return designs.map((_,i)=>i)
  const [,lo,hi]=groups[g],list=Array.from({length:hi-lo+1},(_,i)=>lo+i)
  if(g===0)list.push(99)
  return list
@@ -65,6 +66,18 @@ function choose(id){
  if(group!==3)growing=false
  if(growing)displayLevel=1
  selected=id;time=phase=walk=0;paused=false
+ if(group===4)fusionBook.show(id)
+ else showUnitNotes(id)
+ const list=groupIds(group)
+ $('counter').textContent=groups[group][0]+'　'+String(list.indexOf(id)+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')
+ const grid=$('roster')
+ for(const node of grid.children)node.classList.toggle('sel',node.dataset.id==id)
+ const tile=grid.querySelector('.sel')
+ if(tile){const t=tile.getBoundingClientRect(),r=grid.getBoundingClientRect();grid.scrollTop+=min(0,t.top-r.top)+max(0,t.bottom-r.bottom)}
+ controls()
+}
+function showUnitNotes(id){
+ $('scene').setAttribute('aria-label',info(id)[0])
  let [name,tag,skill,desc,cd,color]=info(id)
  $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
  $('notes').innerHTML='<b>'+skill+(cd?'<small>'+cd+'</small>':'')+'</b>'+desc
@@ -94,20 +107,19 @@ function choose(id){
    },growing?'sel growth':'growth'))
  }
  if(needs.has(id))$('notes').innerHTML+='<div class="ultNote">'+(isHero(id)?affinityText(id)+'<br>':'')+(available(id)?'전투에서 사용 가능':'누적 '+needs.get(id)+'웨이브 클리어 시 합류')+'</div>'
- const list=groupIds(group)
- $('counter').textContent=groups[group][0]+'　'+String(list.indexOf(id)+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')
- let grid=$('roster')
- for(let node of grid.children)node.classList.toggle('sel',node.dataset.id==id)
- let tile=grid.querySelector('.sel')
- if(tile){let t=tile.getBoundingClientRect(),r=grid.getBoundingClientRect();grid.scrollTop+=min(0,t.top-r.top)+max(0,t.bottom-r.bottom)}
- controls()
 }
 function catalog(g,id){
- if(g!==group&&mode>=4)mode=0;group=g;let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
+ if(g!==group&&(mode>=4||g===4||group===4))mode=0
+ group=g;$('gallery').classList.toggle('fused',group===4)
+ $('assembly').hidden=group!==4
+ let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
  for(let j of groupIds(g)){
- let b=button('',()=>choose(j),'card'),s=document.createElement('span');b.dataset.id=j;s.textContent=info(j)[0];b.append(pic(j),s);grid.append(b)
+ let b=button('',()=>choose(j),'card'),s=document.createElement('span');b.dataset.id=j
+ if(g===4){s.textContent=designs[j][0];b.append(fusionBook.icon(j),s)}
+ else {s.textContent=info(j)[0];b.append(pic(j),s)}
+ grid.append(b)
  }
- choose(id||groups[g][1])
+ choose(id??groupIds(g)[0])
 }
 function controls(){
  function actionButton(label,index){
@@ -121,6 +133,7 @@ function controls(){
  btns.push(actionButton(group===3?'발사':group===0?'스킬':'고유 능력',3))
  if(group===0||group===2)btns.push(actionButton(group===0?'필살기':'2단계 변신',5))
  if(group===0)btns.push(actionButton('원화',4))
+ if(group===4)btns=['완성 모습','합체 과정','연동 사격','증폭'].map(actionButton)
  if(mode===4){$('controls').replaceChildren(...btns);return}
  let sep=document.createElement('div');sep.className='sep'
  $('controls').replaceChildren(...btns,sep,button(rate+'×',()=>{rate=rate==1?.5:rate==.5?2:1;controls()}),button(paused?'▶ 재생':'Ⅱ 정지',()=>{if(!paused)sound.stop();paused=!paused;controls()}))
@@ -136,9 +149,9 @@ function switchView(val){
  if(!stage)return
  touring=false;$('switch').disabled=false;$('atlas').hidden=true;$('world').classList.remove('sel')
  if(!val)choose(selected)
- active=val;mobile.view();$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투 준비　▸'}
-$('show').onclick=()=>switchView(false);$('fight').onclick=()=>touring?enterField():switchView(true);$('switch').onclick=()=>touring?enterField():switchView(!active)
-window.addEventListener('keydown',e=>{if($('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
+ active=val;mobile.view();$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투로 돌아가기'}
+$('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>switchView(!active)
+window.addEventListener('keydown',e=>{if($('story').open||$('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function galleryLine(id,index){
  c.save()
  c.textAlign='right';c.font='italic bold 33px Georgia, serif'
@@ -151,6 +164,7 @@ function galleryLine(id,index){
 function drawScene(dt){
  c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round';c.drawImage(court,0,0,1000,667)
  time+=dt;let clock=time%6.6,id=selected
+ if(group===4)return fusionBook.draw(time,dt,mode)
  if(isTower(id)){
   forgeTime+=dt
   if(growing&&time>=2.12){
@@ -238,17 +252,17 @@ function drawScene(dt){
 
 }
 let last=0
-function frame(now){let dt=min(.06,(now-last)/1000);last=now;if(touring)viewLand(dt);else if(active)gameFrame(dt);else if(court.naturalWidth)drawScene(paused?0:dt*rate);requestAnimationFrame(frame)}
+function frame(now){let dt=min(.06,(now-last)/1000);last=now;if($('story').open)chronicle.frame(dt);else if(touring)viewLand(dt);else if(active)gameFrame(dt);else if(court.naturalWidth)drawScene(paused?0:dt*rate);requestAnimationFrame(frame)}
 function boot(){
  const requested=Number(/^#stage=(\d{1,2})$/.exec(window.location.hash)?.[1])
- const chapter=unlockedChapter()
- const initial=waves[requested-1]?.wave||chapterStart(chapter)
- const aurelPreview=window.location.hash==='#aurel'
- catalog(0,aurelPreview?99:75);startChapter(min(chapterOf(initial),chapter))
- if(window.location.hash==='#play')switchView(true)
- else if(aurelPreview||window.location.hash==='#heroes')switchView(false)
- else openAtlas(run.resumed&&!waves[requested-1]?battleMap.wave:initial)
- $('loading').hidden=true;requestAnimationFrame(frame)
+ const aurelPreview=window.location.hash==='#aurel',merges=window.location.hash==='#fusions'
+ catalog(merges?4:0,merges?0:aurelPreview?99:75);resumeCampaign()
+ if(merges||aurelPreview||window.location.hash==='#heroes')switchView(false)
+ else if(waves[requested-1])openAtlas(requested)
+ else switchView(true)
+ $('loading').hidden=true
+ if(active)chronicle.intro()
+ requestAnimationFrame(frame)
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.

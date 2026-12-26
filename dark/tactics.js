@@ -3,16 +3,16 @@ const complete=()=>state==='won'||state==='lost'
 function clearMode(){
  handAim=blastAim=null
  if(run?.ops)run.ops.armed=-1
- hoverCell=cursor=anchor=castHero=fusion=null
+ hoverCell=cursor=anchor=quickUnit=castHero=fusion=null
  if(choice===-1){choice=79;focus=null}
 }
 function stopBuilding(){
  clearMode();shop();message(state==='pause'?'일시정지':'',true)
 }
 // The board rect already includes the player's mobile zoom and pan.
-function placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY=y){
+function placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY=y,clearance=28){
  const fit=(v,lo,hi)=>max(lo,min(hi,v))
- const low=max(y,tapY)+max(26,scale*28)
+ const low=max(y,tapY)+max(26,scale*clearance)
  const high=min(y-max(29,scale*75),tapY-24)-h
  // Start below the base. Leave the unit's head clear if we flip above.
  let px=x-w/2+25,py=low,side='below'
@@ -33,26 +33,64 @@ function placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY=y){
  return {x:fit(px,left,right-w),y:fit(py,top,bottom-h),side}
 }
 function positionPlacement(){
- if(!anchor)return
+ const target=anchor||quickUnit
+ if(!target)return
  const panel=$('placement'),r=board.getBoundingClientRect()
  if(!r.width||panel.hidden)return
  const scale=r.width/960
- const x=anchor.x*scale,y=anchor.y*r.height/540
- const tapY=y+((anchor.tap?.y??anchor.y)-anchor.y)*scale
+ const x=target.x*scale,y=target.y*r.height/540
+ const tapY=y+((target.tap?.y??target.y)-target.y)*scale
  const w=panel.offsetWidth,h=panel.offsetHeight,pad=5
  const clip=mobile.enabled?$('pWindow').getBoundingClientRect():{left:0,top:0,right:window.innerWidth,bottom:window.innerHeight}
  const left=max(pad,clip.left-r.left+pad),right=min(r.width,clip.right-r.left)-pad
  let top=max(pad,clip.top-r.top+pad),bottom=min(r.height,clip.bottom-r.top)-pad
  if(bottom-top<h){top=pad;bottom=r.height-pad}
- const p=placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY)
+ // Hide the pointer when the selected base is panned outside the field.
+ const offscreen=!!quickUnit&&(x<left-pad||x>right+pad||y<top-pad||y>bottom+pad)
+ panel.style.visibility=offscreen?'hidden':''
+ if(offscreen)return
+ const p=placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY,quickUnit?(target.core?50:45):28)
  const style=panel.style,host=board.parentElement.getBoundingClientRect()
  style.left=Math.round(p.x+r.left-host.left)+'px';style.top=Math.round(p.y+r.top-host.top)+'px'
  panel.dataset.side=p.side
  style.setProperty('--pin',max(15,min(w-15,x-p.x))+'px')
 }
+// Only an explicit tap on a tower opens this control. It never changes
+// into a paid salvo or a sale under a player's finger at maximum level.
+function quickTarget(){
+ return quickUnit&&quickUnit===focus&&!complete()&&!anchor&&!fusion&&!blastAim&&
+  !handAim&&!castHero&&run.ops.armed<0&&allies.includes(quickUnit)?quickUnit:null
+}
+function upgradeHere(){
+ const u=quickTarget()
+ if(!u||!forgeUpgrade(u).cost)return false
+ return improve(u)
+}
 function refreshPlacement(){
- const panel=$('placement'),note=$('placeNote'),ok=$('confirmPlace')
- panel.hidden=note.hidden=!anchor
+ const panel=$('placement'),note=$('placeNote'),ok=$('confirmPlace'),key=$('quickUpgrade')
+ const u=quickTarget()
+ if(!u)quickUnit=null
+ note.hidden=!anchor
+ panel.hidden=!anchor&&!u
+ key.hidden=!u;ok.hidden=!!u
+ if(panel.hidden)return
+ panel.setAttribute('aria-label',u?'방어장치 강화':'유닛 배치')
+ $('cancelPlace').setAttribute('aria-label',u?'강화 닫기':'배치 취소')
+ $('cancelPlace').title=u?'강화 닫기':'취소'
+ if(u){
+  const {cost,targets}=forgeUpgrade(u)
+  const level=targets[0].lvl
+  const short=max(0,cost-coins)
+  const name=u.core?designs[u.design][0]:info(u.id)[0]
+  const levels='Lv.'+level+' → '+(level+1)+(targets.length===2?' ×2':'')
+  $('quickLevel').textContent=!cost?u.cell+'  ·  Lv.5':short?short+' G 부족':levels
+  $('quickPrice').textContent=cost?'강화 '+cost+' G':'최고 레벨'
+  key.disabled=!cost||!!short
+  key.setAttribute('aria-label',name+' '+(cost?levels+' 강화 '+cost+' G'+(short?' · '+short+' G 부족':''):'최고 레벨'))
+  panel.classList.toggle('invalid',!!short)
+  positionPlacement()
+  return
+ }
  if(!anchor)return
  const id=anchor.id,cost=priceOf(id),action=isHero(id)?'출격':'설치'
  const warning=anchor.problem||(coins<cost?(cost-coins)+' G 부족':'')
@@ -279,6 +317,7 @@ window.addEventListener('scroll',positionPlacement,{passive:true})
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(positionPlacement).observe(board)
 $('cancelPlace').onclick=stopBuilding
 $('confirmPlace').onclick=confirmPlacement
+$('quickUpgrade').onclick=upgradeHere
 $('marked').onclick=()=>{mark=null;updateMeters()}
 board.onpointermove=e=>{
  if(!run||handAim)return
@@ -288,5 +327,5 @@ board.onpointermove=e=>{
 }
 board.onpointerleave=()=>{hoverCell=cursor=null}
 window.addEventListener('keydown',e=>{
- if(active&&!$('council').open&&e.key==='Escape'&&(handAim||blastAim||fusion||anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
+ if(active&&!$('story').open&&!$('council').open&&e.key==='Escape'&&(handAim||blastAim||fusion||anchor||quickUnit||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })

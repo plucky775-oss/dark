@@ -6,7 +6,7 @@ vistaCtx.lineJoin=vistaCtx.lineCap='round'
 const padded=n=>String(n).padStart(2,'0')
 for(let j=0;j<12;j++){
  const w=waves[j*5]
- $('region').add(new Option(chapterName(j+1)+' · '+w.region,j))
+ $('region').add(new Option(padded(j+1)+' · '+w.region,j))
 }
 function landList(j){
  $('region').value=j
@@ -48,16 +48,11 @@ function visit(n){
  atlasControls()
  $('worldCount').textContent=(w.branches?gateLabel(w)+'　':'전장　')+padded(n)+'  /  60'
  $('vista').setAttribute('aria-label',w.region+' · '+w.map+' · '+gateNotes(w)+' · '+places[n-1][0])
- const chapter=j+1,locked=chapter>unlockedChapter()
- const current=chapterOf(stage.wave)===chapter&&!complete()&&!run.endless
- const save=current?null:readStage(chapter)
- const continuing=current&&(run.resumed||state!=='ready'||allies.length)||save
- const label=continuing?'WAVE '+waveOf(current?stage.wave:save.wave)+' 계속':'스테이지 시작'
- $('switch').textContent=locked?'스테이지 잠김':label+'　▸'
- $('switch').disabled=!!locked
+ const chapter=j+1
+ $('switch').textContent='전투로 돌아가기'
+ $('switch').disabled=false
  $('chapterInfo').innerHTML='<div><b>'+chapterName(chapter)+' · '+w.region+'</b><span>★ '+chapterStars(chapter)+' / 15</span></div>'+
-  '<div><strong>WAVE 5　'+waves[chapter*5-1].boss.name+'</strong><small>'+
-  (locked?chapterName(chapter-1)+' 클리어 후 열립니다':continuing?'이어하기 · '+(current?battleMap.map:waves[save.map-1].map):'맵 5개 중 하나를 뽑아 보스까지 유닛과 골드 유지')+'</small></div>'
+  '<div><strong>WAVE 5　'+waves[chapter*5-1].boss.name+'</strong><small>전장 미리보기 · 현재 전투는 '+(run.endless?'무한 모드':waveLabel(stage.wave))+'</small></div>'
  viewLand(0)
 }
 function openAtlas(n){
@@ -70,15 +65,6 @@ function openAtlas(n){
  for(let id of ['show','fight'])$(id).classList.remove('sel')
  atlasControls()
  visit(n)
-}
-function enterField(){
- const j=panorama.j+1
- if(j>unlockedChapter()){
-  visit(chapterStart(unlockedChapter()))
-  return
- }
- if(chapterOf(stage.wave)!==j||complete()||run.endless)startChapter(j)
- switchView(true)
 }
 function viewLand(dt){
  if(!still){

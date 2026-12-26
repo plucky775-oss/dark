@@ -150,8 +150,11 @@ function openCouncil(tab){
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">신의 손길 · 60초마다</h3><p>전장을 누른 채 조준하고 손을 떼세요. 반경 2.5칸 안의 일반 적에게 최대 체력의 80%, 정예에게 50%, 보스에게 8% 피해를 줍니다. 보호막이 먼저 피해를 받습니다.</p><p>장치는 50%, 합체 장치는 35%, 영웅은 40%를 잃습니다. 0%가 되면 10초간 쉬고 완전히 회복합니다. 붉게 빛나는 장치를 5초 안에 자폭시키면 피해가 2배, 반경이 1.3배가 됩니다.</p>')
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">3웨이브부터 · 균열과 결전탄</h3><p>3차와 5차 공세에는 길 한가운데 보랏빛 균열이 열립니다. 8초 안에 신의 손길로 균열을 맞히면 적은 원래 입구에서 출발합니다. 아군 피해에 주의하세요.</p><p>최고 레벨 장치를 누르고 220 G로 결전탄을 장전하세요. 15초 동안 사격 피해가 65% 증가합니다. 합체 장치는 두 무기가 모두 5레벨이면 함께 강화됩니다. 재사용은 장전 후 30초입니다.</p>')
   for(const [idx,[name,desc,color,a,b,,icon]] of designs.entries()){
-   const row=document.createElement('div')
-   row.innerHTML=crest(icon,color)+'<span><strong style="color:'+color+'">'+name+'</strong>　'+schools[a]+' + '+schools[b]+'<small>'+desc+'</small><small class="blastBook">자폭 · '+finishers[idx][0]+'</small></span>'
+   const row=button('',()=>{
+    book.close();catalog(4,idx);switchView(false)
+    $('gallery').scrollIntoView({block:'start'})
+   })
+   row.innerHTML=crest(icon,color)+'<span><strong style="color:'+color+'">'+name+'</strong>　'+schools[a]+' + '+schools[b]+'<small>'+desc+'</small><small class="blastBook">자폭 · '+finishers[idx][0]+'</small><small class="viewForm">합체 모습 보기 ›</small></span>'
    box.append(row)
   }
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">장치 연계와 원소 조합</h3>')
@@ -169,8 +172,8 @@ function openCouncil(tab){
   footer.innerHTML+='<div class="matchChart"><b>영웅 상성 · 보스는 비행 중에도 보스로 판정</b>'+[...needs.keys()].filter(isHero).map(id=>'<div><strong>'+info(id)[0]+' · '+heroes[heroIndex(id)][1]+'</strong> '+affinityText(id)+'</div>').join('')+'</div>'
  }else{
   $('cTitle').textContent=run.endless?'일반 전장으로 돌아가기':'무한 모드'
-  $('lead').textContent=(run.endless?'스테이지 12 준비 화면으로 돌아갑니다.':'꺼진 왕관에서 방어선을 유지하며 끝없이 싸웁니다. 다섯 공세마다 다른 보스가 등장합니다.')+(state==='live'||state==='pause'?' 진행 중인 전투는 종료됩니다.':'')
-  footer.append(button(run.endless?'스테이지 12로 돌아가기':'무한 모드 준비',()=>{book.close();run.endless?startChapter(12):setup(60,true)},'prime'))
+  $('lead').textContent=(run.endless?'스테이지 1부터 시작합니다.':'꺼진 왕관에서 방어선을 유지하며 끝없이 싸웁니다. 다섯 공세마다 다른 보스가 등장합니다.')+(state==='live'||state==='pause'?' 진행 중인 전투는 종료됩니다.':'')
+  footer.append(button(run.endless?'스테이지 1부터 시작':'무한 모드 준비',()=>{book.close();run.endless?startChapter(1):setup(60,true)},'prime'))
  }
  if(!book.open){sound.stop();book.showModal();book.scrollTop=0}
 }
@@ -245,6 +248,7 @@ function drawReactions(){
 
 function presentResult(won,stars){
  const box=$('outcome'),seal=$('seal'),prizes=$('rewards')
+ chronicle.result(won)
  box.className=won?'victory':'defeat'
  $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':waveLabel(stage.wave))+'　/　'+battleMap.map+(run.bossSlain?' · '+stage.boss.name+' 처치':'')
  $('verdict').textContent=won?chapterName(chapterOf(stage.wave))+' 클리어!':'패배'

@@ -13,12 +13,6 @@ const chapterCount=waves.length/5
 const chapterName=j=>'스테이지 '+j
 const waveLabel=n=>chapterName(chapterOf(n))+' · WAVE '+waveOf(n)
 const chapterStars=j=>waves.slice((j-1)*5,j*5).reduce((s,w)=>s+(clears[w.wave]||0),0)
-// Keep access to regions reached in the previous version, including out-of-order wins.
-function unlockedChapter(){
- let highest=1
- for(const w of waves)if(clears[w.wave])highest=max(highest,chapterOf(w.wave+1))
- return min(chapterCount,highest)
-}
 const fullDeckMessage=()=>'빈 육각 칸이 없어요. 합체하거나 판매해 자리를 만드세요.'
 const heroRoster=()=>groupIds(0).filter(id=>available(id)).length
 const available=(id,count=clearCount())=>needs.get(id)<=count
@@ -47,5 +41,5 @@ function recordVictory(stars){
  try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{run.unsaved=true}
  const count=clearCount()
  run.unlocked=count>before?(milestones.find(([n])=>n===count)?.slice(1)??[]):[]
- stages();$('stagePick').value=chapterOf(stage.wave)
+ refreshChapter()
 }

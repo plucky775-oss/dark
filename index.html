@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
-<meta name="version" content="1.17.0">
+<meta name="version" content="1.19.0">
 <meta name="theme-color" content="#0b101d">
 <meta name="apple-mobile-web-app-title" content="다크 디펜스">
 <link rel="icon" type="image/png" sizes="48x48" href="./dark/icons/nox-48.png?v=ab1c46e95ffc">
@@ -7,7 +7,7 @@
 <meta name="description" content="일곱 영웅과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <link rel="manifest" href="./manifest.webmanifest?v=613b2a4fdada">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=27aabe26942e">
+<link rel="stylesheet" href="./dark/ui.css?v=98099acc4ab0">
 <body>
 <header><div class="bar">
 <img class="gameIcon" width="55" height="55" alt="" src="./dark/icons/nox-180.png?v=e72ca3b0d0cc">
@@ -29,7 +29,7 @@
   <small id="soundNote" role="status"></small>
  </section>
 </div>
-<button disabled class="prime" id="switch">스테이지 시작　▸</button>
+<button disabled class="prime" id="switch">전투로 돌아가기</button>
 </div></header>
 <main>
 <div id="loading" role="status"><h1>다크 디펜스</h1>
@@ -56,7 +56,7 @@
    </div>
   </article>
   <aside id="listPanel">
-   <div class="areaChoice"><button id="priorGroup" aria-label="이전 지역">‹</button><select id="region" aria-label="지역 선택"></select><button id="nextGroup" aria-label="다음 지역">›</button></div>
+   <div class="areaChoice"><button id="priorGroup" aria-label="이전 지역">‹</button><select id="region" aria-label="도감에서 볼 지역"></select><button id="nextGroup" aria-label="다음 지역">›</button></div>
    <div id="places"></div>
   </aside>
  </div>
@@ -70,6 +70,14 @@
 <button class="arr prev" id="prev" aria-label="이전 유닛">‹</button><button class="arr next" id="next" aria-label="다음 유닛">›</button>
 <div class="identity"><span id="tag"></span><h2 id="who">도감 준비 중…</h2></div>
 </div>
+<div id="assembly" hidden>
+ <div id="materials">
+  <label><span>첫 장치 · 유지</span><select id="chassis" aria-label="첫 번째 장치"></select></label>
+  <button id="reverse" aria-label="두 장치 순서 바꾸기" title="장치 순서 바꾸기">⇄</button>
+  <label><span>두 번째 · 흡수</span><select id="material" aria-label="두 번째 장치"></select></label>
+ </div>
+ <div id="fusionInfo" aria-live="polite"></div>
+</div>
 <div id="ranks" class="controls" hidden></div>
 <div id="controls" class="controls"></div>
 </article>
@@ -77,7 +85,7 @@
 <div id="notes"></div></aside>
 </div></div>
 <div id="battle" hidden>
-<div class="top"><select id="stagePick" aria-label="스테이지 선택"></select><span id="landName"></span><span class="line"></span><div id="incident" role="status" hidden><b></b><span></span></div><small id="reserve" hidden></small><b id="cash"></b><b id="hp"></b></div>
+<div class="top"><div id="campaignStage"><b id="chapterLabel"></b><small id="chapterScore"></small></div><span id="landName"></span><span class="line"></span><div id="incident" role="status" hidden><b></b><span></span></div><small id="reserve" hidden></small><b id="cash"></b><b id="hp"></b></div>
 <div class="layout">
 <article>
 <div id="warbar">
@@ -105,11 +113,15 @@
  <div id="msg" role="status"></div>
  <div id="placement" role="group" aria-label="유닛 배치" hidden>
   <button id="confirmPlace" class="prime" aria-describedby="placeNote">설치</button>
+  <button id="quickUpgrade" class="prime" hidden>
+   <svg width="19" height="22" viewBox="0 0 20 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l7-6 7 6M3 10l7-6 7 6"/></svg>
+   <span><small id="quickLevel"></small><b id="quickPrice"></b></span>
+  </button>
   <button id="cancelPlace" aria-label="배치 취소" title="취소"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
  </div>
 </div>
 <div class="controls" id="gbar">
- <button id="go" class="prime">시작</button><button id="speed">1×</button><button id="restart" title="새 전장으로 스테이지 처음부터 시작">처음부터</button>
+ <button id="go" class="prime">시작</button><button id="speed">1×</button><button id="restart" title="스테이지 1부터 새로 시작">새 게임</button>
  <span id="placeNote" role="status" hidden></span>
  <button id="marked" hidden></button><button id="cancelOrder" hidden></button>
  <span id="progress"></span>
@@ -158,7 +170,7 @@
   <span id="commandHelp" role="status"></span>
  </div>
  <div id="pNav"><button id="pAtlas">전장 도감</button><button id="pGallery">유닛 도감</button><button id="pAuto" aria-pressed="false"></button></div>
- <div id="pSelect"></div>
+ <div id="pSelect"><button id="readStory">프롤로그 다시 보기</button></div>
  <div id="pOptions"><button id="bonuses">공세 강화</button><button id="eventBook">돌발 사건</button><button id="infinity">∞ 무한 모드</button></div>
  <div id="results" hidden></div><div id="pIntel"></div><small id="record"></small>
 </dialog>
@@ -166,10 +178,29 @@
  <div class="bookHead"><div><small id="kicker"></small><h2 id="cTitle"></h2></div><button id="dismiss" aria-label="닫기">×</button></div>
  <p id="lead"></p><div id="choices"></div><div id="after"></div>
 </dialog>
+<dialog id="story" aria-labelledby="storyTitle" aria-describedby="storyLines">
+ <div id="painting">
+  <canvas width="1440" height="810" id="storyArt" aria-hidden="true"></canvas>
+  <div id="storyBar"><span>다크 디펜스　 /　 서막</span><button id="skipStory">건너뛰기  »</button></div>
+ </div>
+ <div id="storyBody">
+  <section aria-live="polite" aria-atomic="true">
+   <div id="storyLocation"></div>
+   <h2 id="storyTitle"></h2>
+   <div id="storyLines"></div>
+  </section>
+  <div id="storyNav">
+   <button id="prevStory" aria-label="이전 장면">‹</button>
+   <span id="storySteps"></span>
+   <button id="nextStory" class="prime" autofocus>다음　›</button>
+  </div>
+ </div>
+</dialog>
 <dialog id="outcome" aria-labelledby="resultMap verdict" aria-describedby="resultStars report rewards pathAhead">
  <div id="seal" aria-hidden="true"></div>
  <div id="resultMap"></div><h2 id="verdict"></h2>
  <div id="resultStars"></div><p id="report"></p>
+ <p id="epilogue" hidden></p>
  <div id="growth"></div><section id="rewards"></section>
  <div id="pathAhead"></div>
  <div class="resultActions"><button id="inspect">전장 보기</button><button id="advance" autofocus class="prime"></button></div>
@@ -183,27 +214,29 @@
 <script defer src="./dark/terrain.js?v=69320c3269ce"></script>
 <script defer src="./dark/weather.js?v=d8482aebc84a"></script>
 <script defer src="./dark/sounds.js?v=ba1006a44c6e"></script>
-<script defer src="./dark/ui.js?v=bc8419f7d091"></script>
+<script defer src="./dark/ui.js?v=3c9e858c93b8"></script>
 <script defer src="./dark/campaignPlay.js?v=4f44da6b6d65"></script>
-<script defer src="./dark/progression.js?v=a909a2af6a33"></script>
+<script defer src="./dark/progression.js?v=dc3f02c1cb89"></script>
 <script defer src="./dark/routes.js?v=2a3b216c484c"></script>
 <script defer src="./dark/hexes.js?v=5ee77a483c28"></script>
 <script defer src="./dark/advancement.js?v=d1104c865343"></script>
 <script defer src="./dark/encounters.js?v=5928f144b691"></script>
-<script defer src="./dark/theater.js?v=26197a9b2c95"></script>
+<script defer src="./dark/theater.js?v=4af7d2261430"></script>
 <script defer src="./dark/powers.js?v=5ada32e44266"></script>
 <script defer src="./dark/magic.js?v=369f1f129acb"></script>
 <script defer src="./dark/fire.js?v=2758966dd32f"></script>
 <script defer src="./dark/fieldcraft.js?v=e07eac0521cd"></script>
 <script defer src="./dark/detonation.js?v=97ca362633b4"></script>
 <script defer src="./dark/divine.js?v=9bbe313f0e63"></script>
-<script defer src="./dark/game.js?v=7dccb6e80705"></script>
-<script defer src="./dark/tactics.js?v=ecc0cb9b06c9"></script>
-<script defer src="./dark/atlas.js?v=17989092bd23"></script>
-<script defer src="./dark/council.js?v=b0dc26c2a993"></script>
+<script defer src="./dark/game.js?v=d7bb0b4aed62"></script>
+<script defer src="./dark/tactics.js?v=c21ffa5e52b5"></script>
+<script defer src="./dark/atlas.js?v=7ee16c734c8c"></script>
+<script defer src="./dark/council.js?v=a28a059023e2"></script>
 <script defer src="./dark/orders.js?v=734a6909010a"></script>
 <script defer src="./dark/boardUI.js?v=b07378a1ce91"></script>
 <script defer src="./dark/blastArt.js?v=0781bf59a3ad"></script>
 <script defer src="./dark/divineArt.js?v=a1e4a4309922"></script>
-<script defer src="./dark/mobile.js?v=4e0268dfdc94"></script>
+<script defer src="./dark/mobile.js?v=beb74dc4d817"></script>
+<script defer src="./dark/fusionBook.js?v=1f2136c1ccd0"></script>
+<script defer src="./dark/story.js?v=a32666280a4e"></script>
 </body></html>

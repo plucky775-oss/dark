@@ -39,8 +39,8 @@ function readySparkles(u){
  star(0,0,9+3*pulse,'#ffbe42',0)
  end()
 }
-function forgeArt(u,front){
- const t=fieldTime*2,color=designs[u.design][2]
+function forgeArt(u,front,seconds=fieldTime){
+ const t=seconds*2,color=designs[u.design][2]
  const [,,,a,b]=designs[u.design]
  begin(u.x,u.y)
  if(!front){
@@ -73,9 +73,22 @@ function forgeArt(u,front){
   const x=30*cos(t),y=-55+10*sin(t)
   el(0,-55,30,10,null,color+'b0',1)
   halo(x,y,20,color,.85)
-  begin(x,y,t);el(0,0,10,10,'#29192e',gold,1.6)
-  for(let j=0;j<4;j++){c.rotate(PI/2);gem(0,10,2,gold,2)}
-  gem(0,0,7,tcols[u.core.id-79],1.14);end()
+  // The absorbed weapon rides the orbiting core, with the same emitter as its tower.
+  const i=u.core.id-79,tint=tcols[i]
+  begin(x,y)
+  el(0,0,10,10,'#181731','#ffda86',1.05)
+  el(0,0,8.9,8.9,'#221932',tint,.52)
+  halo(0,0,12,tint,.66)
+  begin(0,0,t)
+  for(let j=0;j<4;j++){
+   c.rotate(PI/2)
+   path('M-2 9L0 14L2 9L0 8Z',grad(cream,gold,8,14),'#462a19',.45)
+   gem(0,10,1.15,tint,1.72)
+  }
+  end()
+  emitter(i,0,0,17,aimed(i)?-.2:.06*sin(t))
+  star(-5,-6,1.7+.46*sin(t*2),cream,t)
+  end()
   star(0,-72+sin(t)*2,6,color,t)
  }
  end()
