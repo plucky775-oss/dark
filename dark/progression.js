@@ -19,7 +19,7 @@ function unlockedChapter(){
  for(const w of waves)if(clears[w.wave])highest=max(highest,chapterOf(w.wave+1))
  return min(chapterCount,highest)
 }
-const fullDeckMessage=()=>'빈 육각 칸이 없어요. 합성하거나 판매해 자리를 만드세요.'
+const fullDeckMessage=()=>'빈 육각 칸이 없어요. 합체하거나 판매해 자리를 만드세요.'
 const heroRoster=()=>groupIds(0).filter(id=>available(id)).length
 const available=(id,count=clearCount())=>needs.get(id)<=count
 const priceOf=id=>isHero(id)?200:towers[id-79][1]

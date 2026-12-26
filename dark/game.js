@@ -1,5 +1,5 @@
 const board=$('map'),bc=board.getContext('2d')
-let tickDebt=0,serial=0,bursts=[],cursor=null,anchor=null,castHero=null
+let tickDebt=0,serial=0,bursts=[],cursor=null,anchor=null,castHero=null,fusion=null
 let fieldTime=0,stage,bg,lanes,foes,allies,shots,fields,coins,hp,state,clock,queue,spawned,choice,focus,mark,tempo=1,timer,clears={}
 try{
  const saved=JSON.parse(localStorage.getItem('dark-defense-stars'))
@@ -126,7 +126,7 @@ function setup(n,endless=false,mapId=n,saved=null){
  if($('council').open)$('council').close()
  if($('outcome').open)$('outcome').close()
  sound.stop()
- tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=null
+ tickDebt=0;serial=0;bursts=[];cursor=anchor=castHero=fusion=null
  resetBoardUI()
  stage=waves[n-1];battleMap=waves[mapId-1];bg=buildLand(battleMap);fieldTime=0
  lanes=roadsFor(battleMap);mapCells()
@@ -427,7 +427,8 @@ function gameFrame(dt){
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
  updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0)
- for(const u of allies)if(ultimateReady(u))readySparkles(u)
+ if(fusion)drawFusion()
+ else for(const u of allies)if(ultimateReady(u))readySparkles(u)
  incidentLabel();mobile.status()
 }
 stages()

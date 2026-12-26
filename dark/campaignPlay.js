@@ -1,5 +1,6 @@
-// Base seconds per assault at 1×. Stage 1 is the shorter introduction.
-const assaultSeconds=[26,40,43,44,47,48,49,51,53,56,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98]
+// Preserve the full 8-second upgrade choice at 3× on the shortest wave.
+// Scale the schedule, including events, independently of combat speed.
+const assaultSeconds=[26,40,43,44,47,48,49,51,53,56,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98].map(seconds=>Math.max(24.75,seconds*.9))
 const gifts=[
  ['선발대','전투 시작 시 65 G를 받습니다.'],
  ['정밀 조준','모든 방어장치의 사거리가 12% 늘어납니다.'],

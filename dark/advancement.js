@@ -103,9 +103,11 @@ const designs=[
 ]
 const forgeCost=80
 const forgeType=(a,b)=>Number(a.id>=89)+Number(b.id>=89)
-const candidates=a=>towerList().filter(b=>a!==b&&!b.core&&b.lvl>=2)
+const isFusable=u=>isTower(u?.id)&&u.lvl>=2&&!u.core
+const candidates=()=>allies.filter(isFusable)
+const canFuse=()=>!complete()&&coins>=forgeCost&&candidates().length>=2
 function fuse(a,b){
- if(complete()||!a||!isTower(a.id)||!allies.includes(a)||a.core||a.lvl<2||!candidates(a).includes(b)||coins<forgeCost)return false
+ if(complete()||coins<forgeCost||a===b||!isFusable(a)||!isFusable(b)||!allies.includes(a)||!allies.includes(b))return false
  coins-=forgeCost
  allies.splice(allies.indexOf(b),1)
  a.core=b;a.design=forgeType(a,b);a.flare=0

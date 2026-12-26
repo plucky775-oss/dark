@@ -57,12 +57,11 @@ function drawUpgradeBar(){
   box.lastChild.style.transform='scaleX('+sat(d.left/draftSeconds)+')'
  }
 }
-function openCouncil(tab,start=false){
+function openCouncil(tab){
  const box=$('choices'),footer=$('after')
  box.replaceChildren();footer.replaceChildren()
  book.scrollTop=0
  box.className=tab;footer.className=''
- book.classList.toggle('forgeBook',tab==='forge'||tab==='confirmForge')
  function card(i,title,desc,status,callback,locked=false){
   let b=button('',callback)
   b.disabled=locked
@@ -101,8 +100,6 @@ function openCouncil(tab,start=false){
    reset.disabled=!training.levels.some(Boolean)
    footer.append(reset)
   }
- }else if(tab==='forge'||tab==='confirmForge'){
-  renderForge(box,footer,start)
  }else if(tab==='events'){
   $('cTitle').textContent='돌발 사건과 보스 변신'
   $('lead').textContent='매 웨이브의 1·2·4차 공세에 사건이 한 번씩 일어납니다. 6초 전 경고를 보고 대비하세요.'
@@ -144,6 +141,11 @@ function openCouncil(tab,start=false){
  }else if(tab==='codex'){
   $('cTitle').textContent='장치 연계와 원소 조합'
   $('lead').textContent='두 장치가 같은 적을 4초 안에 맞히면 연계합니다. 대상마다 3초 후 다시 발동합니다. 원소 조합은 영웅과 장치가 함께 쓸 수 있고 재사용은 2.4초입니다.'
+  for(const [i,[name,desc,color]] of designs.entries()){
+   const row=document.createElement('div')
+   row.innerHTML=crest([5,7,10][i],color)+'<span><strong>'+name+' · 합체 80G</strong><small>'+['기계식 + 기계식','기계식 + 마법','마법 + 마법'][i]+' · '+desc+'</small></span>'
+   box.append(row)
+  }
   for(const link of crossfire){
    const line=document.createElement('div')
    line.innerHTML=crest(5,gold)+'<span><strong>'+link.name+' · 장치 연계</strong><small>'+link.ids.map(id=>info(id)[0]).join(' + ')+' · '+link.text+'</small></span>'
@@ -165,7 +167,7 @@ function openCouncil(tab,start=false){
 }
 $('training').onclick=()=>openCouncil('training')
 $('bonuses').onclick=()=>openCouncil('bonuses')
-$('forge').onclick=()=>openCouncil('forge',focus)
+$('forge').onclick=toggleFusion
 $('eventBook').onclick=()=>openCouncil('events')
 $('dismiss').onclick=()=>book.close()
 $('blessing').onclick=()=>openCouncil('gift')
@@ -181,8 +183,6 @@ function battleInfo(){
  $('training').classList.toggle('bright',freePoints()>0&&state==='ready')
  $('bonuses').textContent='공세 강화 '+run.perks.length
  updateDeck()
- $('forge').disabled=complete()
- $('forge').classList.toggle('available',!complete()&&candidates(null).length>=2&&coins>=forgeCost)
  $('infinity').disabled=!clears[60]
  $('infinity').textContent=run.endless?'일반 전장으로':'∞ 무한 모드'
  $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'스테이지 12 승리 후 열립니다'

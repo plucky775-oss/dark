@@ -2,7 +2,7 @@
 const complete=()=>state==='won'||state==='lost'
 function clearMode(){
  if(run?.ops)run.ops.armed=-1
- hoverCell=cursor=anchor=castHero=null
+ hoverCell=cursor=anchor=castHero=fusion=null
  if(choice===-1){choice=79;focus=null}
 }
 function stopBuilding(){
@@ -85,7 +85,37 @@ function glowingHeroAt(p,tolerance){
  }
  return closest
 }
+function toggleFusion(){
+ if(fusion)return stopBuilding()
+ if(!canFuse())return
+ clearMode()
+ // Even the shortcut on a selected tower starts a fresh two-tap choice.
+ focus=null;choice=79;fusion={keep:null}
+ shop();message('')
+}
+function tapFusion(p){
+ if(!canFuse()){
+  stopBuilding()
+  return false
+ }
+ // Count taps on the weapon, base or glowing badge. Never snap a miss to
+ // a remote candidate or through an ineligible tower.
+ const hit=nearest(towerList().filter(u=>abs(u.x-p.x)<=40&&p.y>=u.y-55&&p.y<=u.y+37),{x:p.x,y:p.y+9})
+ if(!isFusable(hit))return false
+ const keep=fusion.keep
+ if(!keep||keep===hit){
+  fusion.keep=keep?null:hit
+  updateDeck()
+  return true
+ }
+ const from={cell:hit.cell,x:hit.x,y:hit.y}
+ if(!fuse(keep,hit))return false
+ flyCore(from,keep)
+ message(keep.cell+'에 '+designs[keep.design][0]+' 완성 · '+from.cell+' 빈칸')
+ return true
+}
 function tapField(p,tolerance=16){
+ if(fusion)return tapFusion(p)
  if(run.ops.armed>=0)return executeOrder(p)
  if(castHero||choice===-1)return deploy(p.x,p.y)
  // Only a second tap inside this same cell commits a purchase.
@@ -247,5 +277,5 @@ board.onpointermove=e=>{
 }
 board.onpointerleave=()=>{hoverCell=cursor=null}
 window.addEventListener('keydown',e=>{
- if(active&&!$('council').open&&e.key==='Escape'&&(anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
+ if(active&&!$('council').open&&e.key==='Escape'&&(fusion||anchor||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })

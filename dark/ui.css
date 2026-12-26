@@ -427,31 +427,6 @@ button:disabled{opacity:.53;cursor:default}
 #limits button:hover{border-color:#ffd989}
 #limits #forge.available{background:linear-gradient(145deg,#604129,#452d2b)}
 #limits #gridMode[aria-pressed=false]{color:#93e6da;border-color:#5d9c9d}
-#council.forgeBook{width:min(780px,96vw);padding:17px 20px;max-height:96dvh}
-.forgeBook #cTitle{font-size:21px;margin-top:2px}
-.forgeBook #kicker{font-size:12px}
-.forgeBook #lead{margin:6px 0 10px;font-size:14px;color:#e0e7ef}
-#choices.mergeView{gap:9px}
-.forgeMap{position:relative;width:min(100%,max(440px,calc((96dvh - 317px)*16/9)));margin:auto;border:1px solid #a58c5f;border-radius:10px;overflow:hidden;background:#171f31}
-#choices .forgeMap canvas{display:block;max-width:none;width:100%;border:0;border-radius:0}
-#choices .forgeMap button.mapSocket{--tint:#d7efff;position:absolute;display:flex;justify-content:center;align-items:flex-end;padding:0;transform:translate(-50%,-54%);width:9%;height:18%;background:transparent;border:0;box-shadow:none}
-#choices .forgeMap .mapSocket.keep,.mergeSlot.keep{--tint:#ffda79}
-#choices .forgeMap .mapSocket.move,.mergeSlot.move{--tint:#84edff}
-#choices .mapSocket b{border:1px solid var(--tint);border-radius:5px;background:#0a1021ee;padding:1px 6px;font-size:clamp(11px,1.3vw,14px);color:var(--tint);white-space:nowrap;box-shadow:0 2px 6px #030712b8}
-#choices .mapSocket:enabled:hover b{background:#273d58}
-#choices .mapSocket:disabled{opacity:.65}
-.mergeRoute{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
-.mergeSlot{background:#101b2cc9;padding:7px 10px;display:flex;align-items:center;border-radius:8px;border:1px solid color-mix(in srgb,var(--tint) 52%,transparent);gap:12px}
-.mergeSlot b{color:var(--tint)}
-#choices .mergeSlot .pic{width:46px;height:46px}
-#choices .mergeSlot small{margin:0}
-#choices #swapForge{padding:0;justify-content:center;flex-direction:column;gap:0;min-width:58px;height:56px;font-size:23px;color:#ffde9f;line-height:1.1}
-#swapForge:enabled:after{content:'자리 변경';font-size:11px;line-height:1.5}
-#choices .forgeTip{margin:0;color:#b9c9dd;font-size:13px;line-height:1.4}
-#after.mergeActions{display:flex;justify-content:flex-end;gap:8px;align-items:center;border-top:1px solid #38475b;padding-top:12px;margin-top:12px}
-#after.mergeActions span{margin-right:auto}
-#after.mergeActions button{min-height:44px;margin:0}
-#after.mergeActions button:disabled{opacity:.6}
 @media(max-width:1100px){
  #limits{gap:8px;padding:5px 8px;font-size:12px}
  #limits button{font-size:12px;padding:5px 8px}
@@ -460,25 +435,9 @@ button:disabled{opacity:.53;cursor:default}
  #limits{gap:6px;font-size:11px;padding:4px 6px;min-height:47px}
  #limits button{font-size:11px;padding:5px 7px;min-height:40px}
  #party{padding-left:6px}
- #council.forgeBook{padding:13px 10px;border-radius:11px}
- .forgeBook #cTitle{font-size:18px}
- .forgeBook #lead,#choices .forgeTip{font-size:12px}
- .mergeRoute{gap:5px}
- .mergeSlot{padding:6px 5px;font-size:12px;gap:4px;min-height:61px}
- #choices .mergeSlot .pic{width:31px;height:31px}
- #choices .mergeSlot small{font-size:11px;line-height:1.25}
- #choices .mapSocket b{font-size:10px;padding:1px 2px;letter-spacing:-.3px}
- #choices #swapForge{min-width:47px}
- #after.mergeActions{font-size:12px;gap:4px;padding-top:8px;margin-top:8px}
- #after.mergeActions button{font-size:12px;padding:6px 8px}
-}
-@media(max-width:420px){
- #choices .mergeSlot .pic{display:none}
- #choices .forgeMap .mapSocket b{font-size:10px;white-space:normal;text-align:center;line-height:1.15}
 }
 @media(max-width:359px){
  #limits #party{display:none}
- #after.mergeActions{flex-wrap:wrap}
 }
 
 /* The atlas previews all five possible maps. Progress belongs to the stage. */
@@ -515,6 +474,13 @@ button:disabled{opacity:.53;cursor:default}
  #chapterInfo{padding:3px 6px;gap:1px;font-size:11px}#chapterInfo div{gap:1px 8px}
  #chapterInfo span,#chapterInfo small,#chapterInfo strong{font-size:10px}
 }
+
+/* Two on-board taps. Keep the instructions in the existing controls. */
+#limits.merging :is(#deckCount,#party,#gridMode){display:none}
+#mergeHint{color:#9aeeff;font-weight:700;line-height:1.4}
+#limits #mergeHint{margin-right:auto;min-width:0}
+#limits #forge[aria-pressed=true],#pocket #pModes #forge[aria-pressed=true]{background:#472c32;color:#ffd4be;border-color:#f29b77;box-shadow:inset 0 0 10px #ff916b21}
+#limits #forge:disabled,#pocket #pModes #forge:disabled,#battle #shop .forgeShortcut:disabled{color:#bcc4d7;background:#192234;border-color:#374158;opacity:.68}
 
 /* Keep the map and touch controls inside the visible part of a phone screen. */
 .playingPhone,.playingPhone body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -793,12 +759,6 @@ button:disabled{opacity:.53;cursor:default}
  .playingPhone #rewards{gap:5px;padding:6px 0;margin:5px 0}
  .playingPhone .resultActions button{padding:6px;min-height:42px}
  #pocket button:active,#pBook button:active{filter:brightness(1.35)}
- .playingPhone #council.forgeBook{padding:10px;max-height:98dvh}
- .playingPhone .forgeBook #lead{font-size:12px;margin:4px 0 7px;line-height:1.4}
- .playingPhone .forgeBook .mergeView{gap:6px}
- .playingPhone .forgeBook #after.mergeActions{padding-top:6px;margin-top:6px}
- .playingPhone #choices .forgeTip{font-size:12px}
- .playingPhone .forgeBook #kicker{display:none}
 }
 @media (max-width:1024px) and (max-height:560px) and (orientation:landscape){
  .bar,main{width:98%}
@@ -827,22 +787,6 @@ button:disabled{opacity:.53;cursor:default}
  .areaChoice{padding:1px}
  #region{font-size:13px;padding:5px}
  .areaChoice button{padding:1px 10px}
- .playingPhone #council.forgeBook:has(.forgeMap){width:98vw;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(228px,1fr);align-items:center;gap:5px 10px;padding:8px}
- .playingPhone #council.forgeBook:not([open]){display:none}
- .playingPhone .forgeBook #choices.mergeView{display:contents}
- .playingPhone .forgeBook .bookHead,.playingPhone .forgeBook #lead,.playingPhone .forgeBook .mergeRoute,.playingPhone .forgeBook #after,.playingPhone .forgeBook .forgeTip{grid-column:2}
- .playingPhone .forgeBook .forgeMap{grid-area:1/1/6/2;width:min(100%,calc((98dvh - 22px)*16/9))}
- .playingPhone .forgeBook .mergeSlot{font-size:11px;gap:3px;padding:4px}
- .playingPhone .forgeBook .mergeSlot .pic{display:none}
- .playingPhone .forgeBook .mergeSlot small{font-size:10px}
- .playingPhone .forgeBook .mergeRoute{gap:4px}
- .playingPhone .forgeBook #cTitle{font-size:16px}
- .playingPhone .forgeBook #after.mergeActions{padding:0;margin:0;gap:4px;flex-wrap:nowrap}
- .playingPhone .forgeBook #after.mergeActions button{font-size:11px;padding:5px}
- .playingPhone .forgeBook #after.mergeActions span{font-size:11px}
- .playingPhone .forgeBook #lead{margin:0}
- .playingPhone .forgeBook #choices #swapForge{min-width:39px;height:43px}
- .playingPhone .forgeBook #choices .mapSocket b{font-size:11px;padding:1px 2px}
 }
 
 @media (max-width:1024px) and (orientation:landscape) and (max-height:560px){
@@ -891,6 +835,12 @@ button:disabled{opacity:.53;cursor:default}
 #pBook #results{border-radius:7px;margin-top:10px}
 #pSelect:empty{display:none}
 #pBook #pOptions button{padding-inline:5px}
+#pocket.merging #pPanel :is(#pShelf,#pDetail,#orders,#commands,#pSummary){display:none}
+#pocket.merging #mergeHint{display:block;text-align:center;padding:8px 3px;font-size:13px;border-radius:6px;border:1px solid #407587;background:#112a3c}
+#pocket.merging #pModes button[data-pane]{border-color:transparent;background:none;color:#b9c6dd}
+@container (max-height:291px){
+ #pocket.merging #mergeHint{font-size:12px;padding:3px 0}
+}
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
 #loading h1{font-size:clamp(28px,4.8vw,56px);text-shadow:0 3px 12px #04040c}
