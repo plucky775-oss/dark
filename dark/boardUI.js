@@ -111,7 +111,17 @@ function drawMergeTrail(){
  outlineHex(x,y,cellRadius(cellAt({x,y}))-4,'#0c375857','#8eedff',2)
  outlineHex(to.x,to.y,cellRadius(cellAt(to))-4,'#f8aa342a','#ffda78',3)
  deckMark(x,y,from+' 빈칸','#96eaff')
- deckMark(to.x,to.y+24,to.cell+' 완성',cream)
+ if(!reducedMotion()&&p>.75){
+  const q=sat((t-.32)/.52)
+  begin(to.x,to.y-31);c.globalAlpha*=sin(q*PI)
+  sigil(25+q*56,q*3,color,6)
+  for(let j=0;j<10;j++){
+   const angle=j*PI/5+q,d=28+q*47
+   star(cos(angle)*d,sin(angle)*d,7*(1-q)+2,j%2?color:cream,angle)
+  }
+  end()
+ }
+ deckMark(min(898,max(62,to.x)),max(15,to.y-79),designs[to.design][0],color)
  end()
 }
 
@@ -139,7 +149,21 @@ function updateForge(){
  $('limits').classList.toggle('merging',active)
  $('pocket').classList.toggle('merging',active)
  hint.hidden=!active
- const text=!active?'':keep?'② '+keep.cell+'에 합칠 재료를 누르세요 · 80G':'① 합체 후 남길 장치를 누르세요'
+ const forecast=$('mergeForecast')
+ forecast.hidden=!keep||!mobile.enabled
+ if(!forecast.hidden){
+  const results=[...new Set(candidates().filter(u=>u!==keep).map(u=>forgeType(keep,u)))]
+  const key=results.join(',')
+  if(forecast.dataset.key!==key){
+   forecast.dataset.key=key
+   forecast.innerHTML=results.map(i=>{
+    const [name,effect,color,,,tag]=designs[i]
+    return '<div style="color:'+color+'"><b>'+tag+'</b><span>'+name+'</span><small>'+effect+'</small></div>'
+   }).join('')
+   forecast.scrollTop=0
+  }
+ }
+ const text=!active?'':keep?'② '+keep.cell+'에 합칠 효과 선택 · 80G':'① 합체 후 남길 장치를 누르세요'
  if(hint.textContent!==text)hint.textContent=text
 }
 function showForge(u,container){
@@ -173,9 +197,10 @@ function drawFusion(){
  const compact=mobile.enabled&&board.clientWidth<590
  for(const u of list){
   const fixed=u===keep
-  const ink=fixed?'#ffd56d':'#93f4ff'
-  const label=compact?(fixed?'✓':keep?'+':u.cell):(fixed?'✓ '+u.cell:keep?'재료':u.cell)
-  deckMark(u.x,u.y+22,label,ink,compact?1.5:1)
+  const result=keep&&!fixed?designs[forgeType(keep,u)]:null
+  const ink=fixed?'#ffd56d':result?result[2]:'#93f4ff'
+  const label=fixed?(compact?'✓':'✓ '+u.cell):result?result[5]:schools[schoolOf(u.id)]
+  deckMark(u.x,u.y+22,label,ink,compact?1.26:1)
  }
  end()
 }

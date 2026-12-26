@@ -8,7 +8,7 @@ function planIncidents(round,from){
  const slot=(round-1)%5
  if(slot===0)run.order=shuffled(3)
  if(slot===2||slot===4)return
- const i=run.order[slot===3?2:slot],at=from+assaultSeconds[stage.wave-1]*(slot===0?.53:.41)
+ const i=run.order[slot===3?2:slot],at=from+assaultSpan()*(slot===0?.53:.41)
  const lane=Math.floor(Math.random()*lanes.length)
  run.events.push({i,at,lane,round})
 }

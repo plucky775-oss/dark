@@ -40,11 +40,11 @@ function saveStage(){
  const {options,gift,gear,perks,lastPerk,picks,carry,ops,combo,kills}=run
  // Never serialize an enemy reference, aim preview or transient projectile.
  const clean=u=>{
-  const {previous,dest,core,overdrive,rays,...v}=u
+  const {previous,dest,core,overdrive,rays,streak,lastVictim,...v}=u
   if(core)v.core=clean(core)
   return v
  }
- checkpoint=JSON.stringify({map:battleMap.wave,wave:stage.wave,coins,hp,clock,
+ checkpoint=JSON.stringify({longCooldowns:true,map:battleMap.wave,wave:stage.wave,coins,hp,clock,
   units:allies.map(clean),earned:run.earned,options,gift,gear,perks,lastPerk,picks,carry,combo,kills,
   ops:{...ops,fx:[],armed:-1}})
  try{localStorage.setItem(checkpointKey(chapterOf(stage.wave)),checkpoint)}
@@ -58,8 +58,13 @@ function restoreStage(s){
      hero&&seen.has(u.id)||u.core&&(!isTower(u.core.id)||!available(u.core.id)))return false
   seen.add(h.key);seen.add(u.id)
   u.x=h.x;u.y=h.y
-  if(u.core)Object.assign(u.core,{x:h.x,y:h.y,cell:h.key})
+  if(u.core){
+   Object.assign(u.core,{x:h.x,y:h.y,cell:h.key})
+   u.design=forgeType(u,u.core)
+  }
+  if(hero&&!s.longCooldowns){u.ult*=2;u.skill*=2}
  }
+ s.longCooldowns=true
  checkpoint=JSON.stringify(s)
  allies=s.units;coins=s.coins;hp=s.hp;clock=s.clock
  for(const k of ['options','gift','gear','perks','lastPerk','picks','carry','combo','kills','ops'])run[k]=s[k]
@@ -198,9 +203,15 @@ function shop(){
   b.append(pic(id),label);el.querySelector(hero?'.team':'.catalog').append(b)
  }
  let item=focus?.id??choice
- if(isTower(item))el.querySelector('.buy').textContent=(focus?.cell?focus.cell+' · ':'')+statText(item-79,focus?.lvl||1)
+ if(isTower(item)){
+  const label=el.querySelector('.buy')
+  const tag=document.createElement('strong')
+  tag.className='purpose';tag.style.color=tcols[item-79]
+  tag.textContent=schools[schoolOf(item)]+' · '+specialties[item-79]
+  label.append(tag,(focus?.cell?focus.cell+' · ':'')+statText(item-79,focus?.lvl||1))
+ }
  if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
- showPairGuide(el,item,count)
+ if(!focus?.core)showPairGuide(el,item,count)
  if(focus){
  let u=focus,hero=isHero(u.id)
  let line=document.createElement('div');line.className='flex'
@@ -209,11 +220,14 @@ function shop(){
  el.append(priorities(u))
  const {cost}=forgeUpgrade(u)
  if(u.core){
-  el.querySelector('.buy').textContent=u.cell+' · '+[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
+  const [name,desc,tint]=designs[u.design]
+  const label=el.querySelector('.buy')
+  label.innerHTML='<strong class="purpose" style="color:'+tint+'">'+name+' · '+u.cell+'</strong>'+[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
+  label.insertAdjacentHTML('afterend','<div class="pairGuide fusionDesc" style="border-color:'+tint+'">'+desc+'<small>5회 발사 후 장치 아래 번개를 눌러 증폭</small></div>')
  }
  if(!u.core)showForge(u,el)
- if(cost&&!u.core)el.querySelector('.buy').textContent+='　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1)
- else if(!cost)el.querySelector('.buy').textContent+='　·　최고 레벨'
+ if(cost&&!u.core)el.querySelector('.buy').append('　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1))
+ else if(!cost)el.querySelector('.buy').append('　·　최고 레벨')
  if(cost)line.append(button('강화 '+cost+' G',()=>{if(!improve(u))message('골드가 부족합니다')}))
  line.append(button('판매 '+Math.floor(u.value*.7)+' G',()=>{if(complete()||!allies.includes(u))return;if(mobile.enabled&&!window.confirm(info(u.id)[0]+' 판매를 확정할까요?'))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);focus=null;choice=79;shop();hud()}))
  }
@@ -306,11 +320,16 @@ function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})
 function tick(dt){
  if(state!=='live')return
  advanceDraft(dt/tempo)
- clock+=dt;orderStep(dt);encounterStep();run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
+ clock+=dt;orderStep(dt);encounterStep();if(complete())return
+ run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
  while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
  auras()
- for(let e of foes)if(e.hp>0)enemyStep(e,dt)
- for(let u of allies)allyStep(u,dt)
+ for(let e of foes){
+  if(e.hp>0)enemyStep(e,dt)
+  if(complete())return
+  if(hp<=0)return finishBattle(false)
+ }
+ for(let u of allies){allyStep(u,dt);if(complete())return}
  for(let f of fields)f.life-=dt
  fields=fields.filter(f=>f.life>0)
  for(let s of shots){
@@ -320,13 +339,22 @@ function tick(dt){
  if(s.life<=0){
   if(s.kind==='flight')contact(s)
   else if(!s.kind&&s.to)damage(s.to,s.power,s.id,s.origin)
+  if(complete())return
  }}
  shots=shots.filter(s=>s.life>0);foes=foes.filter(f=>f.hp>0)
  if(run.endless&&hp>0&&spawned===queue.length&&!foes.length){newDepth();return}
- if(hp<=0||spawned==queue.length&&!foes.length){
- const won=hp>0,stars=won?waveStars():0
+ if(hp<=0||spawned===queue.length&&!foes.length)finishBattle(hp>0)
+}
+function finishBattle(won){
+ if(state!=='live')return
+ const stars=won?waveStars():0
  if(won&&!run.endless&&waveOf(stage.wave)<5)return carryWave(stars)
  run.draft=null;state=won?'won':'lost'
+ if(run.bossSlain){
+  // Cancel all remaining spawns and effects without granting phantom kills.
+  queue.length=spawned;mark=null;run.incomingBoss=run.impact=null
+  run.events=[];run.ops.fx=[];run.fx=[];foes=[];fields=[];shots=[];bursts=[]
+ }
  clearMode();focus=null;choice=79
  if(won&&!run.endless){
   recordVictory(stars)
@@ -335,7 +363,6 @@ function tick(dt){
  shop();message(won?chapterName(chapterOf(stage.wave))+' 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
  presentResult(won,stars)
  sound.outcome(won,run.unlocked)
- }
 }
 function paintField(){
  c=bc;c.setTransform(1.6,0,0,1.6,0,0);c.lineJoin=c.lineCap='round'
@@ -355,11 +382,18 @@ function paintField(){
  if(u.ascended)ascendedArt(u,fieldTime,clock-u.changed)
  if(u.core)forgeArt(u,false)
  if(u.treasure||u.raid)eventArt(u,false)
+ const lifted=enemy&&u.rush?.lift&&u.rush.elapsed>=0&&!reducedMotion()
+ if(lifted){
+  const arc=sin(PI*sat(u.rush.elapsed/u.rush.duration))
+  shadow(u.x,u.y,21,.4);begin(u.x,u.y-u.rush.lift*arc,-u.face*.25*arc)
+  c.translate(-u.x,-u.y)
+ }
  if(u.veil>0){begin();c.globalAlpha=.33}
  if(u.treasure)goblinArt(u)
  else unit(u.id,u.x,u.y,s,t,u.step,target,u.anim,u.face,u.ang,u.lvl,u.hit/.16||0,enemy?u:null)
  if(u.veil>0)end()
  if(enemy)statusArt(u,fieldTime)
+ if(lifted)end()
  if(u.core)forgeArt(u,true)
  if(u.treasure||u.raid)eventArt(u,true)
  if(u.ink>0){
@@ -367,7 +401,6 @@ function paintField(){
   for(let k=-1;k<=1;k++)el(u.x+12*k,u.y-30+7*sin(t*4+k),7,10,'#270934c2','#a260de',1.1)
  }
  if(u.burst>0)levelBurst(u.x,u.y,1-u.burst/.62,tcols[u.id-79])
- if(u.ailments?.[10])flame(u.x-8,u.y-14,t,.64)
  if(u.ailments?.[15])halo(u.x,u.y-15,22,tcols[15],.67)
  if(enemy&&u.cast){
   showCast(u)
@@ -383,7 +416,7 @@ function paintField(){
   if(isTower(u.id)){c.fillStyle=white;c.font='bold 13px sans-serif';c.fillText(Math.ceil(u.stun)+'초',-10,-23)}
   end()
  }
- if(u.freeze>0||!enemy&&u.stun>0&&ids(u.bound,55,71)){
+ if(!enemy&&u.stun>0&&ids(u.bound,55,71)){
   const size=bossSize(u)
   gem(u.x,u.y-30*size,23*size,'#8edeff99',1.63);halo(u.x,u.y-32*size,34*size,'#91ffff',.58)
  }
@@ -397,7 +430,14 @@ function paintField(){
  }
  if(u.cast)ln(soul(u.id),2.6,barX-w/2,y+6,barX-w/2+w*(1-u.cast.left/u.cast.duration),y+6)
  if(mark===u)el(u.x,u.y,26*size,10*size,null,'#ff3e2a',3)
- ln(dark,6,barX-w/2,y,barX+w/2,y);ln(u.shield>0?'#66dfff':u.boss?'#ffa534':'#fa555d',3,barX-w/2,y,barX-w/2+w*max(0,u.hp/u.max),y)
+ const left=barX-w/2,now=left+w*sat(u.hp/u.max)
+ ln(dark,7,left,y,left+w,y)
+ if(clock-u.tickAt<.43){
+  const prev=left+w*sat(u.tickHP/u.max)
+  ln(u.tickTint,4,now,y,prev+(now-prev)*sat((clock-u.tickAt-.1)/.33),y)
+  star(now,y,3,u.tickTint,0)
+ }
+ ln(u.shield>0?'#66dfff':u.freeze>0?'#c2faff':u.boss?'#ffa534':'#fa555d',3,left,y,now,y)
  }else if(isTower(u.id))for(let i=0;i<u.lvl;i++)gem(u.x+8*(i-(u.lvl-1)/2),u.y+6,4,gold)
  }
  for(let fx of bursts)spellArt(fx)
@@ -428,7 +468,10 @@ function gameFrame(dt){
  updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0)
  if(fusion)drawFusion()
- else for(const u of allies)if(ultimateReady(u))readySparkles(u)
+ else for(const u of allies){
+  if(ultimateReady(u))readySparkles(u)
+  if(u.core&&!complete())drawCoreCharge(u)
+ }
  incidentLabel();mobile.status()
 }
 stages()

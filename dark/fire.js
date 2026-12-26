@@ -3,13 +3,14 @@ function fireTower(u,target,near){
  const i=u.id-79,l=u.lvl,power=powerAt(i,l),d=towers[i][9],duration=animDuration(i)
  u.cd=towers[i][3]/rapidRate()*(run.gift===2?.91:1)*(run.haste>0?.70:1);u.anim=0
  const h=pivot(i,l)*turretSize(u),reach=muzzle(i,l)*turretSize(u)
+ if(ids(i,14,17))u.beat=((u.beat||0)+1)%3
  let a=u.ang
  let x=u.x+reach*cos(a),y=u.y+h+reach*sin(a)
  if(u.satellite){x=u.x+30*cos(fieldTime*2);y=u.y-55+10*sin(fieldTime*2)}
  if(i===1){x-=3*Math.sign(cos(a));y-=7}
  function shot(to,k=0,coef=1,delay=0,from=null){
   const span=d
-  shots.push({kind:'flight',id:u.id,origin:u,level:l,to,from,x,y,ox:to.x,oy:to.y,span,life:span,wait:duration*.3+delay,power:power*coef,lane:k})
+  shots.push({kind:'flight',id:u.id,origin:u,level:l,to,from,x,y,ox:to.x,oy:to.y,span,life:span,wait:duration*.3+delay,power:power*coef,lane:k,accent:u.beat===0})
  }
  if(i===2||i===7){
   const limit=i===2?(l>=3?5:3):(l>=4?4:3)
@@ -50,23 +51,28 @@ function contact(s){
  let targets=radius?foes.filter(v=>v.hp>0&&gap({x,y},v)<=radius):[e]
  for(let v of targets){
   if(v.hp<=0)continue
-  if(!damage(v,s.power*(i===9&&v.hp<=.3*v.max?2:1),s.id,s.origin,{
+  let amount=s.power
+  if(i===9&&v.hp<=.3*v.max||i===4&&s.lane===burstCount(i,l)-1&&v.shield>0)amount*=2
+  if(i===5&&(v.fire>0||v.ailments?.[10]))amount*=1.5
+  if(i===0&&s.origin){
+   const gun=s.origin
+   gun.streak=gun.lastVictim===v.seq?(gun.streak+1)%4:1
+   gun.lastVictim=v.seq
+   if(!gun.streak){amount*=2;emit(99,v,v,.52,'strike')}
+  }
+  if(!damage(v,amount,s.id,s.origin,{
     direct:!radius&&!(s.from||ids(i,3,14)&&s.lane),chain:i===2&&!!s.from
   }))continue
   if(i===0&&l>=3)debuff(v,'slow',2)
+  if(i===1&&nearBy({x,y},v,36)||i===19)v.cracked=i===1?3:4
+  if(i===14&&s.accent)gust(v,60+l*7)
+  if(i===17&&s.accent)debuff(v,'stun',.6)
   if(i===8){
    if(v.boss)debuff(v,'slow',3.2)
    else startRush(v,-min(v.d,14+l*6),.29)
   }
-  if(i===10||i===15){
-   if(i===10)ignite(v)
-   v.ailments??={}
-   v.ailments[i]={left:i===10?2:3,cd:.5,power:s.power*(i===10?.22:.28),origin:s.origin}
-  }
-  if(i===11){
-   debuff(v,'slow',2.4)
-   if(v.wet>0)debuff(v,'freeze',.95)
-  }
+  if(i===10||i===15)applyDot(v,i,s.power,s.origin)
+  if(i===11)frostHit(v)
   if(i===12)soak(v,4)
   if(i===13)debuff(v,'stun',.42)
   if(i===18){
@@ -78,7 +84,37 @@ function contact(s){
   }
   linkHit(v,s.id,l)
  }
+ if(run.bossSlain)return
  shots.push({kind:'hit',id:s.id,x,y:y-(radius?7:aimHeight(e)),level:l,span:.39,life:.39})
+}
+function applyDot(v,i,power,origin){
+ if(!live(v))return
+ if(i===10)ignite(v)
+ v.ailments??={}
+ const prior=v.ailments[i],stacks=i===10?min(3,(prior?.stacks||0)+1):1
+ // Refresh the duration, never postpone the next tick when several guns hit.
+ v.ailments[i]={left:i===10?2:3,cd:prior?.cd??.5,stacks,power:max(power*(i===10?.25:.28),prior?prior.power/prior.stacks:0)*stacks,origin}
+}
+function frostHit(v){
+ const wasCold=v.chill>0
+ debuff(v,'slow',2.8)
+ if(!v.slow)return
+ v.chill=v.slow
+ v.frostHits=wasCold?v.frostHits+1:1
+ if(v.wet>0||v.frostHits>=3){
+  v.frostHits=0
+  if(!(v.thawAt>clock)){
+   debuff(v,'freeze',v.wet>0?1.45:1)
+   v.thawAt=clock+(v.boss?4:2.2)
+  }
+ }
+}
+function gust(v,distance){
+ if(v.boss){debuff(v,'slow',3);return}
+ if(v.gustAt>clock||v.d<12)return
+ v.gustAt=clock+2.5
+ startRush(v,-min(v.d,distance),.52)
+ emit(77,v,v,.72)
 }
 function lingering(e,dt){
  if(!e.ailments)return

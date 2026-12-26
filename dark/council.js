@@ -54,7 +54,7 @@ function drawUpgradeBar(){
  if(d){
   const text=Math.ceil(d.left)+'초 뒤 금색 강화 자동 적용'
   if($('pickClock').textContent!==text)$('pickClock').textContent=text
-  box.lastChild.style.transform='scaleX('+sat(d.left/draftSeconds)+')'
+  box.lastChild.style.transform='scaleX('+sat(d.left/d.duration)+')'
  }
 }
 function openCouncil(tab){
@@ -139,13 +139,14 @@ function openCouncil(tab){
   }
   if(state!=='ready'||run.resumed)footer.textContent='새 스테이지를 준비할 때 장비를 바꿀 수 있습니다.'
  }else if(tab==='codex'){
-  $('cTitle').textContent='장치 연계와 원소 조합'
-  $('lead').textContent='두 장치가 같은 적을 4초 안에 맞히면 연계합니다. 대상마다 3초 후 다시 발동합니다. 원소 조합은 영웅과 장치가 함께 쓸 수 있고 재사용은 2.4초입니다.'
-  for(const [i,[name,desc,color]] of designs.entries()){
+  $('cTitle').textContent='합체 도감 · 15종'
+  $('lead').textContent='레벨 2 이상 장치 두 대와 80G가 필요합니다. 처음 누른 칸에 합쳐집니다. 두 무기는 계속 공격하고, 4초마다 합체 기술을 씁니다. 5회 충전되면 장치 아래 번개를 눌러 강화 기술을 쓸 수 있습니다.'
+  for(const [name,desc,color,a,b,,icon] of designs){
    const row=document.createElement('div')
-   row.innerHTML=crest([5,7,10][i],color)+'<span><strong>'+name+' · 합체 80G</strong><small>'+['기계식 + 기계식','기계식 + 마법','마법 + 마법'][i]+' · '+desc+'</small></span>'
+   row.innerHTML=crest(icon,color)+'<span><strong style="color:'+color+'">'+name+'</strong>　'+schools[a]+' + '+schools[b]+'<small>'+desc+'</small></span>'
    box.append(row)
   }
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">장치 연계와 원소 조합</h3>')
   for(const link of crossfire){
    const line=document.createElement('div')
    line.innerHTML=crest(5,gold)+'<span><strong>'+link.name+' · 장치 연계</strong><small>'+link.ids.map(id=>info(id)[0]).join(' + ')+' · '+link.text+'</small></span>'
@@ -156,7 +157,7 @@ function openCouncil(tab){
    line.innerHTML=crest([1,2,4,6,8,10][a-73],hcols[b-73])+'<span><strong>'+name+'</strong><small>'+pair+' · '+desc+'</small></span>'
    box.append(line)
   }
-  footer.innerHTML='땅　지진 토템 · 성운 관측소　 /　물　해일 제단<br>불　용염포 · 태양 신전　 /　번개　전격탑<br>바람　질풍 칼날　 /　냉기　프로스트 스파이어'
+  footer.innerHTML='같은 적을 4초 안에 맞히면 연계합니다. 장치 연계는 3초, 원소 조합은 2.4초 후 다시 발동합니다.<br>땅　지진 토템 · 성운 관측소　 /　물　해일 제단<br>불　용염포 · 태양 신전　 /　번개　전격탑<br>바람　질풍 칼날　 /　냉기　프로스트 스파이어'
   footer.innerHTML+='<div class="matchChart"><b>영웅 상성 · 보스는 비행 중에도 보스로 판정</b>'+[...needs.keys()].filter(isHero).map(id=>'<div><strong>'+info(id)[0]+' · '+heroes[heroIndex(id)][1]+'</strong> '+affinityText(id)+'</div>').join('')+'</div>'
  }else{
   $('cTitle').textContent=run.endless?'일반 전장으로 돌아가기':'무한 모드'
@@ -237,7 +238,7 @@ function drawReactions(){
 function presentResult(won,stars){
  const box=$('outcome'),seal=$('seal'),prizes=$('rewards')
  box.className=won?'victory':'defeat'
- $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':waveLabel(stage.wave))+'　/　'+battleMap.map
+ $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':waveLabel(stage.wave))+'　/　'+battleMap.map+(run.bossSlain?' · '+stage.boss.name+' 처치':'')
  $('verdict').textContent=won?chapterName(chapterOf(stage.wave))+' 클리어!':'패배'
  $('resultStars').innerHTML=won?'<span aria-label="별 '+stars+'개">'+'★'.repeat(stars)+'<i>'+'★'.repeat(3-stars)+'</i></span>':'수호 결정이 파괴되었습니다'
  $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'스테이지 최고 기록 ★ '+chapterStars(chapterOf(stage.wave))+' / 15':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)

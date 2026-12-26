@@ -2,12 +2,12 @@ const $=id=>document.getElementById(id),ctx=$('scene').getContext('2d'),court=ne
 const waves=DATA.waves, heroes=[
  ['바론','땅','돌벽','지상 적을 붙잡는 돌벽을 4초 동안 세웁니다. 보스의 돌진 준비를 끊을 수 있습니다.',27],
  ['세라','물','밀물','반경 2칸 안의 적을 6초 동안 적셔 받는 피해를 20% 늘리고 이동 속도를 25% 낮춥니다.',21],
- ['이그나','불','불길','길 3칸을 5초간 태워 초당 32의 피해를 줍니다. 벗어난 뒤에도 2초간 화상이 지속됩니다.',24],
- ['렌','번개','낙뢰','대상과 주변 적을 최대 6명까지 번개로 공격합니다. 피해는 90이며 젖은 적은 1초간 기절합니다.',21],
- ['아린','바람','돌풍','반경 2.5칸의 일반 적을 두 칸 밀어내고 모든 방어장치의 정지·결빙·속박을 해제합니다.',30],
- ['설휘','냉기','빙창','반경 2칸 안에 60의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',27],
- ['아우렐','빛','광휘의 창','반경 2칸 안에 있는 적의 보호막을 깨고 80의 빛 피해를 줍니다.',22.5]
-]
+ ['이그나','불','불길','길 3칸을 5초간 태워 초당 64의 피해를 줍니다. 벗어난 뒤에도 2초간 화상이 지속됩니다.',24],
+ ['렌','번개','낙뢰','대상과 주변 적을 최대 6명까지 번개로 공격합니다. 피해는 180이며 젖은 적은 1초간 기절합니다.',21],
+ ['아린','바람','돌풍','반경 2.5칸의 일반 적을 약 세 칸 밀어내고 모든 방어장치의 정지·결빙·속박을 해제합니다.',30],
+ ['설휘','냉기','빙창','반경 2칸 안에 120의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',27],
+ ['아우렐','빛','광휘의 창','반경 2칸 안에 있는 적의 보호막을 깨고 160의 빛 피해를 줍니다.',22.5]
+].map(([name,type,skill,text,cd])=>[name,type,skill,text,cd*2])
 // Gallery captions follow the same hero order as the ultimate voice track.
 const heroLines=[
  ['Hold!','Stone wall!','Let the earth decide!'],
@@ -68,7 +68,7 @@ function choose(id){
  let [name,tag,skill,desc,cd,color]=info(id)
  $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
  $('notes').innerHTML='<b>'+skill+(cd?'<small>'+cd+'</small>':'')+'</b>'+desc
- if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'</b>'+ultimates[heroIndex(id)][1]+'<br>최종 진화 후 반짝이는 영웅을 누르면 발동합니다.</div>'
+ if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'</b>'+ultimates[heroIndex(id)][1]+'<br>기본 공격 40 · 궁극기 충전 90초<br>최종 진화 후 반짝이는 영웅을 누르면 발동합니다.</div>'
  if(id>=61&&id<=72){
   const [title,move]=forms[id-61]
   $('notes').innerHTML+='<div class="ultNote"><b>2단계 · '+title+'<small>체력 50%</small></b>'+move+' · '+formDetails[id-61]+'</div>'
@@ -77,7 +77,7 @@ function choose(id){
  $('ranks').hidden=!isTower(id)
  if(isTower(id)){
   let i=id-79
-  $('tag').textContent=(i<10?'기계식':'마법')+'　·　레벨 '+displayLevel
+  $('tag').textContent=(i<10?'기계식':'마법')+' · '+schools[schoolOf(id)]+'　·　레벨 '+displayLevel
   $('tag').style.color=shade(tcols[i],50)
   $('notes').innerHTML='<b>'+name+'<small>설치 '+tag+'</small></b><div class="stats">'+statText(i,displayLevel)+'</div>'+desc
   $('ranks').replaceChildren(...[1,2,3,4,5].map(l=>button('Lv. '+l,()=>{

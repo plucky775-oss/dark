@@ -223,7 +223,36 @@ function statusArt(e,t){
   el(0,0,r*1.1,r*.35,'#36baff44','#b7ffff',1)
   glimmer(r,r*.35,t*2,'#80ecff',4)
  }
- if(e.fire>0||e.haste>0&&i===21)flame(-11,-7,t,.81)
+ if(e.fire>0||e.ailments?.[10]||e.haste>0&&i===21){
+  const n=e.ailments?.[10]?.stacks||1
+  flame(-r*.62,-4,t,.67+.1*n)
+  flame(r*.49,-7,t+.3,.39+.14*n)
+  if(n===3)flame(1,-2,t+.66,.74)
+  for(let j=0;j<4;j++){
+   const q=(t*1.35+e.seed+j*.265)%1
+   el((j%2?1:-1)*r*.55+sin(t*8+j)*6,-9-q*(h+22),1.65*(1-q),2.5*(1-q),'#ffe170',null)
+  }
+ }
+ if(e.chill>0||e.freeze>0){
+  const frozen=e.freeze>0
+  el(0,1,r*1.16,r*.33,'#b4f7ff69','#82ecff',1.3)
+  for(let k=-2;k<=2;k++){
+   const x=r*.44*k,y=3-abs(k)*2,H=(frozen?2.35:.63)*h*(1-.15*abs(k))*(1+.09*sin(k*5))
+   const tip=x*1.3
+   poly(frozen?'#9bdeff8c':'#83dfffbc',x-6,y,tip-5,y-H*.69,tip,y-H,x+6,y-H*.58,x+8,y)
+   ln('#cdfbff',1.4,x-6,y,tip-5,y-H*.69,tip,y-H,x+6,y-H*.58)
+  }
+  if(frozen){
+   el(0,-h,r*1.05,1.21*h,'#70c8ff36','#afedffbd',1.6)
+   star(-r*.64,-h*1.86,5,'#b9fdff',t)
+  }
+ }
+ if(e.cracked>0){
+  begin(r*.91,-h*1.8)
+  path('M-6 -5L0 -7L6 -5V1L0 7L-6 1Z','#802c15','#ffcf72',1.4)
+  ln('#fff6ab',1.9,1,-7,-2,0,2,0,-2,6)
+  end()
+ }
  if(e.shield>0||e.armored>0||e.sun||i===62&&e.on||i===72&&!e.phase||i===54&&e.first||e.rest>0){
   let col=e.shield>0?'#51deff':e.sun?'#ffd374':z
   el(0,-h,r*1.12,r*1.18,col+'29',col,1.32)

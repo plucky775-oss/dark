@@ -73,7 +73,8 @@ function offerDraft(round){
  const pool=shuffled(perks.length).filter(i=>!perk(i)&&(!ids(i,1,6)||allies.some(u=>isHero(u.id))))
  const offers=pool.slice(0,3)
  for(const i of [2,3,11])if(offers.length<3&&!offers.includes(i))offers.push(i)
- run.draft={round,offers,auto:recommended(offers),left:draftSeconds}
+ const duration=!run.endless&&waveOf(stage.wave)===1&&round<5?min(draftSeconds,assaultSeconds[stage.wave-1]/tempo):draftSeconds
+ run.draft={round,offers,auto:recommended(offers),left:duration,duration}
  if(handsFree)takePerk(run.draft,run.draft.auto)
 }
 function advanceDraft(dt){
@@ -94,15 +95,84 @@ function takePerk(draft,i){
  sound.cue('up');hud()
  return true
 }
-// Any two different or identical installed devices can be paired. Both guns
-// keep their own fire rate and level. The second one fires from an orbiting core.
+// Device families form an unordered pair. Selection order determines only
+// where the new weapon sits. Both original weapons still fire separately.
+const schools=['강철','화염','서리','폭풍','비전']
+const schoolOf=id=>[0,0,3,0,0,1,1,3,3,0,1,2,2,0,3,4,1,4,4,4][id-79]
+const specialties=['4연속 치명타','중심부 장갑 파괴','연쇄 번개','장갑 관통','보호막 파괴','화상 추격','유도 폭발','도탄','견인','빈사 처형','화상 3중첩','감속 · 빙결','물결 · 피해 증폭','지진 기절','돌풍 밀치기','중독 · 회복 억제','집중 광선','화음 기절','중력 흡인','운석 표식']
+// Name, combat description, signature color, two schools, effect, crest,
+// spell art, damage per combined level, maximum number of targets.
 const designs=[
- ['황금 쌍성','4초마다 전격탄이 최대 3명을 공격합니다.','#ffc55d'],
- ['황혼의 심장','4초마다 마력탄이 폭발해 주위의 적을 둔화합니다.','#d89cff'],
- ['극광 성채','4초마다 주위의 적을 얼리고 적십니다.','#70edff']
+ ['황금 쌍성','장갑을 깨고 보스에 집중 사격','#ffd06e',0,0,'파쇄',5,73,9,2],
+ ['화룡포','폭발로 장갑을 깨고 불붙이기','#ff9b55',0,1,'폭발',4,75,5,5],
+ ['빙하 작살','적을 얼리고 보호막 관통','#83dfff',0,2,'관통',10,78,6,4],
+ ['천뢰포','번개가 멀리 있는 적까지 전이','#d2a1ff',0,3,'연쇄',6,76,6,5],
+ ['공허 저격수','체력 35% 이하인 적에게 세 배 피해','#ed9fde',0,4,'처형',11,99,9,2],
+ ['불사조','넓은 범위에 화상 3중첩','#ff7850',1,1,'화상',4,75,4,6],
+ ['서리불꽃','빙결과 화상으로 보호막을 깨뜨림','#ffa2c3',1,2,'열충격',10,78,5,5],
+ ['화염 회오리','불붙은 적을 돌풍으로 밀어냄','#ffc15e',1,3,'회오리',8,77,5,5],
+ ['잿빛 역병','화상과 중독으로 회복 억제','#d7f979',1,4,'역병',0,75,4,5],
+ ['극광 성채','광역 결빙 후 해동 시에도 감속','#96f2ff',2,2,'결빙',10,78,3,6],
+ ['눈보라','발을 얼리고 뒤로 밀어냄','#84ffea',2,3,'눈보라',8,77,4,5],
+ ['겨울 감옥','중앙으로 끌어당기고 냉기 부여','#9db1ff',2,4,'흡인',3,78,5,6],
+ ['폭풍의 눈','연쇄 번개와 강한 밀치기','#78ffbe',3,3,'돌풍',6,76,5,5],
+ ['뇌전 장막','주변 적을 감전시키고 기절','#d0a2ff',3,4,'감전',6,76,4,6],
+ ['흑월','맹독으로 회복을 억제하고 받는 피해 증가','#f3a3ff',4,4,'침식',11,99,5,5]
 ]
 const forgeCost=80
-const forgeType=(a,b)=>Number(a.id>=89)+Number(b.id>=89)
+function forgeType(a,b){
+ const i=schoolOf(a.id),j=schoolOf(b.id)
+ return designs.findIndex(d=>d[3]===min(i,j)&&d[4]===max(i,j))
+}
+const corePulses=5
+const coreReady=u=>!!u?.core&&u.pulses>=corePulses&&u.stun<=0&&state==='live'
+function coreBadge(u){return {x:u.x,y:u.y+23}}
+function triggerCore(u){
+ if(!allies.includes(u)||!coreReady(u))return false
+ const near=foes.filter(f=>live(f)&&!untargetable(f)&&nearBy(u,f,range(u))).sort(ordered)
+ const target=near.includes(mark)?mark:near.find(v=>v.boss)||near[0]
+ if(!target){message('사거리 안에 적이 들어오면 누르세요.');return false}
+ u.pulses=0
+ pulseCore(u,target,near,true)
+ return true
+}
+function pulseCore(u,target,near,manual){
+ const style=u.design,[name,,color,,,,,spell,scale,limit]=designs[style]
+ const tier=u.lvl+u.core.lvl
+ const power=tier*scale*(manual?4.5:1)
+ const radius=manual?154:style===5?116:90
+ const others=near.filter(v=>v!==target&&live(v)&&(ids(style,0,3,4,12)||nearBy(v,target,radius)))
+ const targets=[target,...others].slice(0,limit+(manual?2:0))
+ if(manual){
+  spectacle(name,target,spell,spell,radius)
+  effect(u,color,76);u.burst=.62
+ }
+ sound.cue('k'+spell,u.x,manual?.85:.32,manual?.89:1.1)
+ for(const [k,v] of targets.entries()){
+  if(complete())break
+  if(!live(v))continue
+  if(k===0||manual||ids(style,3,12,13))emit(spell,k?targets[k-1]:u,v,manual?1.16:.62,spell===76?'strike':'')
+  if(ids(style,0,1,14))v.cracked=3
+  if(ids(style,1,5,6,7,8)){
+   const stacks=style===5?3:1
+   for(let n=0;n<stacks;n++)applyDot(v,10,tier*5,u)
+  }
+  if(ids(style,8,14))applyDot(v,15,tier*4,u)
+  if(ids(style,2,6,9,10,11)){
+   if(style===2||style===6)v.shield=max(0,v.shield-power*2)
+   debuff(v,'slow',3)
+   if(v.slow)v.chill=v.slow
+   if(style===9)soak(v,3)
+   if(ids(style,2,6,9))debuff(v,'freeze',(style===9?1.3:.65)*(manual?2:1))
+  }
+  if(ids(style,7,10,12))gust(v,(style===12?100:65)*(manual?1.6:1))
+  if(style===11&&!v.boss&&k&&alongRoad(v,target))startRush(v,roadDelta(target,v)*.86,.34)
+  if(style===13)debuff(v,'stun',manual?1.8:.62)
+  const bonus=style===0&&v.boss?2:style===4&&v.hp<=v.max*.35?3:1
+  damage(v,power*bonus,style===2?82:spell===76?81:u.id,u,{direct:false,chain:spell===76&&k>0})
+ }
+ if(!complete())effect(target,color,manual?radius:48)
+}
 const isFusable=u=>isTower(u?.id)&&u.lvl>=2&&!u.core
 const candidates=()=>allies.filter(isFusable)
 const canFuse=()=>!complete()&&coins>=forgeCost&&candidates().length>=2
@@ -110,7 +180,7 @@ function fuse(a,b){
  if(complete()||coins<forgeCost||a===b||!isFusable(a)||!isFusable(b)||!allies.includes(a)||!allies.includes(b))return false
  coins-=forgeCost
  allies.splice(allies.indexOf(b),1)
- a.core=b;a.design=forgeType(a,b);a.flare=0
+ a.core=b;a.design=forgeType(a,b);a.flare=0;a.pulses=0
  a.value+=b.value+forgeCost;a.burst=.62
  b.x=a.x;b.y=a.y;b.cell=a.cell;b.satellite=true
  clearMode();choice=0;focus=a
@@ -144,14 +214,6 @@ function extraVolley(a,e,near,dt){
  }
  if(a.flare>0)return
  a.flare=4
- const style=a.design,power=(a.lvl+b.lvl)*[5,3.5,2][style]
- const group=[e,...near.filter(v=>v!==e&&(style===0||nearBy(v,e,82)))].slice(0,style===0?3:6)
- for(const v of group){
-  emit([76,75,78][style],a,v,.8,style===0?'strike':'')
-  if(style===1)debuff(v,'slow',1.65)
-  if(style===2){soak(v,2.6);debuff(v,'freeze',.6)}
-  damage(v,power,a.id,a,{direct:false})
- }
- effect(e,designs[style][2],style===0?32:85)
- sound.cue(['k76','k75','k78'][style],a.x,.42)
+ a.pulses=min(corePulses,(a.pulses||0)+1)
+ pulseCore(a,e,near,false)
 }

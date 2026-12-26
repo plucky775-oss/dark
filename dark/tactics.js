@@ -111,7 +111,7 @@ function tapFusion(p){
  const from={cell:hit.cell,x:hit.x,y:hit.y}
  if(!fuse(keep,hit))return false
  flyCore(from,keep)
- message(keep.cell+'에 '+designs[keep.design][0]+' 완성 · '+from.cell+' 빈칸')
+ message(designs[keep.design][0]+' 완성 · 충전되면 아래 번개를 누르세요')
  return true
 }
 function tapField(p,tolerance=16){
@@ -125,6 +125,11 @@ function tapField(p,tolerance=16){
  }
  if(!anchor&&cutBud(p,max(43,2*tolerance)))return true
  if(state==='live'){
+  // A tap on the pedestal still opens upgrades. The lightning gem is separate.
+  if(!anchor){
+   const charged=nearest(allies.filter(u=>coreReady(u)&&p.y>=u.y+6&&nearBy(p,coreBadge(u),max(19,min(26,tolerance)))),p)
+   if(charged)return triggerCore(charged)
+  }
   const u=glowingHeroAt(p,tolerance)
   if(u){
    if(ultimate(u))return true

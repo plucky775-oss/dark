@@ -113,7 +113,7 @@ const mobile=(()=>{
   if(pane==='unit')detail.append(button('목록',()=>switchPane('build'),'pBack'))
   if(pane==='party'&&focus)detail.append(button('스킬 보기',()=>switchPane('cast'),'pCast'))
   detail.hidden=!detail.children.length
-  const name=focus?info(focus.id)[0]+(focus.lvl&&isTower(focus.id)?'  Lv.'+focus.lvl:''):''
+  const name=focus?.core?designs[focus.design][0]:focus?info(focus.id)[0]+(focus.lvl&&isTower(focus.id)?'  Lv.'+focus.lvl:''):''
   const summary=$('pSummary'),buy=shopBox.querySelector('.buy')
   summary.replaceChildren()
   if(pane==='cast'){
@@ -124,7 +124,7 @@ const mobile=(()=>{
   }else{
    const title=document.createElement('strong'),copy=document.createElement('small')
    title.textContent=name||(choice>0?info(choice)[0]:'장치를 선택하세요')
-   copy.textContent=buy.textContent.replace(title.textContent+' · ','')
+   copy.textContent=buy.textContent.replace(title.textContent+' · ','').replace(buy.firstElementChild?.textContent||'', '').trim()
    summary.append(title,copy)
    const tip=document.createElement('p')
    const pair=shopBox.querySelector('.pairGuide')
@@ -141,11 +141,13 @@ const mobile=(()=>{
   const side=$('fronts').hidden?'':$('fronts').textContent
   write(title.lastChild,$('roundLabel').textContent+(side?' · '+side:''))
   const armed=run.ops.armed
-  const tip=anchor?anchor.problem||$('placeNote').textContent:
+  const tip=focus?.core?designs[focus.design][0]+' · '+designs[focus.design][1]:
+   anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
    armed>=0?commands[armed].hint:
    choice===-1?'영웅을 옮길 푸른 칸을 누르세요':
-   focus?info(focus.id)[0]+(isTower(focus.id)?' · '+focus.cell+'  Lv.'+focus.lvl+' · '+statText(focus.id-79,focus.lvl):' · '+affinityText(focus.id)):
+   focus?info(focus.id)[0]+(isTower(focus.id)?' · '+focus.cell+'  Lv.'+focus.lvl+' · '+specialties[focus.id-79]:' · '+affinityText(focus.id)):
+   isTower(choice)&&state==='ready'?info(choice)[0]+' · '+schools[schoolOf(choice)]+' · '+specialties[choice-79]:
    complete()?readable($('results')):
    run.interlude>clock?'다음 공격까지 '+Math.ceil(run.interlude-clock)+'초 · 유닛과 골드 유지':
    pane==='cast'?state==='ready'?'전투가 시작되면 지휘할 수 있어요':$('commandHelp').textContent:

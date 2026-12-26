@@ -101,6 +101,7 @@ function executeOrder(p){
     ops.breaks++;spectacle('시전 차단!',e,76,78,88)
    }
    damage(e,32+stage.wave*2+run.round*6,0,null,{combo:true,direct:false})
+   if(run.bossSlain)return true
   }
  }else if(i===2){
   for(const u of units){

@@ -41,15 +41,31 @@ function readySparkles(u){
 }
 function forgeArt(u,front){
  const t=fieldTime*2,color=designs[u.design][2]
+ const [,,,a,b]=designs[u.design]
  begin(u.x,u.y)
  if(!front){
-  halo(0,-34,60,color,.38);sigil(37,t*.36,color,8)
+  halo(0,-34,60,color,.38);sigil(37,t*.36,color,5+a)
+  // Each wing carries the material and silhouette of one of the two schools.
   for(const s of [-1,1]){
    begin(0,-34,s*.07*sin(t),s,1)
+   const family=s<0?a:b,accent=['#ffd36d','#ff9754','#98f8ff','#9dffb6','#dfadff'][family]
    for(let i=0;i<3;i++){
     begin(16,-2+i*8,i*.26)
-    path('M0 4L10 -11L27 -18L17 -3L8 3Z','#453049',gold,1.4)
-    poly(color,4,1,12,-9,23,-14,14,-3);end()
+    if(family===0){
+     path('M0 4L10 -11L27 -18L17 -3L8 3Z','#453049',gold,1.4)
+     poly(color,4,1,12,-9,23,-14,14,-3)
+    }else if(family===1){
+     flame(12,-2,t+i*.33,.75);gem(10,0,4,accent)
+    }else if(family===2){
+     begin(14,-8,.72);gem(0,0,7,accent,2.7);end()
+    }else if(family===3){
+     path('M0 3Q18 -20 31 -16Q22 -13 15 -2L22 -4Q10 6 0 3Z','#145853',accent,1.5)
+     ln(cream,1,3,1,18,-10)
+    }else{
+     el(14,-6,8,8,'#442567',accent,1)
+     gem(14,-6,5,color,1.6)
+    }
+    end()
    }
    end()
   }
@@ -208,4 +224,26 @@ function incidentLabel(){
   box.style.setProperty('--alert',color)
   box.firstChild.textContent=msg;box.lastChild.textContent=desc
  }
+}
+
+// Charge segments are separate from the level gems. The lightning sigil
+// becomes a live tap target only when all five segments are lit.
+function drawCoreCharge(u){
+ const b=coreBadge(u),color=designs[u.design][2],ready=coreReady(u)
+ const pulse=.5+.5*sin(glowTime*4)
+ begin(b.x,b.y)
+ if(ready){
+  halo(0,0,32,color,.58+.35*pulse)
+  outlineHex(0,0,17,'#0d122d',color,2.2)
+  outlineHex(0,0,14,null,'#ffffd699',1)
+  poly(cream,-1,-11,7,-11,1,-2,8,-2,-6,12,-2,2,-9,2)
+  if(!reducedMotion())star(13,-7,2+pulse*3,color,glowTime)
+ }else{
+  for(let i=0;i<corePulses;i++){
+   const x=(i-2)*8
+   ln('#081024',6,x-2,-4,x+2,-4)
+   ln(i<u.pulses?color:'#47516c',3,x-2,-4,x+2,-4)
+  }
+ }
+ end()
 }

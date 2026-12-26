@@ -41,7 +41,10 @@ function spawn(id,d=0,extra=false,entry=null,lane=entry?.lane??0){
  const profile=boss&&waves[(id-60)*5-1].boss
  const base=boss?(run.endless?profile.endlessHp:profile.hp):stage.baseHp*stats.hp
  const baseHP=Math.round(base*strength(round,boss)*(elite?1.55:1))
- const life=boss?baseHP:enemyHealth(baseHP,entry)
+ // Denser campaign waves keep all squads and their bounties. Scale only
+ // regular enemies, after determining the original formation bonuses.
+ const density=stage.wave===1?.59:.70
+ const life=boss||run.endless?baseHP:max(1,Math.round(enemyHealth(baseHP,entry)*density))
  let [x,y]=pos(d,lane)
  let e={id,x,y,d,lane,seq:++serial,round,elite,hp:life,max:life,stats,boss,extra,t:0,age:0,step:0,face:gateSide(lanes[lane].points[0])==='동쪽'?-1:1,anim:2,
   hit:0,freeze:0,stun:0,slow:0,wet:0,fire:0,fireCD:0,shield:0,cd:cycles[id]??Infinity,
@@ -65,7 +68,7 @@ function refund(e){
 }
 function heal(e,f,fraction){
  if(!live(f))return
- let actual=min(f.max-f.hp,f.max*fraction)
+ let actual=min(f.max-f.hp,f.max*fraction*(f.ailments?.[15]?.left>0?.5:1))
  f.hp+=actual
  if(actual>0)emit(e.id,e,f,.91,'heal')
 }
@@ -87,7 +90,14 @@ function perish(e,suicide=false){
  if(e.treasure){coins+=65;sound.cue('coins',e.x);message('보물 고블린 처치 · +65 G');effect(e,gold,65)}
  if(!e.extra&&!suicide){
   reward(e)
-  if(e.boss)sound.creature(i,e.x)
+  if(e.boss){
+   sound.creature(i,e.x)
+   if(!run.endless&&stage.boss&&i===60+chapterOf(stage.wave)&&state==='live'&&hp>0){
+    run.bossSlain=true
+    finishBattle(true)
+    return
+   }
+  }
   else if(e.stats.gold)sound.cue('coins',e.x,.23,1.04+(i%5)*.06)
  }
  if(mark===e)mark=null
@@ -106,7 +116,7 @@ function cancelCharge(e){
  emit(78,e,e,1.3,'interrupt');return true
 }
 function purify(e){
- e.stun=e.freeze=e.slow=e.fire=e.wet=e.fireCD=0;e.ailments={}
+ e.stun=e.freeze=e.slow=e.fire=e.wet=e.fireCD=e.firePower=0;e.chill=e.cracked=e.frostHits=0;e.ailments={}
 }
 function soak(e,time){
  e.wet=max(e.wet,time)
@@ -135,6 +145,7 @@ function startRush(e,distance,duration,delay=0,charge=false){
   proc(e)
  }
  e.rush={distance,duration,elapsed:-delay,charge}
+ if(distance<=-46&&e.d>18)e.rush.lift=min(25,abs(distance)*.24)
  if(ids(e.id,14,51,32,43))e.anim=0
 }
 function rushStep(e,dt){
@@ -154,7 +165,7 @@ function rewind(e){
 // A direct hit can be dodged. A splash, a secondary arc and an ailment tick
 // are different events, even if all four originated from the same turret.
 function damage(e,amount,id,origin=null,flags={}){
- if(!e||e.hp<=0||amount<=0)return false
+ if(run.bossSlain||!e||e.hp<=0||amount<=0)return false
  amount*=damageBonus(e,id,flags.dot,origin)
  let i=e.id,hit=!flags.dot&&!flags.combo,lightning=id===76||id===81,pierce=id===82
  if(e.egg){e.hp-=amount;e.hit=.16;if(e.hp<=0)perish(e);return false}
@@ -192,6 +203,7 @@ function damage(e,amount,id,origin=null,flags={}){
   if(e.sun)amount*=.7
  }
  if(e.wet>0)amount*=1.2
+ if(e.cracked>0)amount*=1.18
  if(e.boss&&e.guard&&live(e.guard)&&nearBy(e,e.guard,144)){
   let g=e.guard
   amount*=.5;g.hp-=amount;g.hit=.16
@@ -210,6 +222,9 @@ function damage(e,amount,id,origin=null,flags={}){
  if(i===31&&lightning){e.haste=1;proc(e)}
  if(i===35&&hit&&isTower(origin?.id)&&++e.count%5===0){lock(e,origin,2);e.anim=0}
  if(i===46&&e.first){e.first=e.flying=false;proc(e)}
+ if(flags.dot&&amount>0){
+  e.tickHP=e.hp;e.tickAt=clock;e.tickTint=flags.burn?'#ffab43':'#c7ff6c'
+ }
  if(e.grove)amount=min(amount*.10,max(0,e.hp-e.grove.floor))
  e.hp-=amount;e.hit=.16
  if(e.boss&&!e.ascended&&e.hp<=e.max*.5){
@@ -385,7 +400,7 @@ function bossStep(e,dt){
  }
  if(e.healing>0){
   if(e.wet>0)e.healing=0
-  else{e.hp=min(e.max,e.hp+e.max*.03*min(dt,e.healing));e.healing=max(0,e.healing-dt)}
+  else{e.hp=min(e.max,e.hp+e.max*(e.ailments?.[15]?.015:.03)*min(dt,e.healing));e.healing=max(0,e.healing-dt)}
  }
 }
 function heroCast(u,at){
@@ -405,14 +420,15 @@ function heroCast(u,at){
  let near=foes.filter(f=>live(f)&&nearBy(at,f,id===77?120:96))
  if(id===76)near.sort((a,b)=>gap(a,at)-gap(b,at)).splice(6)
  for(let f of near){
+  if(run.bossSlain)return
   if(id===74){soak(f,6);debuff(f,'slow',6);infuse(f,74)}
   if(id===76){
    emit(id,u,f,.87,'strike')
-   if(damage(f,90,id,u,{direct:false,chain:f!==near[0]})&&f.wet>0)debuff(f,'stun',1)
+   if(damage(f,180,id,u,{direct:false,chain:f!==near[0]})&&f.wet>0)debuff(f,'stun',1)
   }
-  if(id===77){infuse(f,77);if(!f.boss)startRush(f,-96,.46)}
-  if(id===99){f.shield=0;damage(f,80,id,u,{direct:false})}
-  if(id===78&&damage(f,60,id,u,{direct:false}))debuff(f,'freeze',f.wet>0?3.5:2.5)
+  if(id===77){infuse(f,77);if(!f.boss)startRush(f,-132,.56)}
+  if(id===99){f.shield=0;damage(f,160,id,u,{direct:false})}
+  if(id===78&&damage(f,120,id,u,{direct:false}))debuff(f,'freeze',f.wet>0?3.5:2.5)
  }
 }
 function range(u){
@@ -446,7 +462,7 @@ function allyStep(u,dt){
  let near=foes.filter(e=>e.hp>0&&!untargetable(e)&&nearBy(u,e,range(u))).sort(ordered)
  let e=aim(u,near)
  if(u.core)extraVolley(u,e,near,dt)
- if(!e||e.hp<=0)return
+ if(run.bossSlain||!e||e.hp<=0)return
  let theta=atan2(e.y-(e.boss?35:19)-(u.y+(hero?-33:pivot(id-79,u.lvl)*turretSize(u))),e.x-u.x),delta=theta-u.ang
  u.ang+=atan2(sin(delta),cos(delta))*(1-exp(-dt*17));u.face=e.x<u.x?-1:1
  if(!hero){
@@ -454,9 +470,9 @@ function allyStep(u,dt){
   return
  }
  if(u.auto&&u.skill<=0)heroCast(u,e)
- if(u.cd>0||e.hp<=0)return
+ if(run.bossSlain||u.cd>0||e.hp<=0)return
  u.cd=(run.gear===9?.84:1)*(u.rank===2?.84:1);u.anim=0
- shots.push({x:u.x,y:u.y-39,origin:u,wait:.31,to:e,color:hcols[heroIndex(id)],id,life:.26,span:.26,level:1,power:20})
+ shots.push({x:u.x,y:u.y-39,origin:u,wait:.31,to:e,color:hcols[heroIndex(id)],id,life:.26,span:.26,level:1,power:40})
 }
 function fieldStep(e,dt){
  let blocked=false,inside=false,ice=false
@@ -481,17 +497,18 @@ function fieldStep(e,dt){
  }
  if(inside){
   if(e.fire<=0){e.fireCD=.25;ignite(e)}
-  e.fire=2
+  e.fire=2;e.firePower=16
  }
  if(inside||e.fire>1e-6){
   e.fireCD-=dt
-  if(e.fireCD<=1e-6){damage(e,8,75,null,{burn:true,dot:true,direct:false});e.fireCD+=.25}
+  if(e.fireCD<=1e-6){damage(e,e.firePower||8,75,null,{burn:true,dot:true,direct:false});e.fireCD+=.25}
   if(!inside)e.fire=max(0,e.fire-dt)
+  if(!e.fire)e.firePower=0
  }
  return blocked?0:ice?1.35:1
 }
 function moveFactor(e){
- let i=e.id,f=(e.slow>0?.75:1)*(e.tailwind||e.breeze>0?1.25:1)
+ let i=e.id,f=(e.chill>0?(e.boss?.72:.55):e.slow>0?.75:1)*(e.tailwind||e.breeze>0?1.25:1)
  if(e.rankType==='runner')f*=i===2?1.15:1.65
  if(e.rankType==='captain')f*=.89
  if(i===20)f*=1+.1*e.count
@@ -506,7 +523,7 @@ function moveFactor(e){
  if(e.haste>0)f*=i===10?2:ids(i,2,45)?1.4:1.5
  return run.ops.fx.length?f*iceFactor(e):f
 }
-const decayKeys=['hit','freeze','stun','slow','wet','hidden','veil','taunt','armored','haste','rest','breeze']
+const decayKeys=['hit','freeze','stun','slow','chill','cracked','wet','hidden','veil','taunt','armored','haste','rest','breeze']
 function enemyStep(e,dt){
  e.age+=dt
  for(let k of decayKeys)if(e[k]>0)e[k]=max(0,e[k]-dt)

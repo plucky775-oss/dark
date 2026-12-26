@@ -1,6 +1,8 @@
-// Preserve the full 8-second upgrade choice at 3× on the shortest wave.
-// Scale the schedule, including events, independently of combat speed.
-const assaultSeconds=[26,40,43,44,47,48,49,51,53,56,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98].map(seconds=>Math.max(24.75,seconds*.9))
+// Shorter assaults leave room for enemy travel time and a longer boss duel.
+// Movement, targeting and cooldowns use the normal simulation clock.
+const standardSpans=[26,40,43,44,47,48,49,51,53,56,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98].map(seconds=>Math.max(24.75,seconds*.9))
+const assaultSeconds=standardSpans.map((span,i)=>span*(i===0?.44:.46))
+function assaultSpan(){return (run.endless?standardSpans:assaultSeconds)[stage.wave-1]}
 const gifts=[
  ['선발대','전투 시작 시 65 G를 받습니다.'],
  ['정밀 조준','모든 방어장치의 사거리가 12% 늘어납니다.'],
@@ -97,7 +99,7 @@ function openingEntry(entry,k,j,n){
 }
 function makeAssault(r,from){
  planIncidents(r,from)
- const w=stage,span=assaultSeconds[w.wave-1],base=run.endless?(r-1)%5+1:r
+ const w=stage,span=assaultSpan(),base=run.endless?(r-1)%5+1:r
  let boss=run.endless?(r%5?0:61+((r/5-1)%12)):r===5&&w.boss?60+w.wave/5:0
  // Preserve the first encounter, alternate formations and compress the middle of each pack.
  let group=[]
@@ -119,7 +121,7 @@ function makeAssault(r,from){
   }
  }
  // Spread out Nibel and the freeze casters so that both cannot lock the line at once.
- const bossArrival=boss===71?.44:.62
+ const bossArrival=run.endless?(boss===71?.44:.62):(boss===71?.36:.50)
  const last=group.at(-1),duration=span-(r===5&&!run.endless?0:3)
  const factor=duration/(group.reduce((v,e)=>v+e.gap,0)-last.gap)
  let at=from
@@ -256,12 +258,14 @@ function infuse(e,element){
  }
 }
 function spectacle(name,z,a,b,r){
+ // Consolidate overlapping reaction captions without suppressing hits.
+ if(a!==b&&run.fx.some(f=>f.name===name&&clock-f.start<.9&&nearBy(f,z,145)))return
  if(run.fx.length>=14)run.fx.shift()
  run.fx.push({name,x:z.x,y:z.y,a,b,r,start:clock})
 }
 // Stage saves store the energy still needed in u.ult. Final evolution grants
 // the first charge. A full charge is held indefinitely, even on auto.
-const ultimateCost=45
+const ultimateCost=90
 const ultimateReady=u=>state==='live'&&isHero(u.id)&&u.rank===2&&u.ult===0&&!u.dest&&u.stun<=0
 function ultimate(u){
  if(!ultimateReady(u)||!allies.includes(u))return false
@@ -281,13 +285,14 @@ function ultimate(u){
  spectacle(ultimates[heroIndex(id)][0],center,id,id,165)
  emit(id,u,center,1.95);sound.invocation(id,center.x)
  for(let f of points){
+  if(run.bossSlain)break
   if(id===73)debuff(f,'stun',3)
   if(id===74){soak(f,9);debuff(f,'slow',7);if(!f.boss)startRush(f,-120,.5)}
   if(id===76&&f.wet>0)debuff(f,'stun',2.2)
   if(id===99){f.shield=0;debuff(f,'stun',2)}
   if(id===78)debuff(f,'freeze',f.wet>0?6:4)
   if(f!==center)emit(id,center,f,.57)
-  damage(f,[88,48,158,114,50,66,94][heroIndex(id)],id,u,{direct:false})
+  damage(f,2*[88,48,158,114,50,66,94][heroIndex(id)],id,u,{direct:false})
  }
  hud();return true
 }
