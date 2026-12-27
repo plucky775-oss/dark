@@ -1,7 +1,7 @@
 // Mouse hover previews the strike. Touch users can tap or hold, slide and release.
 // Capture lives on the original node, even when moving across the map.
 const handKey=$('godHand'),handLabel=handKey.querySelector('span')
-const handHint='길게 눌러 조준 · 범위 안 아군 1기 무작위 폭발'
+const handHint='범위 내 적 전체 피해 · 아군이 있으면 무작위 1기 희생'
 let discardHandClick=false
 function syncHand(){
  const wait=handWait(),armed=!!handAim
@@ -106,15 +106,19 @@ function sunCircle(r,t){
  }
 }
 function handNote(x,y,text,color){
- const s=min(2.1,max(1.12,750/board.clientWidth))
- begin(max(132*s,min(960-132*s,x)),y,0,s,s/mobile.projection)
+ c.save();c.font='bold 15px sans-serif'
+ const width=c.measureText(text).width+24
+ c.restore()
+ const s=min(2.1,928/width,max(1.12,750/board.clientWidth)),edge=width*s/2+6
+ begin(max(edge,min(960-edge,x)),y,0,s,s/mobile.projection)
  deckMark(0,0,text,color)
  end()
 }
 function drawHandTarget(){
  const p=handAim.point,t=reducedMotion()?0:glowTime*.28
  if(!p){
-  handNote(480,36,handHint,'#ffe4a1')
+  handNote(480,38,'길게 눌러 조준 · 손을 떼면 범위 내 적 전체 피해','#ffe4a1')
+  handNote(480,38+56/mobile.projection,'범위 안에 아군이 있으면 무작위 1기가 사라집니다','#ffb1a3')
   return
  }
  const friends=handAllies(p)
@@ -147,9 +151,9 @@ function drawHandTarget(){
   el(gate.x,gate.y,45,32,'#06453555','#85ffdc',4)
   deckMark(gate.x,gate.y,'봉인','#85ffdc',mobile.enabled?1.6:1.12)
  }
- const risk=friends.length>1?friends.length+'기 중 1기 폭발':friends.length?'1기 폭발':'안전'
+ const risk=friends.length>1?'아군 '+friends.length+'기 중 무작위 1기 희생':friends.length?'아군 1기 희생':'아군 피해 없음'
  const y=p.y>190?p.y-155:p.y+155
- handNote(p.x,y,'적 '+targets.length+'명  ·  아군 '+risk,friends.length?'#ffab98':'#a0ffde')
+ handNote(p.x,y,'적 '+targets.length+'명 피해  ·  '+risk,friends.length?'#ffab98':'#a0ffde')
 }
 
 // Procedural gilded gauntlet. Separate knuckles and overlapping finger plates
@@ -236,7 +240,7 @@ function drawHandLoss(u,t,still){
   const name=u.core?forgeName(u):info(u.id)[0]
   begin()
   c.globalAlpha=sat((1.28-t)*3)
-  handNote(u.x,max(34,u.y-54-(still?0:22*h)),name+' 폭발','#ffaaa0')
+  handNote(u.x,max(34,u.y-54-(still?0:22*h)),name+' 희생','#ffaaa0')
   end()
  }
 }

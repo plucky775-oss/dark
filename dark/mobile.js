@@ -28,7 +28,8 @@ const mobile=(()=>{
    place('pRun','go','speed','gridMode','godHand','supportKey','supportDock')
    place('pModes','forge')
    place('pCards','shop')
-   place('pPanel','mergeHint','orders','commands','perkBar')
+   place('pPanel','mergeHint','orders','perkBar')
+   place('pView','tactics')
    pane=!choice&&!focus?'cast':isHero(choice)?'party':'build'
    window.scrollTo(0,0)
   }else{
@@ -91,7 +92,7 @@ const mobile=(()=>{
   if(!enabled)return
   const shopBox=$('shop'),detail=$('pDetail')
   detail.replaceChildren()
-  if(run.ops.armed>=0||castHero||!focus&&!choice)pane='cast'
+  if(castHero||!focus&&!choice)pane='cast'
   else if(focus&&isTower(focus.id))pane='unit'
   else if(isHero(choice)||isHero(focus?.id)&&pane!=='cast')pane='party'
   else if(pane==='unit'||!focus&&isTower(choice))pane='build'
@@ -168,9 +169,17 @@ const mobile=(()=>{
    state==='ready'?(showGrid?'빈 육각 칸 '+(buildCells.length-towerList().length)+'개 · 보스까지 유닛과 골드 유지':'장치를 고르거나 격자를 켜세요'):
    $('progress').textContent+'  ·  '+$('elapsed').textContent+($('reserve').hidden?'':'  ·  '+$('reserve').textContent)
   write($('pTip'),tip)
-  if(shell.classList.contains('drafting')!==!!run.draft)shell.classList.toggle('drafting',!!run.draft)
+  shell.classList.toggle('drafting',!!run.draft&&state!=='ready')
  }
  const readable=node=>Array.from(node.childNodes,n=>n.textContent.trim()).filter(Boolean).join('  ')
+ // A pause owned by this menu must not resume a manually paused game
+ // or a different run. Nested dialogs maintain their own simulation lock.
+ let pausedRun=null
+ menu.addEventListener('close',()=>{
+  if(menu.open)return
+  if(pausedRun===run&&state==='pause'){state='live';hud();updateOrders()}
+  pausedRun=null
+ })
  function showMenu(browsing=false){
   closeSupport()
   if(!browsing&&(blastAim||handAim))stopBuilding()
@@ -181,6 +190,12 @@ const mobile=(()=>{
    if(node.hidden||!node.textContent||node.nextElementSibling?.classList.contains('team'))continue
    const row=document.createElement('p');row.textContent=readable(node);intel.append(row)
   }
+  if(!browsing&&state==='live'){
+   pausedRun=run
+   state='pause'
+   hud()
+  }
+  $('menuPause').hidden=state!=='pause'
   showAutoSetting();updateOrders()
   sound.stop();menu.showModal();menu.scrollTop=0
  }

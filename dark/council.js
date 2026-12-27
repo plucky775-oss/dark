@@ -1,6 +1,17 @@
 // The dialog suspends simulation time without changing the player's pause setting.
 const book=$('council')
 const crestColors=['#87ef9d','#ffd685','#70eaff','#b79dff','#ff9672','#f5ba68','#b184ff','#ffd493','#75ffdd','#ffe79b','#9fdfff','#de8aff']
+const giftIcons=[9,8,6,1,11,0,2,5,4]
+function showGift(){
+ const badge=$('prepareGift'),i=run.gift
+ if(badge.dataset.gift===String(i))return
+ badge.dataset.gift=i
+ const k=i<0?9:giftIcons[i]
+ const name=i<0?'능력 선택':gifts[i][0]
+ badge.innerHTML=crest(k,crestColors[k])+'<span>'+name+'</span>'
+ badge.title=i<0?'이번 스테이지의 특수 능력을 선택하세요':name+' · '+gifts[i][1]
+ badge.setAttribute('aria-label',i<0?name:'특수 능력 · '+badge.title)
+}
 const clockText=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
 function crest(k,col){
  const icons=[
@@ -25,6 +36,8 @@ let displayedOffer
 function showAutoSetting(){
  $('pAuto').textContent='자동 강화 '+(handsFree?'켜짐':'꺼짐')
  $('pAuto').setAttribute('aria-pressed',String(handsFree))
+ $('autoNote').textContent=handsFree?'매번 금색 추천을 바로 적용합니다.':
+  run.draft?'켜면 남은 강화 '+(run.waiting+1)+'개도 금색 추천으로 바로 적용합니다.':'시간 제한 없이 직접 고릅니다.'
 }
 $('pAuto').onclick=()=>{
  handsFree=!handsFree
@@ -33,7 +46,7 @@ $('pAuto').onclick=()=>{
  showAutoSetting();drawUpgradeBar()
 }
 function drawUpgradeBar(){
- const d=run.draft,box=$('livePicks')
+ const d=state==='ready'?null:run.draft,box=$('livePicks')
  if(displayedOffer!==d){
   displayedOffer=d
   $('perkBar').hidden=box.hidden=!d
@@ -48,13 +61,11 @@ function drawUpgradeBar(){
     b.innerHTML=crest(k,crestColors[k])+'<span><strong>'+name+'</strong><small>'+perkBrief[i]+'</small></span>'
     box.append(b)
    }
-   box.append(Object.assign(document.createElement('i'),{className:'pickTime'}))
   }
  }
  if(d){
-  const text=Math.ceil(d.left)+'초 뒤 금색 강화 자동 적용'
+  const text=run.waiting?'직접 선택 · '+(run.waiting+1)+'회 남음':'직접 선택 · 시간 제한 없음'
   if($('pickClock').textContent!==text)$('pickClock').textContent=text
-  box.lastChild.style.transform='scaleX('+sat(d.left/d.duration)+')'
  }
 }
 // Preview just the roads. Browsing the picker never registers a discovery
@@ -159,7 +170,7 @@ function openCouncil(tab,{mapId,batch=1}={}){
  $('kicker').textContent=(run.endless?'∞ 무한 방어':waveLabel(stage.wave))+'　·　'+battleMap.map
  if(tab==='bonuses'){
   $('cTitle').textContent='공세 강화'
-  $('lead').textContent='첫 웨이브에서는 2~5차 공세에, 이후에는 3차 공세에 하나를 고르세요. 8초가 지나면 금색으로 표시한 강화를 받습니다. 자동 강화를 켜면 즉시 받습니다.'
+  $('lead').textContent=(run.endless?'2차 공세부터 매 공세마다': '첫 웨이브에서는 2~5차 공세에, 이후에는 3차 공세에')+' 강화 기회를 얻습니다. 자동 강화가 꺼져 있으면 시간 제한 없이 직접 고릅니다. 켜면 대기 중인 강화까지 금색 추천으로 즉시 적용합니다.'
   const list=run.perks.length?run.perks:perks.map((_,i)=>i)
   box.className='codex'
   for(const i of list){
@@ -237,7 +248,7 @@ function openCouncil(tab,{mapId,batch=1}={}){
   $('cTitle').textContent=run.gift<0?'특수 능력을 하나 고르세요':'이번 스테이지의 특수 능력'
   $('lead').textContent=run.gift<0?'무작위로 뽑힌 세 가지 중 하나를 고르면 스테이지가 끝날 때까지 유지됩니다.':'새 전투를 준비할 때 다시 선택할 수 있습니다.'
   for(let i of run.gift<0?run.options:[run.gift]){
-   const b=card([9,8,6,1,11,0,2,5,4][i],...gifts[i],run.gift<0?'선택':'적용 중',()=>{
+   const b=card(giftIcons[i],...gifts[i],run.gift<0?'선택':'적용 중',()=>{
     if(!chooseGift(i))return
     book.close();sound.cue('up');shop();hud()
    })
@@ -321,12 +332,13 @@ function battleInfo(){
  $('bonuses').textContent='공세 강화 '+run.perks.length
  updateDeck()
  $('infinity').disabled=!clears[60]
- $('infinity').textContent=run.endless?'∞ 전장 변경':'∞ 무한 모드'
- $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'스테이지 12 승리 후 열립니다'
+ showGift()
+ $('infinity').firstElementChild.textContent=run.endless?'∞ 전장 변경':'∞ 무한 모드'
+ $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'스테이지 12 승리 후 개방'
  $('blessing').innerHTML=run.gift<0?sparkIcon+'능력 선택':'능력 · '+gifts[run.gift][0]
  $('blessing').classList.toggle('bright',run.gift<0)
  $('relic').textContent=run.gear<0?'전설 장비 '+collection.owned.length:'장비 · '+relics[run.gear][0]
- $('roundLabel').textContent=run.endless?'∞ '+run.round+'차':'WAVE '+waveOf(stage.wave)+'/5 · 공세 '+run.round+'/5'
+ $('roundLabel').textContent=run.endless?'∞ '+run.round+'차 공세':'WAVE '+waveOf(stage.wave)+'/5 · '+run.round+'차 공세'
  $('waveTicks').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<=(run.endless?(run.round-1)%5:waveOf(stage.wave)-1)?'hot':'')+'"></i>').join('')
  updateTime()
  const box=$('results'),ended=complete()

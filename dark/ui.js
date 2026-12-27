@@ -281,8 +281,8 @@ function switchView(val){
  if(!stage)return
  touring=false;$('switch').disabled=false;$('atlas').hidden=true;$('world').classList.remove('sel')
  if(!val)catalog(group,selected)
- active=val;$('guideKey').hidden=!val;mobile.view();$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투로 돌아가기'}
-$('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>switchView(!active)
+ active=val;$('guideKey').hidden=!val;mobile.view();$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').hidden=val}
+$('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>switchView(true)
 window.addEventListener('keydown',e=>{if($('story').open||$('archive').open||$('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function galleryLine(id,index){
  if(guardianOf(id))return
