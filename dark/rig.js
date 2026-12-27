@@ -38,7 +38,8 @@ const guardians=[
 ]
 const guardianOf=id=>guardians[id-100]
 hcols.push(...guardians.map(g=>g.color))
-const isHero=id=>id>=73&&id<=78||id===99||!!guardianOf(id)
+const humanHero=id=>id>=73&&id<=78||id===99
+const isHero=id=>humanHero(id)||!!guardianOf(id)
 const isTower=id=>id>=79&&id<=98
 const heroIndex=id=>id>=99?id-93:id-73
 // All combat art is anchored to the feet. Collision, path length and weapon
@@ -49,6 +50,10 @@ const bossArtScale=e=>1.18*bossSize(e)
 const aimHeight=e=>e.boss?35*bossSize(e):19
 function insideEnemy(e,p){
  const scale=bossSize(e)
+ if(e.id===72){
+  const frame=noxFrame(e)
+  return abs(p.x-e.x)<36*scale*frame.x&&p.y<=e.y+12*scale*frame.y&&p.y>e.y-145*scale*frame.y
+ }
  return abs(p.x-e.x)<(e.boss?36*scale:22)&&p.y<=e.y+12*scale&&p.y>e.y-(e.boss?88*scale:51)
 }
 // In contact, the foot travels back at the speed of the ground.
@@ -61,7 +66,6 @@ const cols=('77cf16 f56a23 c37a3c 9e43cb 885526 8391b8 f7a334 8b573b e31552 b39d
 const ids=(i,...a)=>a.includes(i)
 function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=null){
  let u=attack,wind=u>=0&&u<.4?sin(PI*u/.4):0,a=u>=.28&&u<=1?pow(sin(PI*pow((u-.28)/.72,.58)),2):0
- let blink=max(.09,min(1,abs((t+id*.357)%3.47-.22)*13))
  begin(x,y,0,size)
  shadow(0,1,id>=73?24:30,.58)
  c.translate(-hit*4*face,0)
@@ -80,8 +84,8 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
    end()
    gem(0,-4,5,g.color,1.35)
   }
-  else if(id===99)drawAurel(t,p,m,wind,a)
-  else if(id>=73)hero(id,t,p,m,wind,a,blink)
+  else if(id===99)drawAurel(t,p,m,wind,a,!!stateData?.dest)
+  else if(id>=73)hero(id,t,p,m,wind,a,!!stateData?.dest)
   else monster(id,t,p,m,wind,a,u,stateData)
   if(id>=73&&id!==99&&u>.38&&u<.84){
    begin(13,-36,-.75+3*(u-.38))

@@ -95,6 +95,12 @@ function forgeArt(u,front,seconds=fieldTime){
  end()
 }
 function ascendedArt(e,t,age){
+ if(e.id===72){
+  begin(e.x,e.y,0,e.boss?bossArtScale(e):1)
+  noxWings(t,age)
+  end()
+  return
+ }
  const [,,color]=forms[e.id-61],j=e.id-61
  begin(e.x,e.y,0,e.boss?bossMagnification:1)
  halo(0,-51,84,color,.55);sigil(48,t,color,5+j%4)

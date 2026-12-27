@@ -349,6 +349,7 @@ function deploy(x,y){
   if(heroOn(point,focus))return message('다른 영웅이 있는 칸입니다.')
   if(repairing(focus))return message('영웅 회복 중')
   if(focus.move>0)return message('아직 이동할 수 없습니다.')
+  if(humanHero(focus.id))focus.step=0
   sound.cue('rush',x,.49);focus.dest={x:point.x,y:point.y,d:point.d,lane:point.lane,cell:point.key};focus.move=8;choice=0;shop();return
  }
  if(!available(choice))return message('아직 합류하지 않은 유닛입니다.')
@@ -453,6 +454,10 @@ function finishBattle(won){
  presentResult(won,stars)
  sound.outcome(won,run.unlocked,won&&run.lastStrike?.life>1)
 }
+const enemyScale=u=>u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68
+const heroScale=u=>.77+.042*u.rank
+const fieldArtScale=projection=>projection>1.01?min(1.14,Math.sqrt(projection)):1
+const heroStepDistance=u=>humanFieldStride(heroIndex(u.id))*heroScale(u)*fieldArtScale(mobile.projection)
 function paintField(){
  c=bc;c.setTransform(1.6,0,0,1.6,0,0);c.lineJoin=c.lineCap='round'
  if(!bg)return
@@ -462,18 +467,23 @@ function paintField(){
  if(focus&&!blastAim&&!handAim){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawLinkPreview();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
- let enemy=u.id<73,s=enemy?u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
+ let enemy=u.id<73,s=enemy?enemyScale(u):isHero(u.id)?heroScale(u):turretSize(u)
  // A phone in portrait has more space between lanes. Keep silhouettes
  // round at their feet, with a small size increase for readability.
  const projection=mobile.projection
- if(projection>1.01){
-  const art=min(1.14,Math.sqrt(projection))
-  begin(u.x,u.y,0,art,art/projection);c.translate(-u.x,-u.y)
+ const framing=u.id===72?noxFrame(u):null
+ if(framing||projection>1.01){
+  const art=fieldArtScale(projection)
+  begin(u.x,u.y,0,framing?.x??art,framing?.y??art/projection);c.translate(-u.x,-u.y)
  }
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
- let target=enemy?min(1,u.vel/26):u.dest?1:0
+ let target=enemy?min(1,u.vel/(u.id===72||marchSteps[u.id]?10:26)):u.dest?1:0
+ if(u.dest&&humanHero(u.id)){
+  // Blend at each end of a move without changing the route or arrival time.
+  target=stepEase(min(u.step/PI,gap(u,u.dest)/heroStepDistance(u))/.46)
+ }
  if(!enemy&&isHero(u.id))el(u.x,u.y,20,7,'#122543bb',hcols[heroIndex(u.id)],2.6)
- if(u.egg>0){eggArt(u);if(projection>1.01)end();continue}
+ if(u.egg>0){eggArt(u);if(framing||projection>1.01)end();continue}
  if(u.rank)drawEvolved(u)
  if(ultimateReady(u))readyAura(u)
  if(u.ascended)ascendedArt(u,fieldTime,clock-u.changed)
@@ -487,7 +497,7 @@ function paintField(){
  }
  if(u.veil>0||!enemy&&repairing(u)){begin();c.globalAlpha=.33}
  if(u.treasure)goblinArt(u)
- else unit(u.id,u.x,u.y,s,t,u.step,target,u.anim,u.face,u.ang,u.lvl,u.hit/.16||0,enemy?u:null)
+ else unit(u.id,u.x,u.y,s,t,u.step,target,u.anim,u.face,u.ang,u.lvl,u.hit/.16||0,u)
  if(u.veil>0||!enemy&&repairing(u))end()
  if(enemy)statusArt(u,fieldTime)
  if(lifted)end()
@@ -517,10 +527,10 @@ function paintField(){
   const size=bossSize(u)
   gem(u.x,u.y-30*size,23*size,'#8edeff99',1.63);halo(u.x,u.y-32*size,34*size,'#91ffff',.58)
  }
- if(projection>1.01)end()
+ if(framing||projection>1.01)end()
  if(enemy){
  const size=bossSize(u),w=u.boss?68*bossMagnification:31
- const y=max(10,u.y-(u.boss?112*size:59)),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
+ const y=max(10,u.y-(framing?.bar??(u.boss?112*size:59))),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
  if(u.fromRift)gem(u.x-22,y,5,'#de90ff',1.35)
  if(u.elite)gem(u.x-38,y,4,'#ffb246',1.5)
  if(u.armor>0){

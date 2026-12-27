@@ -29,8 +29,9 @@ function cadence(i){
  return waves[i-1].newEnemy.role==='질주'?10:7
 }
 function monsterScale(i){
+ if(i===72)return 4.32
  if(ids(i,1,52,22))return 5.6
- if(ids(i,9,23,33,36,42,43,44,46,49,56,67,68,70,72))return 4.45
+ if(ids(i,9,23,33,36,42,43,44,46,49,56,67,68,70))return 4.45
  if(ids(i,61,62,63,64,65,66,69,71,40,48,60))return 4.85
  return 5.15
 }
@@ -130,8 +131,22 @@ const walkerArt={
  55:[28,22,29,23,27,14,48, 9], // ice claws
  60:[30,15,23,17,27,11,49,11], // void guard
  61:[36,21,31,26,27,16,47, 8], // old roots
- 66:[38,21,30,24,26,15,46, 8], // furnace pistons
- 72:[40,19,30,21,31,14,56,11]  // void king
+ 66:[38,21,30,24,26,15,46, 8]  // furnace pistons
+}
+// Only the upright fighters share the heel-to-toe motion. The short
+// boots, paws and peg still come from their own monster limb tiles.
+const marchSteps={}
+// The last two numbers are the heel and toe contacts measured from each
+// ankle, including the claws and the curved soles on the armored feet.
+for(const [id,rate,step,heel,toe] of [
+ [3,1.86,18,-.2,8.8], [4,1.76,19,1.1,8.6], [19,1.6,21,-1.7,8.5],
+ [20,1.82,20,.9,11.7],[24,2.07,22,-.7,9.4],[28,1.65,21,-2.2,9.9],
+ [29,1.99,19,-.6,8.9],[40,1.74,21,-2.5,10.6],[48,1.55,20,3.3,9.3],
+ [50,1.69,21,.8,10.6],[55,1.54,18,2.6,13.6],[60,1.62,22,1.3,10.2]
+]){
+ const [,,,,height,stance,shoulder]=walkerArt[id]
+ const sole=.168*height
+ marchSteps[id]={rate,step,reach:shoulder-13-sole,lane:stance*.45,sole,heel,toe}
 }
 function monsterPart(tile,x,y,width,height,portion=1){
  // A two-pixel gutter keeps neighbouring tiles out of filtered draws.
@@ -153,18 +168,17 @@ const raiment={
  20:['#243455','#d8ac53','#99beee'],24:['#562126','#c57736','#ff5525'],
  28:['#333246','#c5ab78','#d13f31'],29:['#543524','#cd9746','#8de65a'],
  40:['#89522b','#ffdd85','#87defd'],48:['#ddd5d3','#d49b3f','#ffdc5c'],
- 50:['#914225','#ffcf68','#fff2a6'],60:['#301b46','#ba9193','#b460ff'],
- 72:['#291839','#b79785','#d06aff']
+ 50:['#914225','#ffcf68','#fff2a6'],60:['#301b46','#ba9193','#b460ff']
 }
 function tasset(i,k,h,sway){
- const [ink,edge,light]=raiment[i],royal=ids(i,4,48,60,72)
+ const [ink,edge,light]=raiment[i],royal=ids(i,4,48,60)
  begin(1,0,sway*k,k*(royal?1.14:.95),h/20)
  const fold='M0 -4 L10 -4 Q11 5 14 14 L7 20 1 13Z'
  path(fold,grad(shade(ink,31),shade(ink,-38),-3,19),'#201326',1.15)
  path('M3 -1 L7 17 12 13 10 10 7 14Z',shade(ink,14),null)
  begin()
  c.clip(new Path2D(fold));c.globalAlpha*=.79
- body(i,6,9,37,41,i===72?.44:.3,.77)
+ body(i,6,9,37,41,.3,.77)
  end()
  ln(edge,.5,1,11,7,18.5,13.3,13,10,1)
  ln(edge,.23,3.2,12,7,16,11.4,12.4)
@@ -174,27 +188,39 @@ function tasset(i,k,h,sway){
  }
  end()
 }
-// The crown and hair are painted into Nox's breastplate. Split along the
-// collar, keep the full shoulder silhouette, and pin the smaller helm at the neck.
-function noxBust(t,lean,wind,attack){
- begin(-1,-3,0,66/120,60/120)
- c.translate(-60,-60)
- const cut='M0 27 Q23 35 37 40 L59 42 71 38 79 36 81 46 93 54 99 42 120 42'
+function marchLeg(i,side,hx,hy,p,m,restX,restY,wind){
+ const [tile,,,width,height]=walkerArt[i],spec=marchSteps[i]
+ const peg=i===19&&side<0,leg=i===19&&!peg?33:tile+1
+ const hip=hx+side*m*(cos(p-.16)-1.8)
+ const pose=plantedLeg(p,side,hip,hy,spec)
+ const mix=(from,to)=>from+m*(to-from)
+ const angle=peg?atan2(hx-restX,restY-hy):.35*atan2(.41*(hx-restX)+1.5+1.4*wind,.72*height)
+ const ax=mix(restX+spec.sole*sin(angle),pose.ax)
+ const clear=-pose.ay-(pose.foot<0?spec.heel:spec.toe)*sin(pose.foot)-spec.sole*cos(pose.foot)
+ plantedShade(ax+1,0,peg?4:width*.48,sat(clear*m/4))
  begin()
- c.clip(new Path2D(cut+' L120 120 0 120Z'))
- body(72,60,60,120)
- end()
- begin(74,53,-lean*.38+.018*sin(t*2.6)+.035*attack-.032*wind,.73)
- c.translate(-78,-53)
- c.clip(new Path2D('M0 0H120V53H94L92 55 74 49 60 58 56 62 33 50 0 47Z'))
- body(72,60,60,120)
- end()
+ if(side>0)c.globalAlpha*=.95
+ if(peg){
+  // The wooden peg pivots about its tip and never folds at the knee.
+  const y=mix(restY,-.65*clear),tilt=atan2(hip-ax,y-hy)
+  upperPart(leg,hip,hy-3,ax+height*.76*sin(tilt),y-height*.76*cos(tilt),width*.85)
+  begin(ax,y,tilt)
+  monsterPart(leg,-width*.37,-height,width,height)
+  end()
+ }else{
+  const ay=mix(restY-spec.sole*cos(angle),pose.ay)
+  const kx=mix(restX+height*.76*sin(angle),pose.kx)
+  const ky=mix(restY-height*.76*cos(angle),pose.ky)
+  upperPart(leg,hip,hy-3*(1-m),kx,ky,width*.85)
+  const shin=mix(angle,pose.shin),foot=mix(angle,pose.foot)
+  humanBoot({ax,ay,shin,foot},()=>monsterPart(leg,-width*.33,spec.sole-height,width,height))
+ }
  end()
 }
 function marcher(i,x,y,lean,p,m,w,a,b){
  const [tile,,,width,height,stance,,step]=walkerArt[i]
- const king=i===72,noble=king||i===60,robe=i===48||i===4
- const top=y+(king?17:15),ox=x-15*sin(lean)
+ const noble=i===60,robe=i===48||i===4
+ const top=y+15,ox=x-15*sin(lean)
  if(raiment[i]){
   begin(ox,top,lean)
   const skirt=noble||i===48?24:i===4?18:i===19?13:10
@@ -206,6 +232,10 @@ function marcher(i,x,y,lean,p,m,w,a,b){
   const leg=i===19&&far?33:tile+1
   const q=p+(far?0:PI),lift=max(0,sin(q))**2*m
   const hipX=ox+k*stance*.64,hipY=top+sin(lean)*stance*k*.6-1
+  if(m&&marchSteps[i]){
+   marchLeg(i,k,hipX,hipY,p,m,k*(stance+a*2.3),far?-1.35:0,w)
+   continue
+  }
   const px=k*(stance*(1-m*.32)+a*2.3)+step*stride(q)*m
   const py=-lift*(peg?4:stance>=14||robe||i===8?5:7)-(far?1.35:0)
   const kneeX=hipX*.41+px*.59+1.5+3.1*lift+w*1.4
@@ -224,7 +254,7 @@ function marcher(i,x,y,lean,p,m,w,a,b){
  }
  if(raiment[i]){
   begin(ox,top,lean*.5)
-  const h=king||i===48?23:i===60?19:i===4?17:i===19?14:10
+  const h=i===48?23:i===60?19:i===4?17:i===19?14:10
   for(let k of [1,-1])tasset(i,k,h,.035*sin(2.4*b+k)+.09*m*sin(p+k)+.16*w)
   if(noble||robe){
    const [ink,rim,light]=raiment[i]
@@ -232,7 +262,7 @@ function marcher(i,x,y,lean,p,m,w,a,b){
    path('M-6 1L5 1 4 16 0 22 -4 16Z',grad(ink,shade(ink,-25)),rim,.55)
    begin()
    c.clip(new Path2D('M-6 1L5 1 4 16 0 22 -4 16Z'))
-   body(i,0,10,43,43,king?.75:.64,.66)
+   body(i,0,10,43,43,.64,.66)
    end()
    ln(rim,.4,-3,6,0,10,3,6);gem(0,14,1.44,light,1.7)
    end()
@@ -241,15 +271,18 @@ function marcher(i,x,y,lean,p,m,w,a,b){
  }
 }
 function sentinel({i,t,p,m,b,w,a,col,u,near,e,guardian}){
- const huge=ids(i,6,25,55,61,66),king=i===72,shield=ids(i,3,28,50),caster=ids(i,4,48,60,72)
- const span=huge?1.32:king?1.25:1,sz=huge?60:i===4?58:51
- const x=1.15*sin(p)*m-3*w+(huge?6:4)*a
- const y=-walkerArt[i][6]+.92*b-(huge?1.55:2.2)*abs(sin(p))*m+3*w+1.5*a
- const lean=.037*cos(p)*m+.033*b+.04*m+.115*a-.102*w
- if(king||i===60||i===48||i===40){
-  if(king||i==48)sunDial(.16*t-1.6*a,x,y+(king?2:-4),king?30:25,col,king?12:18)
+ const huge=ids(i,6,25,55,61,66),shield=ids(i,3,28,50),caster=ids(i,4,48,60)
+ const span=huge?1.32:1,sz=huge?60:i===4?58:51
+ const marching=marchSteps[i]?m:0
+ const shift=marching?.75+.5*sin(2*p-.23)-.36*cos(p-.16):1.15*sin(p)
+ const bob=marching?.94*cos(2*p-.56):-(huge?1.55:2.2)*abs(sin(p))
+ const x=shift*m-3*w+(huge?6:4)*a
+ const y=-walkerArt[i][6]+.92*b*(1-.75*marching)+bob*m+3*w+1.5*a
+ const lean=(marching?.012:.037)*cos(p)*m+.033*b+.04*m+.115*a-.102*w
+ if(i===60||i===48||i===40){
+  if(i==48)sunDial(.16*t-1.6*a,x,y-4,25,col,18)
   begin(x-3,y+2,.12+sin(t*3)*.07+m*.19)
-  sprite('capes',king||i===60?3:0,0,0,56,50,457,52,5,485);end()
+  sprite('capes',i===60?3:0,0,0,56,50,457,52,5,485);end()
  }
  if(i==61||i==66){
   for(let j=-1;j<=1;j++){
@@ -262,7 +295,7 @@ function sentinel({i,t,p,m,b,w,a,col,u,near,e,guardian}){
  }
  if(guardian)guardianRoots(x,y,lean,p,m,a)
  else marcher(i,x,y,lean,p,m,w,a,b)
- const tool=({3:0,4:7,8:2,19:3,20:4,24:5,28:1,29:6,40:3,48:7,50:1,60:11,72:11})[i]
+ const tool=({3:0,4:7,8:2,19:3,20:4,24:5,28:1,29:6,40:3,48:7,50:1,60:11})[i]
  function arm(k){
   if(guardian)return guardianBranch(k,p,m,b,w,a)
   const right=k===1,armed=right&&tool!=null,hook=i===19&&!right
@@ -270,7 +303,7 @@ function sentinel({i,t,p,m,b,w,a,col,u,near,e,guardian}){
   const part=i===19&&right?32:tile
   const sx=k*span*14,sy=6
   const pick=armed&&i===8
-  const swing=-k*stride(p)*m*(pick?1.8:armed?3.2:5)
+  const swing=-k*(marching?cos(p-.34):stride(p))*m*(pick?1.8:armed?3.2:5)
   const reach=pick?29:huge?25:armed?(shield?25:27):hook?24:21
   const hx=k*reach+swing+(right?(shield?8:12):3)*a-5*w
   let hy=(huge||hook?22:armed?16:21)+b*1.2+cos(p)*m*k*2
@@ -294,10 +327,10 @@ function sentinel({i,t,p,m,b,w,a,col,u,near,e,guardian}){
   if(armed&&shield)forearm()
   if(armed){
    // Keep the inside point of the pick clear of the mole's snout.
-   const rest=pick?.69:shield?.06:king?.45:.18
+   const rest=pick?.69:shield?.06:.18
    const angle=rest+m*(pick?.055:.12)*sin(p)+.042*b-.64*w+a*(shield?.23:caster?.63:1.65)
    begin(hx,hy,angle)
-   const size=shield?39:king?64:tool===7||i===40?56:46
+   const size=shield?39:tool===7||i===40?56:46
    if(a>.08&&!shield&&near){
     begin();c.globalAlpha*=a*.75
     for(let j=0;j<7;j++){c.beginPath();c.arc(0,0,size*.73-j*1.1,-3+j*.14,-1.56);paint(null,j?col:cream,1);c.globalAlpha*=.7}end()
@@ -313,20 +346,12 @@ function sentinel({i,t,p,m,b,w,a,col,u,near,e,guardian}){
  }
  begin(x,y,lean)
  arm(1)
- if(king)noxBust(t,lean,w,a)
- else body(i,0,-3,sz,sz)
+ body(i,0,-3,sz,sz)
  arm(-1)
  if(i===8)halo(3,-19,10,gold,.5+.3*sin(t*9))
  if(i===55&&a>.01)shock(13,0,30+18*a,6,t,col)
  if(i===66)halo(6,9,17,gold,.25+w*.7)
  end()
- if(king){
-  for(let k=0;k<6;k++){
-   let q=k*TAU/6+.7*t+a*.95,xx=x+(39+5*a)*cos(q),yy=y+2+31*sin(q)
-   let clr=e&&e.hp/e.max<.35?'#ff404b':hcols[k]
-   halo(xx,yy,9,clr,.8);gem(xx,yy,3+w*1.2,clr,1.52)
-  }
- }
  if(i==61&&a>.01)for(let j=0;j<4;j++){
   begin((j-1.5)*18,2,.15*sin(j*4+t),.65,(guardian?1:-1)*a*.65)
   if(guardian)bit('arsenal',8,0,0,27,42,.52,.96)
@@ -705,7 +730,8 @@ function monster(i,t,p,m,w,a,u,e,guardian=false){
  begin()
  if(i===8&&e?.hidden){c.beginPath();c.rect(-95,-100,190,103);c.clip();c.translate(0,59*e.hidden)}
  if(i===16&&e?.t<3)c.globalAlpha*=.51
- if(walkerArt[i])sentinel(pose)
+ if(i===72)nox(pose)
+ else if(walkerArt[i])sentinel(pose)
  else if(animalLegs[i])beast(pose)
  else if(shellLegs[i])crawler(pose)
  else if(ids(i,32,42,69,14))serpent(pose)

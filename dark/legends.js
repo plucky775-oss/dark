@@ -230,15 +230,123 @@ function guardianPose(i,t,p,m,w,a){
  const x=-8-w*3+a*6
  return [x+8,y-5,x+(lion?22:24)+6*a,y-(lion?58:47)+2*b+4*w-3*a]
 }
-function hero(id,t,p,move,wind,a,blink){
+// One cycle starts with the far heel landing. Rates are steps per second.
+// Heel, toe and sole are offsets from each painted boot's ankle pivot.
+const humanSteps=[
+ {rate:1.58,step:25,reach:36.5,lane:4,axis:0.052,heel:-1.5,toe:9.4,sole:3.9,nearArm:6.4,farArm:-2.4}, // Baron
+ {rate:1.79,step:29,reach:43,lane:3,axis:0.027,heel:-1.7,toe:7.5,sole:4.6,nearArm:8.1,farArm:-2.1}, // Sera
+ {rate:1.74,step:30,reach:43,lane:3,axis:0.024,heel:-1.9,toe:8.4,sole:4.6,nearArm:4.5,farArm:-6.8}, // Igna
+ {rate:1.94,step:31,reach:43,lane:3,axis:0.047,heel:-1.4,toe:8.5,sole:4.7,nearArm:8.6,farArm:-6.5}, // Ren
+ {rate:1.84,step:30,reach:43,lane:3,axis:0,heel:-1.9,toe:8.1,sole:4.7,nearArm:3.6,farArm:3.6},  // Arin
+ {rate:1.68,step:29,reach:43,lane:3.6,axis:0.017,heel:-2.4,toe:9.9,sole:4.8,nearArm:4.2,farArm:0},    // Seolhwi
+ {rate:1.69,step:29,reach:43,lane:2.6,axis:0.049,heel:-0.2,toe:8.6,sole:3.3,nearArm:7.5,farArm:-1.9}  // Aurel
+]
+const humanFieldStride=i=>i===0?46:50
+function stepEase(x){
+ x=min(1,max(0,x))
+ return x*x*(3-2*x)
+}
+// Original pose keys at 5% of a stride. Timing informed by Fukuchi et al.
+// (PeerJ 2018, doi:10.7717/peerj.4640). Hold the rear leg straight through
+// opposite heel strike for a clear silhouette, then fold it for the pass.
+// Knees are in degrees of flexion, boots in degrees toe-down.
+const walkKeys={
+ knee:[3,9,15,16,12,7,3,0,0,0,0,12,30,47,59,61,53,39,21,6,3],
+ boot:[-17,-7,-1,0,0,0,0,.8,2,5,11,20,36,50,48,37,23,8,-5,-15,-17],
+ // World travel relative to one footprint. Stays zero until toe-off.
+ recover:[0,0,0,0,0,0,0,0,0,0,0,0,0,.003,.075,.222,.39,.594,.797,.951,1]
+}
+const dashKeys={
+ knee:[6,14,22,24,20,13,6,2,0,0,0,23,53,74,80,72,55,34,17,8,6],
+ boot:[-12,-3,0,0,0,0,1,5,12,22,34,48,55,52,43,32,17,5,-4,-10,-12],
+ recover:[0,0,0,0,0,0,0,0,0,0,.008,.047,.116,.21,.33,.48,.65,.8,.917,.98,1]
+}
+// Monotone cubic slopes prevent knee hyperextension at straight poses.
+// The two end keys match the next footfall in both position and velocity.
+function gaitCurve(values,q){
+ const f=q*20,j=Math.floor(f),t=f-j
+ const a=values[j],b=values[j+1],delta=b-a
+ if(delta===0)return a
+ const slope=d=>d*delta>0?2*d*delta/(d+delta):0
+ const prev=j?values[j-1]:a,after=j<19?values[j+2]:b
+ return a+stepEase(t)*delta+t*(1-t)*((1-t)*slope(a-prev)-t*slope(after-b))
+}
+// Constrain the stance foot to the floor at the heel, sole and then toe.
+// Solve the knee from the angle between the two links, independent of how
+// far apart the hips are drawn. A zero bend is exactly collinear.
+function plantedLeg(p,side,hx,hy,spec,fast=false){
+ const q=(p/TAU+(side===1?0:.5))%1
+ const keys=fast?dashKeys:walkKeys
+ const {step,heel,toe,sole,lane,reach}=spec
+ const roll=gaitCurve(keys.boot,q)*PI/180
+ const pivot=roll<0?heel:toe
+ const track=2*step*((fast?.235:.255)-q+gaitCurve(keys.recover,q))
+ const ax=side*lane+track+pivot*(1-cos(roll))+sole*sin(roll)
+ const floor=-pivot*sin(roll)-sole*cos(roll)
+ const half=gaitCurve(keys.knee,q)*PI/360
+ const swing=sat((q-(fast?.45:.6))/(fast?.55:.4))
+ const dx=ax-hx
+ // Give the recovering heel room to rise behind the knee. Keep a small
+ // toe clearance as the shin comes forward and brakes before landing.
+ const extension=reach*cos(half)
+ const arc=sin(PI*swing)**2
+ const natural=floor-hy-Math.sqrt(max(0,extension*extension-dx*dx))
+ const lift=arc*(fast?4.2:2.25)*(reach/43)*(1+.42*cos(PI*swing))
+ const ay=floor-max(lift,natural*stepEase(swing/.22)*stepEase((1-swing)/.27))
+ const dy=ay-hy,bend=.5*Math.tan(half)
+ const kx=hx+.5*dx+dy*bend,ky=hy+.5*dy-dx*bend
+ return {hx,kx,ky,ax,ay,shin:atan2(kx-ax,ay-ky),foot:roll}
+}
+function humanGait(i,p,move,fast){
+ const heavy=i===0||i===6
+ // Pelvis turns toward the leading thigh. The shoulders and hands follow
+ // the opposite leg with a slight delay, keeping the head over the support.
+ const load=cos(2*p-.56),turn=move*cos(p-.16)
+ return {
+  i,p,move,fast,turn,
+  bob:move*(fast?1.85+1.7*load:(heavy?.96:1.24)*load),
+  lean:move*((fast?.105:.037)+.009*sin(2*p-.5))+.01*turn,
+  shift:move*((fast?2.8:1.1)+.65*sin(2*p-.23))-.48*turn,
+  swing:move*cos(p-.34)*(fast?1.13:1)
+ }
+}
+function humanLeg(gait,side,hx,hy,restX,wind){
+ const {i,p,move,fast,turn}=gait
+ const solar=i===6,restY=solar?-3.5:-4
+ const restKnee=solar?.55*restX+.45*hx+1+wind*2.55:.54*restX+.46*hx+2.2+wind*2
+ const restHeight=solar?.53*hy+.47*restY:.51*hy+.49*restY
+ const restAngle=atan2(restKnee-restX,restY-restHeight)*(solar?.8:.67)
+ const rest={hx,kx:restKnee,ky:restHeight,ax:restX,ay:restY,shin:restAngle,foot:restAngle}
+ if(!move)return rest
+ const spec=humanSteps[i]
+ const pelvis=hx-side*(i===0?3.7:3)-gait.shift*.64+side*1.35*turn
+ const pose=plantedLeg(p,side,pelvis,hy,fast?{...spec,step:humanFieldStride(i)}:spec,fast)
+ // Align the painted knee joint rather than the center of the atlas cell.
+ pose.shin-=spec.axis
+ if(move<1)for(const k in pose)pose[k]=rest[k]+move*(pose[k]-rest[k])
+ return pose
+}
+// The overlapping cuff hides the ankle joint. Keep both pieces rigid and
+// draw the original uncut greave when the hero is standing or attacking.
+function humanBoot({ax,ay,shin,foot},draw){
+ begin(ax,ay,shin)
+ if(shin===foot){draw();end();return}
+ c.beginPath();c.rect(-16,-36,32,35.6);c.clip();draw()
+ end()
+ begin(ax,ay,foot)
+ c.beginPath();c.rect(-16,-2.7,32,10);c.clip();draw()
+ end()
+}
+function hero(id,t,p,move,wind,a,fast){
  const i=id-73,col=hcols[heroIndex(id)],heavy=i==0,knight=i==5
  const near=c.getTransform().a**2>3.5
  const cloth=['#572415','#3c52a3','#561027','#461477','#0a5942','#233774'][i]
- const breath=sin(t*3+i*.62),bob=.78*breath-2.1*abs(sin(p))*move+wind*2.1+a*1.5
- const tilt=.055*move+.11*a-.07*wind
+ const gait=humanGait(i,p,move,fast)
+ const breath=sin(t*3+i*.62),bob=.78*breath*(1-.72*move)+gait.bob+wind*2.1+a*1.5
+ const tilt=gait.lean+.11*a-.07*wind
  const wide=heavy?1.3:knight?1.1:1
  const shoulder=heavy?-64:-73,hip=heavy?-39:-46
- const dx=(a*6-wind*2)+1.4*move*sin(p)
+ const dx=(a*6-wind*2)+gait.shift
  rune(i,t,a,near)
  halo(0,-48,52,col,.19+.04*breath)
  angelWings(i,dx-3,shoulder+bob+7,t,move,wind,a)
@@ -249,39 +357,38 @@ function hero(id,t,p,move,wind,a,blink){
  sprite('capes',cape,0,0,capeWidth,capeWidth,466,52,cape%3===1?0:6,cape%3===1?470:512)
  end()
  function leg(k){
-  let q=p+(k==1?0:PI),s=sin(q),lift=max(0,s)*move
-  let ankleX=(heavy?14:11)*k*(1-.65*move)+14*stride(q)*move+k*a*2.7
-  let ankleY=-4-10*lift
-  let hx=dx*.65+k*6*wide,hy=hip+bob
-  let bend=2.2+lift*5+wind*2
-  let kneeX=ankleX*.54+hx*.46+bend,kneeY=hy*.51+ankleY*.49
-  let angle=atan2(kneeX-ankleX,ankleY-kneeY)
-  let scale=heavy?1.35:knight?1.13:1
-  let tone=i==1||i==4?'#d7daed':i==5?'#434571':'#31233d'
-  plate(i,hx,hy,kneeX,kneeY,8.2*scale,tone)
-  begin(ankleX,ankleY,angle*.67-.09*lift)
-  let w=heavy?31:knight?28:25
-  sprite('boots',i,0,0,w,heavy?29:33,122,410,4,[302,297,307,314,301,315][i])
-  end()
+  const hy=hip+bob
+  const pose=humanLeg(gait,k,dx*.65+k*6*wide,hy,(heavy?14:11)*k+k*a*2.7,wind)
+  const scale=heavy?1.35:knight?1.13:1
+  const tone=i==1||i==4?'#d7daed':i==5?'#434571':'#31233d'
+  plate(i,pose.hx,hy,pose.kx,pose.ky,8.2*scale,tone)
+  const w=heavy?31:knight?28:25
+  humanBoot(pose,()=>sprite('boots',i,0,0,w,heavy?29:33,122,410,4,[302,297,307,314,301,315][i]))
  }
  leg(1);leg(-1)
  begin(dx,shoulder+bob,tilt)
- const headY=[-9.6,-9.1,-8.95,-8.7,-9.1,-9.1][i]
+ const headY=[-9.6,-9.1,-8.95,-8.7,-9.1,-12.35][i]
  begin(0,headY,-tilt*.74+.028*breath)
  locks(i,t,move,a)
  end()
  // Hand targets in shoulder-local space.
- let swing=5*move*stride(p),f=sin(t*3.1)
+ const {swing,turn}=gait,f=sin(t*3.1)
  let left=[[-17+6*a,24-7*wind],[ -17+6*a,24-8*wind],[1+17*a-7*wind,25-17*wind-8*a],[-14-3*wind+11*a,23-15*wind-7*a],[15-18*wind,12-8*wind-5*a],[0+16*a-8*wind,22-8*wind-10*a]][i]
  let right=[[19+9*a,20-7*wind],[24+6*a,13-8*wind-5*a],[19+5*a,24+2*f],[21+8*a,15-3*wind-9*a],[33+4*wind+5*a,10-6*wind],[19+12*a-5*wind,15-8*wind-10*a]][i]
- left[0]+=swing;right[0]-=swing*.63
+ // The near arm advances with the far leg. Carry the bow and spear as
+ // a single unit, with the free arms following a wider pendulum arc.
+ const arc=swing*swing
+ left[0]+=swing*humanSteps[i].nearArm
+ right[0]+=swing*humanSteps[i].farArm
+ left[1]-=arc*(i===4||knight?.6:1.65)+.65*swing
+ right[1]-=arc*(i===2||i===3?1.35:.6)+(i===4?.65:-.45)*swing
  if(i==5){
   let angle=.99-.31*wind+.55*a+.06*f
   right=[left[0]+19*sin(angle),left[1]-19*cos(angle)]
  }
- left[1]+=breath;right[1]+=knight?breath:-breath
+ left[1]+=breath;right[1]+=knight?breath:breath*(i===4?2*move-1:-1)
  function arm(k,hand,upper,lower){
-  let sx=k*(heavy?17:knight?13:11),sy=4
+  let sx=k*((heavy?17:knight?13:11)-1.65*turn),sy=4+.36*k*turn
   let [x,y]=hand,ex=(x+sx)/2,ey=(y+sy)*.5
   let span=max(1,hypot(x-sx,y-sy))
   let side=k>0&&i==0?-1:1
@@ -357,7 +464,11 @@ function hero(id,t,p,move,wind,a,blink){
  arm(-1,left,true,false)
  // The neck is attached at the gorget and follows the shoulder rotation.
  let neck=i===3?'#352049':i===0?'#883c23':'#bb745e'
- path('M-3 -8L2 -8 1.6 -4 4 1 -4 1 -2 -4Z',grad('#4c2c41',neck,-8,0),'#2d1626',.48)
+ if(knight){
+  // Extend the neck into the fur collar and keep it under the moving jaw.
+  path('M-2.9 -10L2.1 -10 1.85 -5 4 1 -4.2 1 -2.25 -5Z',grad('#603950','#e4a589',-8,-3),'#352033',.38)
+  ln('#f8c5a5',.34,1.42,-6.65,1.4,-4.1,2,-3)
+ }else path('M-3 -8L2 -8 1.6 -4 4 1 -4 1 -2 -4Z',grad('#4c2c41',neck,-8,0),'#2d1626',.48)
  let bodyW=[54,41,44,41,41,47][i]
  sprite('suits',i,0,0,bodyW,heavy?44:47,256,85)
  begin(0,headY+.23*breath,-tilt*.74+.028*breath)

@@ -485,7 +485,12 @@ function allyStep(u,dt){
  if(u.dest){
   let d=gap(u,u.dest),s=min(d,158*dt)
   if(d<1){Object.assign(u,u.dest);u.dest=null}
-  else{u.face=u.dest.x<u.x?-1:1;u.x+=(u.dest.x-u.x)*s/d;u.y+=(u.dest.y-u.y)*s/d;u.step+=s*PI/(28*.77);return}
+  else{
+   u.face=u.dest.x<u.x?-1:1;u.x+=(u.dest.x-u.x)*s/d;u.y+=(u.dest.y-u.y)*s/d
+   const step=humanHero(u.id)?heroStepDistance(u):28*.77
+   u.step+=s*PI/step
+   return
+  }
  }
  if(u.stun>0)return
  let id=u.id,hero=isHero(id)
@@ -605,8 +610,11 @@ function enemyStep(e,dt){
  let extra=rushStep(e,dt)
  if(!ground&&extra>0)extra=0
  e.d=max(0,e.d+dt*e.vel+extra)
- let halfStep=ids(i,6,25,55,61,66)?18:i==7&&e.t<4?75:parts[i][0]==='beasts'?24:22
- e.step+=(dt*e.vel+max(0,min(extra,dt*120)))*PI/(halfStep*(e.boss?bossArtScale(e):.68))
+ // Measure a full step in map units so the planted foot follows the road.
+ const gait=i===72?noxStep:marchSteps[i]
+ const halfStep=gait?gait.step:ids(i,6,25,61,66)?18:i==7&&e.t<4?75:parts[i][0]==='beasts'?24:22
+ const scale=gait?enemyScale(e)*(i===72?noxFrame(e).x:fieldArtScale(mobile.projection)):e.boss?bossArtScale(e):.68
+ e.step+=(dt*e.vel+max(0,min(extra,dt*120)))*PI/(halfStep*scale)
  let [x,y]=pos(e.d,e.lane),[fx]=pos(e.d+8,e.lane)
  if(abs(fx-x)>1)e.face=fx<x?-1:1
  e.x=x;e.y=y
