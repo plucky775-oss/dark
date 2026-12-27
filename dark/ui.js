@@ -357,9 +357,12 @@ function drawScene(dt){
  let action=(mode===0?clock-3.6:time)%period
  let trigger=motion===3?action/.97:-1
  if(trigger>1)trigger=-1
+ const human=humanHero(id)
  walk+=((motion===2?1:0)-walk)*(1-exp(-dt*9))
- phase+=dt*(id<73?cadence(id):7.3)*(1+id%5*.035)*walk
- let x=(id==75||id==78?448:492)+walk*14*sin(time*1.75),y=isHero(id)?518:513
+ if(human&&walk<.001)walk=0
+ const tempo=human?PI*humanSteps[heroIndex(id)].rate:(id<73?cadence(id):7.3)*(1+id%5*.035)
+ phase+=dt*tempo*walk
+ let x=(id==75||id==78?448:492)+(human?0:walk*14*sin(time*1.75)),y=isHero(id)?518:513
  let s=id>=73?(id===73?4.72:id===99?4.27:id>=100?5.1:4.31):monsterScale(id)
  for(let j=0;j<68;j++){
  let h=(j*239+time*(26+j%19))%639,px=(j*83+13*sin(time+j))%1000

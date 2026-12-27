@@ -230,15 +230,93 @@ function guardianPose(i,t,p,m,w,a){
  const x=-8-w*3+a*6
  return [x+8,y-5,x+(lion?22:24)+6*a,y-(lion?58:47)+2*b+4*w-3*a]
 }
-function hero(id,t,p,move,wind,a,blink){
+// One cycle starts with the far heel landing. Rates are steps per second.
+// Heel, toe and sole are offsets from each painted boot's ankle pivot.
+const humanSteps=[
+ {rate:1.64,step:24,heel:-3.1,toe:9,sole:3.8,nearArm:6.4,farArm:-2.4}, // Baron
+ {rate:1.82,step:27,heel:-2.3,toe:7,sole:4.6,nearArm:8.1,farArm:-2.1}, // Sera
+ {rate:1.78,step:29,heel:-2.2,toe:8,sole:4.6,nearArm:4.5,farArm:-6.8}, // Igna
+ {rate:2.02,step:30,heel:-2.1,toe:8,sole:4.7,nearArm:8.6,farArm:-6.5}, // Ren
+ {rate:1.92,step:28,heel:-2.4,toe:8,sole:4.7,nearArm:3.6,farArm:3.6},  // Arin
+ {rate:1.72,step:28,heel:-3,  toe:9,sole:4.8,nearArm:4.2,farArm:0},    // Seolhwi
+ {rate:1.76,step:28,heel:-1.7,toe:8,sole:3.3,nearArm:7.5,farArm:-1.9}  // Aurel
+]
+const humanFieldStride=i=>i===0?46:50
+function stepEase(x){
+ x=min(1,max(0,x))
+ return x*x*(3-2*x)
+}
+function humanGait(i,p,move,fast){
+ // Weight settles just after contact and peaks above the supporting leg.
+ const load=cos(2*p-.85)
+ return {
+  i,p,move,fast,
+  bob:move*(fast?2+1.6*load:1.08*load),
+  lean:move*((fast?.116:.05)+.012*sin(2*p-.7)),
+  shift:move*((fast?3:1.3)+.42*sin(2*p-.3)),
+  turn:move*cos(p-.14),
+  swing:move*cos(p-.29)*(fast?1.12:1)
+ }
+}
+function humanLeg(gait,side,hx,hy,restX,wind){
+ const {i,p,move,fast,turn}=gait
+ const solar=i===6
+ const restY=solar?-3.5:-4
+ const restKnee=solar?.55*restX+.45*hx+1+wind*2.55:.54*restX+.46*hx+2.2+wind*2
+ const restHeight=solar?.53*hy+.47*restY:.51*hy+.49*restY
+ const restAngle=atan2(restKnee-restX,restY-restHeight)*(solar?.8:.67)
+ if(!move)return {hx,kx:restKnee,ky:restHeight,ax:restX,ay:restY,shin:restAngle,foot:restAngle}
+ const {step,heel,toe,sole}=humanSteps[i]
+ const q=(p/TAU+(side===1?0:.5))%1
+ // Walking has two short double-support intervals. A fast transfer on the
+ // battlefield needs a longer stride and a shorter ground contact.
+ const stance=fast?.43:.6
+ const swing=max(0,(q-stance)/(1-stance))
+ const travel=2*(fast?humanFieldStride(i):step)
+ const ground=travel*(stance/2-q+stepEase(swing))
+ // Roll about the loaded end of the sole. Lift the heel first, then bring
+ // the toes up before contact. The swing matches ground speed at both ends.
+ const push=fast?.67:.49
+ const roll=-.2*(1-stepEase(q/(stance*.17)))+push*stepEase((q/stance-.6)/.4)
+            +.18*sin(PI*swing)**2-(push+.2)*stepEase((swing-.2)/.65)
+ const pivot=roll<0?heel:toe
+ const lift=(fast?8:4.8)*sin(PI*swing)**2*(1+.28*cos(PI*swing))
+ const plantX=ground+side*(i===0?3.7:2.8)+pivot*(1-cos(roll))+sole*sin(roll)
+ const plantY=-lift-pivot*sin(roll)-sole*cos(roll)
+ const ax=restX+(plantX-restX)*move,ay=restY+(plantY-restY)*move
+ hx+=side*(1.4*turn-3*move)-gait.shift*.7
+ // Two equal leg segments. Soften extension near a straight knee to keep
+ // the joint on the forward side even at the longest reach.
+ const dx=ax-hx,dy=ay-hy,d=hypot(dx,dy)
+ const length=(i===0?36.6:i===6?43.2:42.9)+(fast?.9:0)
+ const flex=(length*length-d*d)/4
+ const bend=Math.sqrt(4+.5*(flex+hypot(flex,6)))
+ const kx=restKnee+((hx+ax)*.5+dy/d*bend-restKnee)*move
+ const ky=restHeight+((hy+ay)*.5-dx/d*bend-restHeight)*move
+ const shin=restAngle+(atan2(kx-ax,ay-ky)-restAngle)*move
+ return {hx,kx,ky,ax,ay,shin,foot:restAngle+(roll-restAngle)*move}
+}
+// The overlapping cuff hides the ankle joint. Keep both pieces rigid and
+// draw the original uncut greave when the hero is standing or attacking.
+function humanBoot({ax,ay,shin,foot},draw){
+ begin(ax,ay,shin)
+ if(shin===foot){draw();end();return}
+ c.beginPath();c.rect(-16,-36,32,35.6);c.clip();draw()
+ end()
+ begin(ax,ay,foot)
+ c.beginPath();c.rect(-16,-2.7,32,10);c.clip();draw()
+ end()
+}
+function hero(id,t,p,move,wind,a,fast){
  const i=id-73,col=hcols[heroIndex(id)],heavy=i==0,knight=i==5
  const near=c.getTransform().a**2>3.5
  const cloth=['#572415','#3c52a3','#561027','#461477','#0a5942','#233774'][i]
- const breath=sin(t*3+i*.62),bob=.78*breath-2.1*abs(sin(p))*move+wind*2.1+a*1.5
- const tilt=.055*move+.11*a-.07*wind
+ const gait=humanGait(i,p,move,fast)
+ const breath=sin(t*3+i*.62),bob=.78*breath*(1-.72*move)+gait.bob+wind*2.1+a*1.5
+ const tilt=gait.lean+.11*a-.07*wind
  const wide=heavy?1.3:knight?1.1:1
  const shoulder=heavy?-64:-73,hip=heavy?-39:-46
- const dx=(a*6-wind*2)+1.4*move*sin(p)
+ const dx=(a*6-wind*2)+gait.shift
  rune(i,t,a,near)
  halo(0,-48,52,col,.19+.04*breath)
  angelWings(i,dx-3,shoulder+bob+7,t,move,wind,a)
@@ -249,20 +327,13 @@ function hero(id,t,p,move,wind,a,blink){
  sprite('capes',cape,0,0,capeWidth,capeWidth,466,52,cape%3===1?0:6,cape%3===1?470:512)
  end()
  function leg(k){
-  let q=p+(k==1?0:PI),s=sin(q),lift=max(0,s)*move
-  let ankleX=(heavy?14:11)*k*(1-.65*move)+14*stride(q)*move+k*a*2.7
-  let ankleY=-4-10*lift
-  let hx=dx*.65+k*6*wide,hy=hip+bob
-  let bend=2.2+lift*5+wind*2
-  let kneeX=ankleX*.54+hx*.46+bend,kneeY=hy*.51+ankleY*.49
-  let angle=atan2(kneeX-ankleX,ankleY-kneeY)
-  let scale=heavy?1.35:knight?1.13:1
-  let tone=i==1||i==4?'#d7daed':i==5?'#434571':'#31233d'
-  plate(i,hx,hy,kneeX,kneeY,8.2*scale,tone)
-  begin(ankleX,ankleY,angle*.67-.09*lift)
-  let w=heavy?31:knight?28:25
-  sprite('boots',i,0,0,w,heavy?29:33,122,410,4,[302,297,307,314,301,315][i])
-  end()
+  const hy=hip+bob
+  const pose=humanLeg(gait,k,dx*.65+k*6*wide,hy,(heavy?14:11)*k+k*a*2.7,wind)
+  const scale=heavy?1.35:knight?1.13:1
+  const tone=i==1||i==4?'#d7daed':i==5?'#434571':'#31233d'
+  plate(i,pose.hx,hy,pose.kx,pose.ky,8.2*scale,tone)
+  const w=heavy?31:knight?28:25
+  humanBoot(pose,()=>sprite('boots',i,0,0,w,heavy?29:33,122,410,4,[302,297,307,314,301,315][i]))
  }
  leg(1);leg(-1)
  begin(dx,shoulder+bob,tilt)
@@ -271,17 +342,23 @@ function hero(id,t,p,move,wind,a,blink){
  locks(i,t,move,a)
  end()
  // Hand targets in shoulder-local space.
- let swing=5*move*stride(p),f=sin(t*3.1)
+ const {swing,turn}=gait,f=sin(t*3.1)
  let left=[[-17+6*a,24-7*wind],[ -17+6*a,24-8*wind],[1+17*a-7*wind,25-17*wind-8*a],[-14-3*wind+11*a,23-15*wind-7*a],[15-18*wind,12-8*wind-5*a],[0+16*a-8*wind,22-8*wind-10*a]][i]
  let right=[[19+9*a,20-7*wind],[24+6*a,13-8*wind-5*a],[19+5*a,24+2*f],[21+8*a,15-3*wind-9*a],[33+4*wind+5*a,10-6*wind],[19+12*a-5*wind,15-8*wind-10*a]][i]
- left[0]+=swing;right[0]-=swing*.63
+ // The near arm advances with the far leg. Carry the bow and spear as
+ // a single unit, with the free arms following a wider pendulum arc.
+ const arc=swing*swing
+ left[0]+=swing*humanSteps[i].nearArm
+ right[0]+=swing*humanSteps[i].farArm
+ left[1]-=arc*(i===4||knight?.6:1.65)+.65*swing
+ right[1]-=arc*(i===2||i===3?1.35:.6)+(i===4?.65:-.45)*swing
  if(i==5){
   let angle=.99-.31*wind+.55*a+.06*f
   right=[left[0]+19*sin(angle),left[1]-19*cos(angle)]
  }
- left[1]+=breath;right[1]+=knight?breath:-breath
+ left[1]+=breath;right[1]+=knight?breath:breath*(i===4?2*move-1:-1)
  function arm(k,hand,upper,lower){
-  let sx=k*(heavy?17:knight?13:11),sy=4
+  let sx=k*((heavy?17:knight?13:11)-1.65*turn),sy=4+.36*k*turn
   let [x,y]=hand,ex=(x+sx)/2,ey=(y+sy)*.5
   let span=max(1,hypot(x-sx,y-sy))
   let side=k>0&&i==0?-1:1

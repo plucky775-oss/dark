@@ -62,14 +62,15 @@ function sunMail(sx,sy,ex,ey,w){
  }
  end()
 }
-function drawAurel(t,p,move,wind,thrust){
+function drawAurel(t,p,move,wind,thrust,fast){
+ const gait=humanGait(6,p,move,fast)
  const near=abs(c.getTransform().a)>1.85
  if(!near)c.imageSmoothingQuality='medium'
- const breath=sin(2.55*t),step=move*stride(p)
- const x=thrust*5.2-wind*1.75+.85*step
- const bob=-1.8*move*abs(sin(p))+wind*1.32+thrust*1.2
- const y=-72+bob+.56*breath
- const lean=.057*move+.11*thrust-.056*wind+.012*sin(2.55*t-.45)
+ const breath=sin(2.55*t),step=gait.swing
+ const x=thrust*5.2-wind*1.75+gait.shift
+ const bob=gait.bob+wind*1.32+thrust*1.2
+ const y=-72+bob+.56*breath*(1-.72*move)
+ const lean=gait.lean+.11*thrust-.056*wind+.012*sin(2.55*t-.45)
  const headY=-10.24+.14*breath
  if(near)rune(6,t,thrust,true)
  halo(x,-49,54,'#ffbd55',.21+.028*breath)
@@ -82,16 +83,10 @@ function drawAurel(t,p,move,wind,thrust){
  solarPart('cloak',0,0,61,69)
  end()
  function leg(side){
-  const phase=p+(side===1?0:PI),lift=move*max(0,sin(phase))
-  const ax=side*(11.1-7*move+3*thrust)+14*stride(phase)*move
-  const ay=-3.5-9*lift
-  const hx=x*.55+side*5.4,hy=-45+bob
-  const kneeX=.55*ax+.45*hx+1+5.7*lift+wind*2.55
-  const kneeY=.53*hy+.47*ay
-  sunMail(hx,hy,kneeX,kneeY,9.2)
-  begin(ax,ay,atan2(kneeX-ax,ay-kneeY)*.8-lift*.12)
-  solarPart('greave',0,0,13.2,33.6)
-  end()
+  const hy=-45+bob
+  const pose=humanLeg(gait,side,x*.55+side*5.4,hy,side*(11.1+3*thrust),wind)
+  sunMail(pose.hx,hy,pose.kx,pose.ky,9.2)
+  humanBoot(pose,()=>solarPart('greave',0,0,13.2,33.6))
  }
  leg(1);leg(-1)
  begin(x,y,lean)
@@ -100,8 +95,8 @@ function drawAurel(t,p,move,wind,thrust){
  end()
  // The far hand stays locked to the shaft. The near arm counterbalances.
  const angle=.129+.021*sin(t*2.55-.32)+move*.163-.115*wind+1.251*thrust
- const handX=24.3-1.45*step-4.2*wind+13.2*thrust
- const handY=15.1-.5*breath-2.4*move+1.6*step-5.2*wind-11.25*thrust
+ const handX=24.3+humanSteps[6].farArm*step-4.2*wind+13.2*thrust
+ const handY=15.1-.5*breath-1.6*move+.65*step-.55*step*step-5.2*wind-11.25*thrust
  function elbow(sx,sy,fx,fy,dir){
   const vx=fx-sx,vy=fy-sy,d=max(1,hypot(vx,vy))
   const bend=Math.sqrt(max(0,13.9**2-d*d/4))*dir
@@ -113,9 +108,10 @@ function drawAurel(t,p,move,wind,thrust){
   solarPart('bracer',0,0,9.25,reach*1.4)
   end()
  }
- const [ex,ey]=elbow(12,3,handX,handY,1)
- sunMail(12,3,ex,ey,7.5)
- begin(13,1,-.04-.11*thrust,-.91,.91)
+ const shoulder=1.6*gait.turn
+ const [ex,ey]=elbow(12-shoulder,3,handX,handY,1)
+ sunMail(12-shoulder,3,ex,ey,7.5)
+ begin(13-shoulder,1,-.04-.11*thrust,-.91,.91)
  solarPart('guard',0,0,19,19.65)
  end()
  // A dark mail coif closes the gap between the bevor and the collar.
@@ -129,12 +125,12 @@ function drawAurel(t,p,move,wind,thrust){
   halo(1.2,-.48,2.6,'#ff8a17',.4+.29*thrust)
  }
  end()
- const leftX=-17+5.1*step-6.3*thrust+4.5*wind
- const leftY=28.4-2*abs(step)-2.1*wind-1.65*thrust
- const [lx,ly]=elbow(-13,3,leftX,leftY,1)
- sunMail(-13,3,lx,ly,8.3)
+ const leftX=-17+humanSteps[6].nearArm*step-6.3*thrust+4.5*wind
+ const leftY=28.4-2.4*step*step-.5*step-2.1*wind-1.65*thrust
+ const [lx,ly]=elbow(-13+shoulder,3,leftX,leftY,1)
+ sunMail(-13+shoulder,3,lx,ly,8.3)
  forearm(lx,ly,leftX,leftY)
- begin(-13.2,.1,-.02+.067*step+.11*wind-.08*thrust)
+ begin(-13.2+shoulder,.1,-.02+.067*step+.11*wind-.08*thrust)
  solarPart('guard',0,0,21.3,21.7)
  end()
  const shine=max(0,sin(2.55*t+.8))**7

@@ -485,7 +485,12 @@ function allyStep(u,dt){
  if(u.dest){
   let d=gap(u,u.dest),s=min(d,158*dt)
   if(d<1){Object.assign(u,u.dest);u.dest=null}
-  else{u.face=u.dest.x<u.x?-1:1;u.x+=(u.dest.x-u.x)*s/d;u.y+=(u.dest.y-u.y)*s/d;u.step+=s*PI/(28*.77);return}
+  else{
+   u.face=u.dest.x<u.x?-1:1;u.x+=(u.dest.x-u.x)*s/d;u.y+=(u.dest.y-u.y)*s/d
+   const step=humanHero(u.id)?heroStepDistance(u):28*.77
+   u.step+=s*PI/step
+   return
+  }
  }
  if(u.stun>0)return
  let id=u.id,hero=isHero(id)
