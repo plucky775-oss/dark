@@ -79,7 +79,7 @@ function visit(n){
  $('worldCount').textContent=(known&&w.branches?gateLabel(w)+' · 영웅 '+heroLimit(w)+'명　':'전장　')+padded(n)+'  /  60'
  $('vista').setAttribute('aria-label',!known?'미탐사 전장 '+padded(n):w.region+' · '+w.map+' · '+gateNotes(w)+' · '+places[n-1][0])
  const chapter=j+1
- $('switch').textContent='전투로 돌아가기'
+ $('switch').hidden=false
  $('switch').disabled=false
  $('chapterInfo').innerHTML='<div><b>'+chapterName(chapter)+' · '+w.region+'</b><span>★ '+chapterStars(chapter)+' / 15</span></div>'+
   '<div><strong>'+(known?'WAVE 5　'+(discoveries.has('enemies',60+chapter)?waves[chapter*5-1].boss.name:'미발견 보스'):clears[60]?'무한 모드에서 이 전장을 열 수 있어요.':'이 지역에서 전투를 시작하면 무작위 전장 한 곳이 열려요.')+'</strong></div>'

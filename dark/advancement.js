@@ -114,7 +114,6 @@ const perk=i=>run.perks.includes(i)
 const chargeRate=()=>1+training.levels[1]*.03+(perk(6)?.25:0)
 const ultRate=()=>chargeRate()*(run.gift===4?1.2:1)
 const rapidRate=()=>1+training.levels[3]*.02+(perk(8)?.07:0)
-const draftSeconds=8
 let handsFree=false
 try{handsFree=localStorage.getItem('dark-defense-auto-perks')==='1'}catch{}
 function recommended(offers,initial=false){
@@ -123,30 +122,34 @@ function recommended(offers,initial=false){
  ]
  return choices.find(i=>offers.includes(i))??offers[0]
 }
-function offerDraft(round){
- // Endless replenishes one-use supplies after the first five assaults.
+// Keep the visible offer stable across assaults. Roll a queued offer only
+// after the preceding choice, so it cannot offer a permanent bonus twice.
+function nextDraft(){
  const pool=shuffled(perks.length).filter(i=>!perk(i)&&(!ids(i,1,6)||allies.some(u=>isHero(u.id))))
  const offers=pool.slice(0,3)
  for(const i of [2,3,11])if(offers.length<3&&!offers.includes(i))offers.push(i)
- const duration=!run.endless&&waveOf(stage.wave)===1&&round<5?min(draftSeconds,assaultSeconds[stage.wave-1]/tempo):draftSeconds
- run.draft={round,offers,auto:recommended(offers),left:duration,duration}
- if(handsFree)takePerk(run.draft,run.draft.auto)
+ return {offers,auto:recommended(offers)}
 }
-function advanceDraft(dt){
- const d=run.draft
- if(!d)return
- // Keep the same selection time at 1×, 2× and 3×. A new assault
- // always settles any remaining choice before offering another.
- d.left-=dt
- if(d.left<=1e-7)takePerk(d,d.auto)
+function offerDraft(){
+ if(run.draft)run.waiting++
+ else run.draft=nextDraft()
+ if(handsFree)takePerk(run.draft,run.draft.auto)
 }
 function takePerk(draft,i){
  if(!draft||run.draft!==draft||!draft.offers.includes(i)||!['live','pause'].includes(state))return false
- run.draft=null;run.lastPerk=i;run.picks++
- if(!perk(i))run.perks.push(i)
- if(i===2)coins+=75
- if(i===3){coins+=max(0,hp+3-10)*15;hp=min(10,hp+3)}
- if(i===11)coins+=30
+ do{
+  run.lastPerk=i;run.picks++
+  if(!perk(i))run.perks.push(i)
+  if(i===2)coins+=75
+  if(i===3){coins+=max(0,hp+3-10)*15;hp=min(10,hp+3)}
+  if(i===11)coins+=30
+  run.draft=null
+  if(run.waiting){
+   run.waiting--
+   run.draft=nextDraft()
+   i=run.draft.auto
+  }
+ }while(handsFree&&run.draft)
  sound.cue('up');hud()
  return true
 }

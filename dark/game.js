@@ -74,7 +74,7 @@ function saveStage(preparing=false){
  }
  const data=JSON.stringify({preparing,longCooldowns:true,map:battleMap.wave,wave:stage.wave,coins,hp,clock,
   recruits:recentPrizes,units:allies.map(clean),earned:run.earned,options,gift,gear,perks,lastPerk,picks,carry,combo,kills,
-  ops:{...ops,fx:[],armed:-1}})
+  draft:run.draft,waiting:run.waiting,ops:{...ops,fx:[],armed:-1}})
  if(!preparing)checkpoint=data
  writeCampaign(data)
 }
@@ -103,6 +103,12 @@ function restoreStage(s){
  checkpoint=s.preparing?null:JSON.stringify(s)
  allies=s.units;coins=s.coins;hp=s.hp;clock=s.clock
  for(const k of ['options','gift','gear','perks','lastPerk','picks','carry','combo','kills','ops'])run[k]=s[k]
+ // Previous saves have no pending choices. Only resume a complete offer.
+ if(Array.isArray(s.draft?.offers)&&s.draft.offers.length===3&&
+    s.draft.offers.every(i=>Number.isInteger(i)&&perks[i])&&s.draft.offers.includes(s.draft.auto)){
+  run.draft=s.draft
+  run.waiting=Number.isInteger(s.waiting)&&s.waiting>=0&&s.waiting<8?s.waiting:0
+ }
  run.earned=s.earned||0
  run.resumed=!s.preparing
  return true
@@ -139,7 +145,7 @@ function carryWave(stars){
  // The board, hero settings, XP, upgrades, fusions and purse are kept in place.
  stage=waves[stage.wave]
  run.unlocked=[];run.round=1;run.impact=null;run.fx=[];run.haste=0
- run.ops.fx=[];run.draft=null
+ run.ops.fx=[]
  mark=null;shots=[];fields=[];bursts=[];run.blasts=[];blastAim=handAim=null
  for(const u of allies){
   if(u.dest){Object.assign(u,u.dest);u.dest=null}
@@ -201,7 +207,6 @@ function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
 function message(s,stay=false,ms=2200){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',ms)}
 function hud(){
  if(state==='ready'&&run.canRemember)rememberPreparation()
- $('prepareGift').hidden=state!=='ready'||run.gift!==-1
  refreshTowerStats()
  if(anchor||quickUnit)refreshPlacement()
  if(lanes.length>1){
@@ -282,7 +287,7 @@ function shop(){
  el.classList.toggle('heroPane',heroPane)
  $('devicesTab').setAttribute('aria-pressed',String(!heroPane))
  $('heroesTab').setAttribute('aria-pressed',String(heroPane))
- el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="grid team"></div><div class="buy"></div><div class="unlockGoal"><b>보스 처치　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
+ el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="grid team"></div><div class="buy"></div><div class="unlockGoal"><b>보스 격파　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
  if(lanes.length>1){
   const plan=document.createElement('div')
   plan.className='routeInfo'
@@ -395,6 +400,7 @@ function shop(){
  const report=document.createElement('details')
  report.className='stageBrief'
  report.innerHTML='<summary>전장 정보 <small>'+enemy.name+' · '+enemy.role+'</small></summary>'+
+  '<p class="enemyNote mission">'+chronicle.briefing()+'</p>'+
   '<p class="enemyNote">'+enemy.name+' · '+enemy.tip+'</p>'+(stage.boss?'<p class="enemyNote">'+stage.boss.name+' · '+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':'')
  for(const note of el.querySelectorAll('.routeInfo,.unlockGoal'))report.append(note)
  el.append(report)
@@ -483,7 +489,9 @@ $('go').onclick=()=>{
   run.continuing=false
   sound.cue('start');combatArt.startWave()
  }
- state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
+ state=state=='live'?'pause':'live'
+ if(state==='live'&&handsFree&&run.draft)takePerk(run.draft,run.draft.auto)
+ message(state=='pause'?'일시정지':'',true);hud()
 }
 $('speed').onclick=()=>{tempo=tempo==1?2:tempo==2?3:1;$('speed').textContent=tempo+'×'}
 // Native modal focus trapping and Escape cancellation, styled like the council.
@@ -510,9 +518,11 @@ $('restart').onclick=()=>{
  }
 }
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
+function battleDialogOpen(){
+ return mobile.menuOpen||actionDialog.open||$('council').open||$('guide').open||$('archive').open||$('story').open
+}
 function tick(dt){
- if(state!=='live')return
- advanceDraft(dt/tempo)
+ if(state!=='live'||battleDialogOpen())return
  clock+=dt;orderStep(dt);huntStep();encounterStep();if(complete())return
  run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
  while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
@@ -544,7 +554,7 @@ function finishBattle(won,defeated=null){
  const stars=won?waveStars():0
  if(won&&!run.endless&&waveOf(stage.wave)<5)return carryWave(stars)
  run.hunts=[];run.masterFx=null
- run.blasts=[];run.draft=null;state=won?'won':'lost'
+ run.blasts=[];run.draft=null;run.waiting=0;state=won?'won':'lost'
  if(run.bossSlain){
   // Cancel all remaining spawns and effects without granting phantom kills.
   queue.length=spawned;mark=null;run.incomingBoss=run.impact=null
@@ -678,7 +688,7 @@ function gameFrame(dt){
  const unblocked=!$('council').open&&!$('guide').open
  const playingNow=state==='live'&&unblocked
  if(playingNow||complete()&&unblocked){combatArt.advance(dt);ultimateArt.advance(dt);bossArt.advance(dt)}
- if(state==='ready'&&!$('council').open)fieldTime+=dt
+ if(state==='ready'&&unblocked)fieldTime+=dt
  if(playingNow){
   sound.score(battleMap.wave,foes.some(f=>f.boss&&live(f)))
   fieldTime+=dt*tempo
@@ -686,7 +696,7 @@ function gameFrame(dt){
   tickDebt+=dt*tempo
   while(tickDebt>=.025-1e-9&&state==='live'){tick(.025);tickDebt-=.025}
  }
- if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
+ if(state==='ready'&&unblocked){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
  updateMeters();syncSupport();paintField();ultimateArt.overlay();combatArt.overlay();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0)
  if(!bossArt.finishing())bossArt.overlay()

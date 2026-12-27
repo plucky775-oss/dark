@@ -1,10 +1,11 @@
 // Shorter assaults leave room for enemy travel time and a longer boss duel.
 // Movement, targeting and cooldowns use the normal simulation clock.
 const standardSpans=[26,40,43,44,47,48,49,51,53,56,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98].map(seconds=>Math.max(24.75,seconds*.9))
-// Only tighten the three middle waves. The first two regions, opening
-// buildup, boss escorts, bounty totals and endless mode keep their cadence.
+// Ease the first battle. From region three, shorten just the three middle waves.
 const assaultSeconds=standardSpans.map((span,i)=>{
- const base=span*(i===0?.44:.46)
+ // Give first-time players room to spend the bounty from each group.
+ if(i===0)return 15
+ const base=span*.46
  if(i<10||i%5===0||i%5===4)return base
  return base*(i<25?.92:i<45?.89:.86)
 })
@@ -75,7 +76,7 @@ function shuffled(n){
  return order
 }
 function initRun(endless){
- run={endless,blasts:[],perks:[],picks:0,lastPerk:null,draft:null,events:[],earned:0,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
+ run={endless,blasts:[],perks:[],picks:0,lastPerk:null,draft:null,waiting:0,events:[],earned:0,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
   ops:newOrders(),unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
 }
 function planWave(from){
@@ -185,11 +186,10 @@ function strength(r,boss){
 }
 function beginEntry(q){
  if(run.round!==q.round){
-  if(run.draft)takePerk(run.draft,run.draft.auto)
   if(run.endless)run.loot=-1
   run.round=q.round
   hp=min(10,hp+(run.gift===5?2:0)+(run.gear===1?1:0))
-  if(run.endless||waveOf(stage.wave)===1||q.round===3)offerDraft(q.round)
+  if(run.endless||waveOf(stage.wave)===1||q.round===3)offerDraft()
   sound.cue('start',480,.5)
  }
  const rift=q.rift

@@ -1,11 +1,10 @@
-// Desktop orders come from the menu. Keep just the active targeting action on the field.
-$('cancelOrder').onclick=()=>{clearMode();shop();updateOrders()}
+// The same command strip stays on the field in both layouts.
 const commandButtons=commands.map((cmd,i)=>{
  const b=button('',()=>{
   if(state!=='live'||run.ops.energy<1)return
   const armed=run.ops.armed===i?-1:i
   clearMode();run.ops.armed=armed
-  message('');shop();updateOrders()
+  message(armed<0?'':commands[armed].hint,false,3300);shop();updateOrders()
  })
  b.style.setProperty('--ink',cmd.col)
  b.title=cmd.hint
@@ -27,13 +26,6 @@ function updateOrders(){
   const muted=state!=='live'||slots<1
   if(b.disabled!==muted)b.disabled=muted
   if(b.getAttribute('aria-pressed')!==String(i===armed))b.setAttribute('aria-pressed',i===armed)
- }
- $('commands').classList.toggle('armed',armed>=0)
- const cancel=$('cancelOrder')
- if(cancel.hidden!==(armed<0))cancel.hidden=armed<0
- if(armed>=0){
-  const label=commands[armed].name+' 취소 ×'
-  if(cancel.textContent!==label)cancel.textContent=label
  }
 }
 function grovePrompt(e){

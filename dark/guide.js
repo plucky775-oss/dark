@@ -4,10 +4,10 @@ const fieldGuide=(()=>{
  const dialog=$('guide'),home=$('guideHome'),tip=$('guideTip'),spot=$('guideSpot')
  const topics=$('guideTopics'),next=$('guideNext'),back=$('guideBack')
  const menu=$('pBook'),seen='dark-defense-tutorial-v1'
- let lesson=null
+ let lesson=null,spendingTip=false
  let steps=[],index=0,topic='',playing=false,returnY=0,layoutFrame=0
  function reset(){
-  lesson=null
+  lesson=null;spendingTip=false
   $('quickUpgrade').classList.remove('guideGlow')
  }
  const firstBattle=()=>state==='ready'&&stage.wave===1&&!run.endless&&!allies.length&&coins>=priceOf(79)+priceOf(75)
@@ -24,7 +24,7 @@ const fieldGuide=(()=>{
  const whenMerging=text=>()=>fusion&&!mobile.enabled?'합체를 취소하면 이 버튼 옆에 숨겨진 기능들이 다시 보여요.':text
  const cards=[
   ['배치와 전투','골드 · 설치 · 시작과 일시정지',[
-   spotlight('#hp','파란 결정을 지켜요','길 끝에 적이 도착하면 하트가 줄어요. 하트가 하나라도 남은 채 보스를 쓰러뜨리면 승리해요.'),
+   spotlight('#hp','파란 결정을 지켜요','녹스의 군대가 길 끝의 결정에 닿으면 하트가 줄어요. 하트를 하나 이상 남기고 보스를 막으면 승리해요.'),
    spotlight('#cash','골드는 어디에 쓸까요?','적을 처치하면 골드가 쌓여요. 새 유닛을 배치하거나 이미 세운 장치를 강화할 때 써요.'),
    spotlight(device,'장치는 길 옆에 설치해요','장치 탭에서 카드를 고르면 설치할 칸이 보여요. 길이 사거리 안에 많이 들어오는 육각 칸을 누르고 설치하세요.'),
    spotlight(control('gridMode'),'설치할 칸이 안 보일 때',whenMerging('전투가 시작되면 격자가 자동으로 숨고, 카드를 고르면 다시 보여요. 이 버튼을 누르면 직접 켜고 끌 수 있어요.')),
@@ -45,20 +45,20 @@ const fieldGuide=(()=>{
    spotlight(()=>deployedHeroes()[0]||skill(),'궁극기는 직접 눌러요','최종 진화한 영웅이 반짝이면 그 영웅을 눌러 발동해요. 유닛 도감에서 영웅을 고르고 궁극기를 누르면 미리 볼 수 있어요.')
   ]],
   ['위기 대처','지휘 기술 · 신의 손길 · 지원',[
-   spotlight(()=>mobile.enabled?skill():'#pMenu','지휘 기술은 어디에 있나요?',()=>mobile.enabled?'스킬 탭을 열면 낙뢰, 빙하, 과충전이 보여요. 지휘력 한 칸을 써서 원하는 곳에 사용해요.':'전투 메뉴에서 지휘 기술을 고르고 전장을 누르세요. 시간이 지나면 지휘력이 최대 두 칸까지 차요.'),
-   spotlight(()=>mobile.enabled?skill():'#commandKeys','무엇을 겨냥할까요?','적 무리에는 낙뢰, 길에는 빙하를 써 보세요. 장치에 과충전을 쓰면 주변 봉쇄를 풀고 연사 속도가 빨라져요.'),
-   spotlight(control('godHand'),'아군이 없는 곳을 노리세요',whenMerging('신의 손길을 누르고 전장을 길게 눌러 조준해요. 손을 떼면 붉게 표시된 아군 중 무작위로 1기가 폭발해 사라져요. 아군이 없으면 적만 피해를 받아요.')),
+   spotlight('#energyCount','전장 아래에서 바로 지휘해요','지휘력 한 칸으로 기술을 써요. 32초마다 한 칸씩, 최대 두 칸까지 차요.'),
+   spotlight('#commandKeys','무엇을 겨냥할까요?','버튼을 고른 뒤 전장을 누르세요. 낙뢰는 적 무리, 빙하는 길, 과충전은 장치를 겨냥해요. 같은 버튼을 다시 누르면 취소돼요.'),
+   spotlight(control('godHand'),'아군이 없는 곳을 노리세요',whenMerging('길게 눌러 조준하고 손을 떼면 범위 안의 적 전체가 피해를 받아요. 붉게 표시된 아군이 있으면 그중 무작위로 1기가 폭발해 사라져요. 아군이 없으면 적만 맞아요.')),
    spotlight('#supportKey','세 번째 웨이브부터 지원','지원 버튼이 켜지면 결전탄을 장전할 수 있어요. 사용할 수 있는 장치와 필요한 골드를 먼저 확인하세요.')
   ]],
   ['전투 준비와 성장','특수 능력 · 장비 · 특성',[
    spotlight('#pMenu','전투 준비는 메뉴에서','능력과 장비, 특성은 전투 준비에 모여 있어요. 메뉴를 연 동안 전투가 멈춰요.'),
-   spotlight('#blessing','이번 스테이지의 능력','전투를 시작하기 전에 세 가지 중 하나를 고르세요. 고르지 않고 시작하면 추천 능력이 자동으로 적용돼요.'),
-   spotlight('#relic','보스를 쓰러뜨려 얻는 장비',()=>allTrained()?'용광로의 망치를 장착하면 기계식 장치가 강해져요. 불씨를 1개, 2개, 3개씩 써서 피해를 10%p씩 더 올릴 수 있어요.':'전투를 준비할 때 보유한 장비를 골라 장착하세요. 장비마다 다른 효과가 있어요.'),
+   spotlight('#blessing','이번 스테이지의 능력','세 가지 중 하나를 고르세요. 고르지 않고 시작하면 추천 능력이 적용돼요. 전장 아래 능력 이름을 누르면 효과를 다시 볼 수 있어요.'),
+   spotlight('#relic','보스전에서 얻는 장비',()=>allTrained()?'용광로의 망치를 장착하면 기계식 장치가 강해져요. 불씨를 1개, 2개, 3개씩 써서 피해를 10%p씩 더 올릴 수 있어요.':'전투를 준비할 때 보유한 장비를 골라 장착하세요. 장비마다 다른 효과가 있어요.'),
    spotlight('#training','별로 특성을 올려요',()=>allTrained()?'특성을 모두 완성했어요. 50점마다 망치 강화에 쓰는 불씨를 받아요. 특성을 초기화해도 강화한 망치와 불씨는 남아요.':
     training.tier===2?'레벨 2에서는 다시 얻은 별과 무한 모드에서 막은 공세도 점수가 돼요. 여섯 특성을 모두 30단계로 올리면 망치 강화가 열려요.':
     '별로 여섯 특성을 모두 5단계까지 올리면 레벨 2가 열려요. 이후 30단계까지 올릴 수 있고 전투 전에 무료로 다시 배분할 수 있어요.'),
-   spotlight('#infinity','무한 모드에서 전장 선택','스테이지 12를 깨면 미탐사 전장도 직접 고를 수 있어요. 입장한 전장은 도감에서 열려요. 다섯 공세마다 보스가 나와요.'),
-   spotlight('#pAuto','정신없을 땐 자동 강화','자동 강화를 켜면 전투 중에 뜨는 공세 강화 중 추천 효과가 바로 적용돼요. 장치 레벨은 직접 올려야 해요.'),
+   spotlight('#infinity','무한 모드에서 전장 선택','스테이지 12를 깨면 미탐사 전장도 직접 고를 수 있어요. 입장한 전장은 도감에서 열려요. 다섯 공세마다 보스의 잔상이 나와요.'),
+   spotlight('#pAuto','정신없을 땐 자동 강화','끄면 시간 제한 없이 직접 골라요. 다음 공세가 와도 선택 기회가 쌓여요. 켜면 대기 중인 강화까지 금색 추천으로 바로 적용돼요. 장치 레벨은 직접 올려요.'),
    spotlight(()=>mobile.enabled?'#pMenu':'#shop .stageBrief summary','적 정보와 다음 보상',()=>mobile.enabled?'전투 메뉴 아래에서 적의 특징과 다음 보상을 확인해요. 새 게임도 전투 메뉴에 있어요.':'전장 정보를 펼치면 새로 등장하는 적의 특징과 다음 보상이 보여요. 새 게임은 전투 메뉴에서 시작해요.')
   ]]
  ]
@@ -83,7 +83,7 @@ const fieldGuide=(()=>{
   const place=cell=>()=>deploy(cell.x,cell.y)
   const confirm=()=>confirmPlacement()
   start('첫 전투',[
-   spotlight('#shop [data-id="79"]','먼저 연사 쇠뇌를 골라요','길 끝의 파란 결정을 지켜야 해요. 반짝이는 카드를 누르면 적을 자동으로 쏘는 쇠뇌를 선택해요.','쇠뇌 선택',()=>find('#shop [data-id="79"]').click()),
+   spotlight('#shop [data-id="79"]','먼저 연사 쇠뇌를 골라요','녹스의 군대로부터 파란 결정을 지켜요. 반짝이는 카드를 누르면 적을 자동으로 쏘는 쇠뇌를 선택해요.','쇠뇌 선택',()=>find('#shop [data-id="79"]').click()),
    spotlight(pad,'길 옆의 '+pad.key+' 칸을 눌러요','육각 칸에는 방어장치를 세워요. 길이 많이 보이는 자리를 골라 두었어요.','위치 선택',place(pad)),
    spotlight('#confirmPlace','원 안이 공격 범위예요','설치를 누르면 100 G를 쓰고 이 자리에 쇠뇌를 세워요. 일반 전투에서는 같은 칸을 한 번 더 눌러도 돼요.','설치 100 G',confirm),
    spotlight(hero,'이번에는 영웅이에요','영웅 탭을 눌러 첫 영웅을 선택해요. 영웅은 길 위에서 싸우고 스킬도 자동으로 써요.','영웅 선택',chooseHero),
@@ -98,7 +98,19 @@ const fieldGuide=(()=>{
  // Two short follow-ups use gold earned from real kills. Never start one
  // over another action or after a restart, a sale or an independent build.
  function coach(){
-  if(!lesson||dialog.open)return
+  if(dialog.open)return
+  // Also reach players who skipped the guided mortar placement or closed
+  // the lesson. Never cover an aim preview or interrupt a purchase.
+  if(!lesson||(!lesson.upgrade&&!lesson.cannon&&choice!==79)){
+   if(spendingTip||stage.wave!==1||run.endless||coins<priceOf(80)||clock<8||
+      anchor||focus||fusion||blastAim||handAim||castHero||run.ops.armed>=0||
+      !$('soundPanel').hidden||$('msg').textContent)return
+   const towers=towerList()
+   if(towers.length>1||towers[0]?.core)return
+   spendingTip=true
+   message('골드가 모였어요. 장치 탭에서 박격포('+priceOf(80)+' G)를 길 옆에 설치해 보세요.',false,6500)
+   return
+  }
   const {session,gun,mortar,cannon}=lesson
   if(lesson.upgrade){
    const key=$('quickUpgrade')

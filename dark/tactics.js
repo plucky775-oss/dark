@@ -366,5 +366,5 @@ board.onpointermove=e=>{
 }
 board.onpointerleave=()=>{hoverCell=cursor=null}
 window.addEventListener('keydown',e=>{
- if(active&&!actionDialog.open&&!$('archive').open&&!$('story').open&&!$('council').open&&e.key==='Escape'&&(handAim||blastAim||fusion||anchor||quickUnit||choice<0||castHero||run.ops.armed>=0))stopBuilding()
+ if(active&&e.key==='Escape'&&!battleDialogOpen()&&(handAim||blastAim||fusion||anchor||quickUnit||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })

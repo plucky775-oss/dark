@@ -53,7 +53,7 @@ const fusionBook=(()=>{
    '남길 장치에서 합체 '+forgeCost+' G를 누르고 빛나는 이웃 장치를 고르세요. 합체 후 두 무기를 강화할 수 있습니다.'+
    '<div class="ultNote"><b>증폭 · '+tag+'</b>적이 사거리 안에 있으면 4초마다 합체 기술을 씁니다. '+corePulses+'회 충전되면 장치를 눌러 증폭하세요. 두 무기가 5레벨이면 WAVE 3부터 결전탄을 쓸 수 있습니다.</div>'+
    '<div class="ultNote"><b>자폭 · '+finishers[i][0]+'</b>'+payload(model).detail+'</div>'+
-   '<div class="ultNote">'+(!missing.length?'현재 보유한 장치로 합체 가능':'스테이지 '+missing.join(' · ')+' 보스 처치 후 합체 가능')+'</div>'
+   '<div class="ultNote">'+(!missing.length?'현재 보유한 장치로 합체 가능':'스테이지 '+missing.join(' · ')+' 보스전 승리 후 합체 가능')+'</div>'
   const m=masterForDesign(i)
   if(m){
    const line=document.createElement('div'),seen=mastered(m)

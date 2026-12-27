@@ -36,12 +36,12 @@ const combatArt=(()=>{
   el.hidden=false;el.style.opacity=0
  }
  function startWave(){
-  announce(run.endless?'무한 모드':chapterName(chapterOf(stage.wave))+'  /  '+battleMap.map,
+  announce(run.endless?'무한 모드  /  결정의 기억':chapterName(chapterOf(stage.wave))+'  /  '+battleMap.map,
    run.endless?'공세 '+run.round:'WAVE '+waveOf(stage.wave)+'  /  5')
  }
  function boss(e){
   bossArt.enter(e)
-  announce(e.ascended?'보스 각성  ·  2단계':'보스 출현',e.ascended?forms[e.id-61][0]:info(e.id)[0],e)
+  announce(e.ascended?'보스 각성  ·  2단계':chronicle.bossCaption(e.id),e.ascended?forms[e.id-61][0]:info(e.id)[0],e)
  }
  // Group a rapid volley into one readout per target. Stagger nearby
  // captions, leaving space above health bars and away from the board edges.
