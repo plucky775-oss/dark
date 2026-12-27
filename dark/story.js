@@ -454,7 +454,7 @@ const chronicle=(()=>{
    }
    end()
    begin(480,425);sigil(241,-t*.12,'#ff6488',12);end()
-   unit(id,480,456,4.68,t,t*cadence(id),0,-1,-1)
+   unit(id,480,456,id===72?3.49:4.68,t,t*cadence(id),0,-1,-1)
    return
   }
   const home=last&&page===4,arrival=page===0
@@ -481,7 +481,7 @@ const chronicle=(()=>{
   }else heart(arrival?642:310,411,3.15,t)
   halo(actorX,277,226,light,.53)
   begin(actorX,422);sigil(161,t*.23,light);end()
-  unit(id,actorX,449,id>=100?4.8:id===72?4.2:3.77,t,t*2,0,-1,arrival?1:-1)
+  unit(id,actorX,449,id>=100?4.8:id===72?3.45:3.77,t,t*2,0,-1,arrival?1:-1)
  }
  function paintOpening(t){
   c.fillStyle=['#1a0d1660','#1c082a65','#210d23a0','#09173361'][page]
@@ -495,7 +495,7 @@ const chronicle=(()=>{
     star(194*cos(a),194*sin(a),4+sin(a+t),colors[i%6],a)
    }
    end()
-   unit(72,480,468,4.98,t,t*3,0,-1,-1)
+   unit(72,480,468,3.59,t,t*3,0,-1,-1)
    lantern(786,176,1.41,t,false)
   }
   if(page===2){

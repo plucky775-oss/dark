@@ -50,6 +50,10 @@ const bossArtScale=e=>1.18*bossSize(e)
 const aimHeight=e=>e.boss?35*bossSize(e):19
 function insideEnemy(e,p){
  const scale=bossSize(e)
+ if(e.id===72){
+  const frame=noxFrame(e)
+  return abs(p.x-e.x)<36*scale*frame.x&&p.y<=e.y+12*scale*frame.y&&p.y>e.y-145*scale*frame.y
+ }
  return abs(p.x-e.x)<(e.boss?36*scale:22)&&p.y<=e.y+12*scale&&p.y>e.y-(e.boss?88*scale:51)
 }
 // In contact, the foot travels back at the speed of the ground.
