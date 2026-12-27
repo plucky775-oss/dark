@@ -233,7 +233,7 @@ $('claimHunt').onclick=()=>chooseHunt('bounty')
 $('weakKey').onclick=()=>counterBlow(foes.find(e=>live(e)&&e.omen))
 function duelLabel(boss){
  const f=boss.omen,short=mobile.enabled
- if(exposed(boss))return '피해 +25% · '+Math.ceil(boss.weakUntil-clock)+'초'
+ if(exposed(boss))return '피해 +'+exposurePercent(boss.id)+'% · '+Math.ceil(boss.weakUntil-clock)+'초'
  const gold=goldWindow(boss)
  const left=Math.ceil((gold?f.end:f.open)-clock)
  if(gold)return (short?'금빛 약점':f.name+' · 약점 노출')+' '+left+'초'

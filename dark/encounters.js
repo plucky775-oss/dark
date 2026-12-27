@@ -100,6 +100,7 @@ function ascend(e){
  awakenGrove(e)
 }
 function wrath(e){
+ combatArt.brace(e,e.id===71)
  const i=e.id,units=towerList().sort((a,b)=>gap(a,e)-gap(b,e))
  const escorts=friends(e,215).filter(v=>!v.boss)
  e.pulse=9;e.pulsed=clock

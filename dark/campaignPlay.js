@@ -156,8 +156,17 @@ function openingStrength(n,r){
  const pressure=n===1?1:1+(r-1)*(.054+.06*sat((49-n)/34))
  return pressure*(local+(r-1)*.075*late)
 }
+// The opening five assaults teach the formations. Continue from their
+// endpoint, without multiplying an unbounded opening curve by another ramp.
+// Boss durability uses its own budget so escorts don't swallow the duel.
+function endlessStrength(r,boss){
+ if(r<=5&&!boss)return openingStrength(60,r)
+ const base=boss?2.15:openingStrength(60,5)
+ const first=min(15,max(0,r-5)),middle=min(15,max(0,r-20))
+ return base*(boss?1.12:1.135)**first*1.095**middle*1.075**max(0,r-35)
+}
 function strength(r,boss){
- if(run.endless)return (boss?1.64*1.05:openingStrength(60,r))*1.12**max(0,r-5)
+ if(run.endless)return endlessStrength(r,boss)
  const n=stage.wave,chapter=chapterOf(n),j=waveOf(n)-1
  if(boss)return 1
  const start=chapterStart(chapter)
@@ -167,7 +176,11 @@ function strength(r,boss){
  // normal enemy as reference so a change in roster never resets the curve.
  const relative=waves[start-1].baseHp/stage.baseHp*(start<=10?openingHealth[start-1]/openingHealth[n-1]:1)
  const curve=chapter<=2?[1,2.18,3.76,5.54,7.5]:[1,2.20,3.78,5.8,8.1]
- const ramp=curve[j-1]+(curve[j]-curve[j-1])*(r-1)/4
+ // Ease the escort budget across the last three regions as the number
+ // of lanes, escorts and boss casts rises. Adjacent waves share endpoints.
+ const relief=max(0,chapter-9)/3
+ const endpoint=k=>curve[k]-relief*[0,.04,.24,.55,.95][k]
+ const ramp=endpoint(j-1)+(endpoint(j)-endpoint(j-1))*(r-1)/4
  return relative*firstBoost*openingStrength(start,5)*ramp
 }
 function beginEntry(q){
@@ -250,7 +263,7 @@ function reward(e){
 function damageBonus(e,id,dot,origin){
  const g=run.gear,strong=e.boss||e.elite
  let mult=isHero(id)&&!(e.id===22&&dot)?affinity(id,e):1
- if(e.boss&&exposed(e))mult*=1.25
+ if(e.boss&&exposed(e))mult*=1+exposurePercent(e.id)/100
  if(e.banner&&e===mark)mult*=1.35
  if(isTower(id))mult*=1+.02*training.levels[2]+(perk(0)?.07:0)
  if(isHero(id))mult*=1+.03*training.levels[0]+(perk(1)?.18:0)

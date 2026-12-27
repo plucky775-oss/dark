@@ -1521,10 +1521,13 @@ body:has(#confirmAction[open]){overflow:hidden}
 #pocket #battleCue b{font-size:15px}
 #pocket #battleCue .crest .pic{width:38px;height:38px}
 @media(prefers-reduced-motion:no-preference){
- #outcome.victory[open]{animation:arrival .35s .42s both}
- #outcome.victory[open]::backdrop{animation:victoryFade .55s .22s both}
- #outcome.victory[open] #seal i{animation-delay:calc(.42s + var(--d))}
- #outcome.victory[open] #rewards>div{animation-delay:.62s}
+ /* Keep the status announcement for assistive technology. The canvas
+    renders the moving portrait when full motion is enabled. */
+ #battleCue.nemesis{clip-path:inset(50%)}
+ #outcome.victory[open]{animation:arrival .35s both}
+ #outcome.victory[open]::backdrop{animation:victoryFade .45s both}
+ #outcome.victory[open] #seal i{animation-delay:var(--d)}
+ #outcome.victory[open] #rewards>div{animation-delay:.2s}
 }
 @keyframes victoryFade{from{opacity:0}to{opacity:1}}
 #battleCue[data-flank=left]{left:2%;transform:translateY(var(--rise,0))}

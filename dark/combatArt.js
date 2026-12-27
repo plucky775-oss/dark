@@ -40,6 +40,7 @@ const combatArt=(()=>{
    run.endless?'공세 '+run.round:'WAVE '+waveOf(stage.wave)+'  /  5')
  }
  function boss(e){
+  bossArt.enter(e)
   announce(e.ascended?'보스 각성  ·  2단계':'보스 출현',e.ascended?forms[e.id-61][0]:info(e.id)[0],e)
  }
  // Group a rapid volley into one readout per target. Stagger nearby
@@ -80,17 +81,34 @@ const combatArt=(()=>{
   if(heavy)sound.accent(e.x,broken,crit)
   if(broken||crit||amount>=1&&(heavy||e.boss||e.elite||e===mark))
    caption(e,amount,broken?'방어 파괴':crit?'치명타':'',broken||crit?col:cream)
-  if(last&&time-last.at<.075&&!crit&&!broken&&(!heavy||last.heavy))return
-  const size=heavy?1.26:.8
-  const f={at:time,life:heavy?.32:.22,x:e.x,y:e.y-aimHeight(e),dir,col,size,heavy,armor,broken,seed:e.seq}
-  reactions.set(e,f)
+  // A burst of rapid attacks should let the previous pose recover. A
+  // guard break can always interrupt a block, even on the same frame.
+  const age=last?time-last.at:Infinity
+  if(age<.075&&!crit&&!broken&&(!heavy||last.heavy))return
+  const size=broken?1.46:crit?1.36:heavy?1.16:.78
+  const f={at:time,life:broken?.39:heavy?.3:.21,id,x:e.x,y:e.y-aimHeight(e),dir,col,size,heavy,armor,broken,crit,seed:e.seq}
+  if(!last||age>=last.life*.68||broken||crit&&!last.crit||heavy&&!last.heavy)reactions.set(e,f)
   if(strikes.length>=20)strikes.shift()
   strikes.push(f)
+ }
+ function brace(e,all=false){
+  if(reducedMotion())return
+  // A hero braces locally against the shock of a cast. Nibel's skill
+  // disruption reaches every hero. Never add damage or stun here.
+  for(const u of allies){
+   if(!isHero(u.id)||!all&&!nearBy(u,e,148))continue
+   const dir=atan2(u.y-e.y,u.x-e.x)
+   const f={at:time,life:.36,brace:true,size:.88,x:u.x,y:u.y-35/mobile.projection,
+    dir,col:forms[e.id-61][2],seed:e.seq}
+   reactions.set(u,f)
+   if(strikes.length>=20)strikes.shift()
+   strikes.push(f)
+  }
  }
  function react(e,hit){
   const f=reactions.get(e)
   if(!f||time-f.at>f.life){
-   if(!reducedMotion())c.translate(-hit*1.6*e.face,0)
+   if(hit&&!reducedMotion())c.translate(-hit*1.6*e.face,0)
    return
   }
   if(reducedMotion())return
@@ -98,12 +116,23 @@ const combatArt=(()=>{
   // away, then settle once through neutral. Bosses carry more inertia.
   const p=(time-f.at)/f.life
   const pulse=(p<.18?1-(1-p/.18)**3:cos((p-.18)*5)*(1-p)**2/.82**2)
-  const force=pulse*f.size*(e.boss?.29:f.armor?.45:1)
-  c.rotate(cos(f.dir)*force*.145)
-  c.translate(0,sin(f.dir)*force*3)
+  const mass=e.boss?.25:e.elite?.7:1
+  const force=pulse*f.size*mass*(f.armor&&!f.broken?.32:1)
+  const press=accentBeat(p,0,.12,.37)
+  const rebound=accentBeat(p,.15,.38,.86)
+  c.rotate(cos(f.dir)*force*(f.brace?.095:.155))
+  c.translate(0,sin(f.dir)*force*2)
+  // Compress at contact, then spring back through neutral at the feet.
+  const squash=(press-.36*rebound)*mass*(f.broken?.13:f.brace?.055:f.heavy?.085:.04)
+  c.scale?.(1+squash*.65,1-squash)
+  return f.col
  }
  function fall(e){
-  if(e.boss){banner=null;$('battleCue').hidden=true}
+  if(e.boss){
+   banner=null;$('battleCue').hidden=true
+   bossArt.fall(e)
+   if(!run.endless)return
+  }
   if(e.treasure||e.egg||reducedMotion())return
   const f=reactions.get(e)
   if(falls.length>=7)falls.shift()
@@ -157,11 +186,23 @@ const combatArt=(()=>{
   const p=(time-f.at)/f.life,reach=1-(1-p)**3
   begin(f.x,f.y,f.dir,f.size,f.size/mobile.projection)
   c.globalAlpha*=1-p
+  if(f.brace){
+   begin(-15-7*reach,0,0,.65,1)
+   path('M7 -28Q-22 0 7 28Q-12 0 7 -28',f.col,null)
+   star(-7,0,8*(1-p),cream,.4)
+   end();end();return
+  }
   if(f.armor){
    begin(0,0,PI/6)
    for(let k=0;k<6;k++){
-    begin(0,0,k*PI/3)
-    const x=18+(f.broken?28:6)*reach
+    begin(0,0,k*PI/3+(f.broken?.36*reach:0))
+    const x=18+(f.broken?22+8*sin(7*k):6)*reach
+    if(f.broken){
+     begin(x,0,reach*(k-2))
+     poly('#82d8ffac',-6,-5,5,-9,2,11,-5,4)
+     ln(white,1,-6,-5,5,-9,2,11)
+     end()
+    }
     poly('#80dfff77',x,-9,x-6,0,x,9)
     ln(white,1.6,x,-9,x,9)
     end()
@@ -170,7 +211,27 @@ const combatArt=(()=>{
   }
   halo(0,0,19*(1-p)+4,f.col,.4)
   c.globalCompositeOperation='lighter'
-  if(p<.38)star(0,0,9*(1-p/.38),f.col,.43)
+  if(p<.38)star(0,0,12*(1-p/.38),f.col,.43)
+  if(!f.armor&&f.heavy){
+   if(ids(f.id,75,76,102)||f.crit){
+    for(const side of f.id===76||f.crit?[-1,1]:[1]){
+     begin(0,0,side*.89)
+     const r=9+26*reach
+     poly(f.col,-r,0,2,-3,r,0,2,3)
+     ln(white,1.4,-r*.82,0,r,0);end()
+    }
+   }else if(ids(f.id,78,104,90)){
+    for(let j=0;j<5;j++){
+     begin(0,0,j*TAU/5)
+     const d=24*reach
+     poly(f.col,-4,d,0,d-10,4,d,0,d+9)
+     ln(cream,.9,0,d-6,0,d+9);end()
+    }
+   }else if(ids(f.id,73,74,99,103,105)){
+    begin(0,0,0,.48,1)
+    el(0,0,26*reach,26*reach,null,f.col,3*(1-p));end()
+   }
+  }
   // A narrow exit fan and a shorter reverse spray follow the strike.
   for(let k=0;k<(f.heavy?10:5);k++){
    const a=sin(k*7+f.seed)*.93+(k%3===1?PI:0)
@@ -200,5 +261,5 @@ const combatArt=(()=>{
    end()
   }
  }
- return {reset,advance,startWave,boss,strike,react,fall,remnants,overlay}
+ return {reset,advance,startWave,boss,strike,brace,react,fall,remnants,overlay}
 })()

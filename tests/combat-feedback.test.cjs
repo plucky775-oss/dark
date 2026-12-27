@@ -91,3 +91,67 @@ test('A volley shares one number and leaves room for a critical above Nox', () =
   assert.ok(positions.every(([, y]) => y < 115))
   assert.ok(Math.abs(positions[1][1] - positions[0][1]) >= 34)
 })
+
+test('Each guardian banks into release and settles before the next shot', () => {
+  const game = load('rig')
+  const beats = new Set()
+  for (const id of [73,74,75,76,77,78,99,100,101,102,103,104,105]) {
+    const pose = u => Array.from(game.attackPose(id,u))
+    beats.add([.15,.29,.51,.74].map(pose).join())
+    assert.ok(pose(.325 * 1.3)[1] > .9)
+    assert.deepEqual(pose(1), [0,0])
+  }
+  assert.equal(beats.size,13)
+})
+
+test('Nearby heroes react to a cast without altering their cooldowns or movement', () => {
+  const game = load('rig','combatArt')
+  const rotations = []
+  const hero = x => Object.freeze({ id:78, x, y:120, skill:3, stun:0, cd:.65 })
+  const allies = [hero(240),hero(735)]
+  Object.assign(game, {
+    allies, reducedMotion:()=>false, forms:[['','','#ff4455']],
+    nearBy:(a,b,d)=>Math.abs(a.x-b.x)<d, mobile:{projection:1},
+    ctx:{translate(){},rotate(a){rotations.push(a)}}
+  })
+  const art = vm.runInContext('c=ctx;combatArt',game)
+  const boss = Object.freeze({id:61,x:130,y:120,seq:3})
+  art.brace(boss)
+  art.advance(.06)
+  allies.forEach(h=>art.react(h,0))
+  assert.equal(rotations.length,1)
+  assert.ok(rotations[0]>0)
+  art.advance(.4)
+  allies.forEach(h=>art.react(h,0))
+  assert.equal(rotations.length,1)
+  art.brace(boss,true)
+  art.advance(.06)
+  allies.forEach(h=>art.react(h,0))
+  assert.equal(rotations.length,3)
+})
+
+test('A boss finish reveals its result once, can be skipped, and resets with the map', () => {
+  const game = vm.createContext({Path2D:class {}, $:()=>({}), sound:{cue(){}}, reducedMotion:()=>false})
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../dark/bossArt.js'),'utf8'),game)
+  const art = vm.runInContext('bossArt',game)
+  let results=0
+  const finish = () => art.finish({id:72},()=>results++)
+  finish()
+  art.advance(.45)
+  assert.equal(results,0)
+  assert.ok(art.skip())
+  assert.ok(!art.skip())
+  art.advance(3)
+  assert.equal(results,1)
+  finish()
+  art.reset()
+  art.advance(3)
+  assert.equal(results,1)
+  finish()
+  art.advance(2.1)
+  assert.equal(results,2)
+  game.reducedMotion=()=>true
+  finish()
+  assert.equal(results,3)
+  assert.equal(art.finishing(),false)
+})
