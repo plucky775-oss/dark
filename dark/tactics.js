@@ -55,8 +55,7 @@ function positionPlacement(){
  panel.dataset.side=p.side
  style.setProperty('--pin',max(15,min(w-15,x-p.x))+'px')
 }
-// Only an explicit tap on a tower opens this control. It never changes
-// into a paid salvo or a sale under a player's finger at maximum level.
+// Keep the upgrade slot disabled at max. A double tap must never buy ammunition.
 function quickTarget(){
  return quickUnit&&quickUnit===focus&&!complete()&&!anchor&&!fusion&&!blastAim&&
   !handAim&&!castHero&&run.ops.armed<0&&allies.includes(quickUnit)?quickUnit:null
@@ -66,6 +65,27 @@ function upgradeHere(){
  if(!u||!forgeUpgrade(u).cost)return false
  return improve(u)
 }
+function syncQuickActions(u){
+ const fuseKey=$('quickFuse'),pulseKey=$('quickPulse'),salvoKey=$('quickSalvo')
+ function status(key,sub,enabled,title){
+  const label=key.querySelector('small')
+  if(label.textContent!==sub)label.textContent=sub
+  if(key.disabled===enabled)key.disabled=!enabled
+  if(key.title!==title)key.title=title
+ }
+ if(!u.core){
+  const reason=repairing(u)?'수리 중':!hasPartner(u)?'이웃 없음':coins<forgeCost?(forgeCost-coins)+' G 부족':''
+  status(fuseKey,reason||forgeCost+' G',!reason,reason||'이 칸에 이웃 장치 합체 · 80 G')
+ }else{
+  const ready=coreReady(u)
+  status(pulseKey,ready?'발사':(u.pulses||0)+' / '+corePulses,ready,'합체 기술 5회 충전 후 증폭 발사')
+ }
+ if(!salvoKey.hidden){
+  const left=max(salvoLeft(u),u.core?salvoLeft(u.core):0),wait=salvoWait(u)
+  const text=left?left+'초 적용':wait?wait+'초 대기':!salvoTier(u)?'WAVE 3':coins<salvoPrice?(salvoPrice-coins)+' G 부족':salvoPrice+' G'
+  status(salvoKey,text,canSalvo(u),'전투 중 220 G · 15초간 사격 피해 +65% · 재사용 30초')
+ }
+}
 function refreshPlacement(){
  const panel=$('placement'),note=$('placeNote'),ok=$('confirmPlace'),key=$('quickUpgrade')
  const u=quickTarget()
@@ -73,10 +93,13 @@ function refreshPlacement(){
  note.hidden=!anchor
  panel.hidden=!anchor&&!u
  key.hidden=!u;ok.hidden=!!u
+ $('quickFuse').hidden=!u||!!u.core
+ $('quickPulse').hidden=!u?.core
+ $('quickSalvo').hidden=!u||run.endless||!!forgeUpgrade(u).cost
  if(panel.hidden)return
- panel.setAttribute('aria-label',u?'방어장치 강화':'유닛 배치')
- $('cancelPlace').setAttribute('aria-label',u?'강화 닫기':'배치 취소')
- $('cancelPlace').title=u?'강화 닫기':'취소'
+ panel.setAttribute('aria-label',u?'방어장치 관리':'유닛 배치')
+ $('cancelPlace').setAttribute('aria-label',u?'메뉴 닫기':'배치 취소')
+ $('cancelPlace').title=u?'메뉴 닫기':'취소'
  if(u){
   const {cost,targets}=forgeUpgrade(u)
   const level=targets[0].lvl
@@ -87,6 +110,7 @@ function refreshPlacement(){
   $('quickPrice').textContent=cost?'강화 '+cost+' G':'최고 레벨'
   key.disabled=!cost||!!short
   key.setAttribute('aria-label',name+' '+(cost?levels+' 강화 '+cost+' G'+(short?' · '+short+' G 부족':''):'최고 레벨'))
+  syncQuickActions(u)
   panel.classList.toggle('invalid',!!short)
   positionPlacement()
   return
@@ -124,16 +148,19 @@ function glowingHeroAt(p,tolerance){
  }
  return closest
 }
+function startFusion(keep){
+ if(fusion||!canFuse(keep))return false
+ clearMode()
+ focus=null;choice=79;fusion={keep}
+ shop();message('')
+ return true
+}
 function toggleFusion(){
  if(fusion)return stopBuilding()
- if(!canFuse())return
- clearMode()
- // Even the shortcut on a selected tower starts a fresh two-tap choice.
- focus=null;choice=79;fusion={keep:null}
- shop();message('')
+ return startFusion(null)
 }
 function tapFusion(p){
- if(!canFuse()){
+ if(!canFuse(fusion.keep)){
   stopBuilding()
   return false
  }
@@ -142,6 +169,11 @@ function tapFusion(p){
  const hit=nearest(towerList().filter(u=>abs(u.x-p.x)<=40&&p.y>=u.y-55&&p.y<=u.y+37),{x:p.x,y:p.y+9})
  if(!isFusable(hit))return false
  const keep=fusion.keep
+ if(!keep&&!hasPartner(hit))return false
+ if(keep&&hit!==keep&&!forgeNeighbors(keep,hit)){
+  message('빛나는 이웃 장치를 눌러 주세요.')
+  return false
+ }
  if(!keep||keep===hit){
   fusion.keep=keep?null:hit
   updateDeck()
@@ -150,7 +182,7 @@ function tapFusion(p){
  const from={cell:hit.cell,x:hit.x,y:hit.y}
  if(!fuse(keep,hit))return false
  flyCore(from,keep)
- message(designs[keep.design][0]+' 완성 · 충전되면 아래 번개를 누르세요')
+ message(designs[keep.design][0]+' 완성 · 장치를 눌러 강화하거나 증폭하세요')
  return true
 }
 function tapField(p,tolerance=16){
@@ -318,6 +350,18 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(positionPlacement).obs
 $('cancelPlace').onclick=stopBuilding
 $('confirmPlace').onclick=confirmPlacement
 $('quickUpgrade').onclick=upgradeHere
+$('quickFuse').onclick=()=>{
+ const u=quickTarget()
+ if(u)startFusion(u)
+}
+$('quickPulse').onclick=()=>{
+ const u=quickTarget()
+ if(u&&triggerCore(u)&&quickTarget()===u)syncQuickActions(u)
+}
+$('quickSalvo').onclick=()=>{
+ const u=quickTarget()
+ if(u&&buySalvo(u))syncBlastButton()
+}
 $('marked').onclick=()=>{mark=null;updateMeters()}
 board.onpointermove=e=>{
  if(!run||handAim)return
@@ -327,5 +371,5 @@ board.onpointermove=e=>{
 }
 board.onpointerleave=()=>{hoverCell=cursor=null}
 window.addEventListener('keydown',e=>{
- if(active&&!$('story').open&&!$('council').open&&e.key==='Escape'&&(handAim||blastAim||fusion||anchor||quickUnit||choice<0||castHero||run.ops.armed>=0))stopBuilding()
+ if(active&&!$('archive').open&&!$('story').open&&!$('council').open&&e.key==='Escape'&&(handAim||blastAim||fusion||anchor||quickUnit||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })

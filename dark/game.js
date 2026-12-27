@@ -30,7 +30,7 @@ function readCampaign(){
      !(s.gift===-1&&s.preparing||s.options.includes(s.gift))||
      !Array.isArray(s.perks)||!s.perks.every(i=>perks[i])||
      !Array.isArray(s.units)||!s.units.every(u=>u&&available(u.id)&&
-       (!u.core||isTower(u.id)&&!u.core.core&&Number.isInteger(u.core.lvl)&&u.core.lvl>=2&&u.core.lvl<=5))||
+       (!u.core||isTower(u.id)&&!u.core.core&&Number.isInteger(u.core.lvl)&&u.core.lvl>=1&&u.core.lvl<=5))||
      s.preparing&&waveOf(n)!==1||s.gear!==-1&&!relics[s.gear])return null
   return s
  }catch{return null}
@@ -168,6 +168,8 @@ function setup(n,endless=false,mapId=n,saved=null){
  checkpoint=null
  initRun(endless)
  if(saved&&!restoreStage(saved))return false
+ discoveries.add('maps',battleMap.wave)
+ for(const u of allies)if(u.core)discoveries.add('recipes',u.design)
  planWave(clock)
  $('incident').hidden=true
  showWave()
@@ -268,9 +270,9 @@ function shop(){
   const [name,desc,tint]=designs[u.design]
   const label=el.querySelector('.buy')
   label.innerHTML='<strong class="purpose" style="color:'+tint+'">'+name+' · '+u.cell+'</strong>'+[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
-  label.insertAdjacentHTML('afterend','<div class="pairGuide fusionDesc" style="border-color:'+tint+'">'+desc+'<small>합체 기술 5회 충전 후 장치 아래 번개를 눌러 증폭</small></div>')
+  label.insertAdjacentHTML('afterend','<div class="pairGuide fusionDesc" style="border-color:'+tint+'">'+desc+'<small>합체 기술 5회 충전 후 장치를 눌러 증폭</small></div>')
  }
- if(!u.core)showForge(u,el)
+ 
  if(cost&&!u.core)el.querySelector('.buy').append('　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1))
  else if(!cost)el.querySelector('.buy').append('　·　최고 레벨')
  if(cost)line.append(button('강화 '+cost+' G',()=>{if(!improve(u))message('골드가 부족합니다')}))
@@ -293,7 +295,7 @@ function shop(){
  if(!hero&&!mobile.enabled){
   const controls=document.createElement('div')
   controls.className='unitControls'
-  for(const n of el.querySelectorAll('.flex,.forgeShortcut,.blastNote'))controls.append(n)
+  for(const n of el.querySelectorAll('.flex,.blastNote'))controls.append(n)
   el.querySelector('.buy').after(controls)
  }
  }else{
@@ -323,7 +325,7 @@ function deploy(x,y){
  if(!target&&(!choice||isTower(choice)))target=onCell(hit)||(!hit?body:null)
  if(target&&choice!==-1){
   clearMode();choice=0;focus=target
-  if(isTower(target.id)&&forgeUpgrade(target).cost)quickUnit=target
+  if(isTower(target.id))quickUnit=target
   shop();return
  }
  if(!choice){

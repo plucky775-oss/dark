@@ -30,6 +30,7 @@ function syncBlastButton(){
   const text='범위 내 '+count+'명'+(b.charged?' · '+Math.ceil(b.unit.overloadUntil-clock)+'초':'')
   if(node&&node.textContent!==text)node.textContent=text
  }else{
+  if(quickTarget())syncQuickActions(focus)
   const load=$('salvo')
   if(load){
    const active=max(salvoLeft(focus),focus.core?salvoLeft(focus.core):0),wait=salvoWait(focus)

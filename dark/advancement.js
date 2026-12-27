@@ -180,11 +180,19 @@ function pulseCore(u,target,near,manual){
  }
  if(!complete())effect(target,color,manual?radius:48)
 }
-const isFusable=u=>isTower(u?.id)&&u.lvl>=2&&!u.core&&!repairing(u)
-const candidates=()=>allies.filter(isFusable)
-const canFuse=()=>!complete()&&coins>=forgeCost&&candidates().length>=2
+const isFusable=u=>isTower(u?.id)&&u.lvl>=1&&!u.core&&!repairing(u)
+// Regular hex centers are one pitch apart. Extra corridor cells are snapped
+// to a 3px grid, so allow a small offset, below the 100px across-road gap.
+const forgeNeighbors=(a,b)=>a!==b&&isFusable(a)&&isFusable(b)&&gap(a,b)<=hexPitch*1.1
+const hasPartner=u=>isFusable(u)&&allies.some(v=>forgeNeighbors(u,v))
+function candidates(keep=null){
+ return keep?allies.filter(u=>u===keep||forgeNeighbors(keep,u)):allies.filter(hasPartner)
+}
+function canFuse(keep=null){
+ return !complete()&&coins>=forgeCost&&(keep?allies.includes(keep)&&hasPartner(keep):allies.some(hasPartner))
+}
 function fuse(a,b){
- if(complete()||coins<forgeCost||a===b||!isFusable(a)||!isFusable(b)||!allies.includes(a)||!allies.includes(b))return false
+ if(complete()||coins<forgeCost||!forgeNeighbors(a,b)||!allies.includes(a)||!allies.includes(b))return false
  coins-=forgeCost
  allies.splice(allies.indexOf(b),1)
  // Retain the damage on both components when the chassis is combined.
@@ -194,7 +202,8 @@ function fuse(a,b){
  a.core=b;a.design=forgeType(a,b);a.flare=0;a.pulses=0
  a.value+=b.value+forgeCost;a.burst=.62
  b.x=a.x;b.y=a.y;b.cell=a.cell;b.satellite=true
- clearMode();choice=0;focus=a
+ discoveries.add('recipes',a.design)
+ clearMode();choice=0;focus=quickUnit=a
  effect(a,designs[a.design][2],100);sound.cue('up',a.x);sound.cue('build',a.x)
  shop();hud()
  return true

@@ -128,11 +128,11 @@ function drawMergeTrail(){
 // Both entry points use the same budget and eligibility checks. Recheck on
 // income, theft, sale, upgrade and wave transitions as well as on both taps.
 function updateForge(){
- const main=$('forge'),shortcut=$('forgeShortcut'),hint=$('mergeHint')
- const enabled=canFuse()
+ const main=$('forge'),hint=$('mergeHint')
+ const enabled=canFuse(fusion?.keep)
  if(fusion&&!enabled){
   fusion=null
-  if(!complete())message(coins<forgeCost?'골드가 80G 미만이라 합체를 취소했어요.':'합체할 장치가 부족해요.')
+  if(!complete())message(coins<forgeCost?'합체하려면 80G가 필요해요.':'이웃 칸에 합체할 장치가 없어요.')
   if(mobile.enabled)mobile.sync()
  }
  const active=!!fusion,keep=fusion?.keep
@@ -141,18 +141,15 @@ function updateForge(){
  main.setAttribute('aria-pressed',String(active))
  const label=active?'합체 취소':'합체 '+forgeCost+'G'
  if(main.textContent!==label)main.textContent=label
- main.title=active?'합체 취소':coins<forgeCost?(forgeCost-coins)+'G 부족':!enabled?'레벨 2 이상 일반 장치가 두 대 필요해요.':'남길 장치와 재료를 순서대로 누르세요.'
- if(shortcut){
-  shortcut.disabled=!enabled||!isFusable(focus)
-  shortcut.title=main.title
- }
+ main.title=active?'합체 취소':coins<forgeCost?(forgeCost-coins)+'G 부족':!enabled?'이웃한 두 칸에 일반 장치를 설치하세요.':'남길 장치와 이웃 장치를 순서대로 누르세요.'
+ if(quickTarget())syncQuickActions(quickUnit)
  $('limits').classList.toggle('merging',active)
  $('pocket').classList.toggle('merging',active)
  hint.hidden=!active
  const forecast=$('mergeForecast')
  forecast.hidden=!keep||!mobile.enabled
  if(!forecast.hidden){
-  const results=[...new Set(candidates().filter(u=>u!==keep).map(u=>forgeType(keep,u)))]
+  const results=[...new Set(candidates(keep).filter(u=>u!==keep).map(u=>forgeType(keep,u)))]
   const key=results.join(',')
   if(forecast.dataset.key!==key){
    forecast.dataset.key=key
@@ -163,22 +160,21 @@ function updateForge(){
    forecast.scrollTop=0
   }
  }
- const text=!active?'':keep?'② '+keep.cell+'에 합칠 효과 선택 · 80G':'① 합체 후 남길 장치를 누르세요'
+ const text=!active?'':keep?'② '+keep.cell+'에 합칠 이웃 장치 선택 · 80G':'① 합체 후 남길 장치를 누르세요'
  if(hint.textContent!==text)hint.textContent=text
-}
-function showForge(u,container){
- const label=u.lvl<2?'레벨 2부터 합체 가능':candidates().length<2?'레벨 2 이상 장치가 한 대 더 필요해요':'✦ 합체할 장치 선택　80G'
- const b=button(label,toggleFusion,'forgeShortcut')
- b.id='forgeShortcut'
- container.append(b)
 }
 function drawFusion(){
  const keep=fusion.keep
  const pulse=reducedMotion()?0:.5+.5*sin(performance.now()*.004)
- const list=candidates()
+ const list=candidates(keep)
  // Paint above projectiles, including when the build grid is switched off.
  begin()
  c.fillStyle='#070e203d';c.fillRect(0,0,960,540)
+ if(keep)for(const u of list){
+  if(u===keep)continue
+  ln('#070e20ee',7,u.x,u.y,keep.x,keep.y)
+  ln('#95ecff',2,u.x,u.y,keep.x,keep.y)
+ }
  for(const u of list){
   const fixed=u===keep,hot=hoverCell?.key===u.cell
   const ink=fixed?'#ffcf63':'#7cefff'

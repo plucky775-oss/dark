@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스</title>
-<meta name="version" content="1.21.0">
+<meta name="version" content="1.22.0">
 <meta name="theme-color" content="#0b101d">
 <meta name="apple-mobile-web-app-title" content="다크 디펜스">
 <link rel="icon" type="image/png" sizes="48x48" href="./dark/icons/nox-48.png?v=278b3e4df525">
@@ -7,12 +7,12 @@
 <meta name="description" content="영웅 13명과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <link rel="manifest" href="./manifest.webmanifest?v=e6163bdebb0c">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=5be24487f90b">
+<link rel="stylesheet" href="./dark/ui.css?v=3379b7eb3c01">
 <body>
 <header><div class="bar">
 <img class="gameIcon" width="55" height="55" alt="" src="./dark/icons/nox-180.png?v=fc28662da469">
 <div class="title">다크 디펜스<small>DARK DEFENSE</small></div>
-<nav><button disabled id="world" class="sel">전장 도감</button><button disabled id="show">유닛 도감</button><button disabled id="fight">전투</button></nav>
+<nav><button disabled id="world" class="sel">전장 도감</button><button disabled id="show">유닛 도감</button><button disabled id="storyShelf" aria-haspopup="dialog">이야기</button><button disabled id="fight">전투</button></nav>
 <div id="soundBox">
  <button id="soundButton" aria-label="소리 설정" title="소리 설정" aria-expanded="false" aria-controls="soundPanel">
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -117,6 +117,9 @@
    <svg width="19" height="22" viewBox="0 0 20 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l7-6 7 6M3 10l7-6 7 6"/></svg>
    <span><small id="quickLevel"></small><b id="quickPrice"></b></span>
   </button>
+  <button id="quickFuse" class="quickAction" hidden><b>합체</b><small>80 G</small></button>
+  <button id="quickPulse" class="quickAction" hidden><b>증폭</b><small></small></button>
+  <button id="quickSalvo" class="quickAction" hidden><b>결전탄</b><small></small></button>
   <button id="cancelPlace" aria-label="배치 취소" title="취소"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
  </div>
 </div>
@@ -170,13 +173,17 @@
   <span id="commandHelp" role="status"></span>
  </div>
  <div id="pNav"><button id="pAtlas">전장 도감</button><button id="pGallery">유닛 도감</button><button id="pAuto" aria-pressed="false"></button></div>
- <div id="pSelect"><button id="readStory">서막 다시 보기</button><button id="chapterStory">스테이지 이야기</button></div>
+ <div id="pSelect"><button id="readStory" aria-haspopup="dialog">이야기 모음</button><button id="chapterStory">스테이지 이야기</button></div>
  <div id="pOptions"><button id="bonuses">공세 강화</button><button id="eventBook">돌발 사건</button><button id="infinity">∞ 무한 모드</button></div>
  <div id="results" hidden></div><div id="pIntel"></div><small id="record"></small>
 </dialog>
 <dialog id="council" aria-labelledby="cTitle">
  <div class="bookHead"><div><small id="kicker"></small><h2 id="cTitle"></h2></div><button id="dismiss" aria-label="닫기">×</button></div>
  <p id="lead"></p><div id="choices"></div><div id="after"></div>
+</dialog>
+<dialog id="archive" aria-labelledby="archiveTitle">
+ <div class="bookHead"><div><small id="archiveCount"></small><h2 id="archiveTitle">이야기 다시 보기</h2></div><button id="archiveClose" aria-label="닫기">×</button></div>
+ <div id="volumes"></div>
 </dialog>
 <dialog id="story" aria-labelledby="storyTitle" aria-describedby="storyLines">
  <div id="painting">
@@ -214,29 +221,29 @@
 <script defer src="./dark/terrain.js?v=69320c3269ce"></script>
 <script defer src="./dark/weather.js?v=d8482aebc84a"></script>
 <script defer src="./dark/sounds.js?v=06835e9cd190"></script>
-<script defer src="./dark/ui.js?v=200787c793e3"></script>
+<script defer src="./dark/ui.js?v=5c1eff234ac2"></script>
 <script defer src="./dark/campaignPlay.js?v=0ff673e07ee8"></script>
-<script defer src="./dark/progression.js?v=77ea7a66e590"></script>
+<script defer src="./dark/progression.js?v=26cc5109e459"></script>
 <script defer src="./dark/routes.js?v=2a3b216c484c"></script>
 <script defer src="./dark/hexes.js?v=5ee77a483c28"></script>
-<script defer src="./dark/advancement.js?v=f3a80a498ecc"></script>
+<script defer src="./dark/advancement.js?v=1f758ec14a63"></script>
 <script defer src="./dark/encounters.js?v=5928f144b691"></script>
 <script defer src="./dark/theater.js?v=4af7d2261430"></script>
-<script defer src="./dark/powers.js?v=a7315b749308"></script>
+<script defer src="./dark/powers.js?v=839d2d908de7"></script>
 <script defer src="./dark/magic.js?v=3ff3253a7b1b"></script>
 <script defer src="./dark/fire.js?v=2758966dd32f"></script>
 <script defer src="./dark/fieldcraft.js?v=e07eac0521cd"></script>
 <script defer src="./dark/detonation.js?v=97ca362633b4"></script>
 <script defer src="./dark/divine.js?v=9bbe313f0e63"></script>
-<script defer src="./dark/game.js?v=e2061bcd72b5"></script>
-<script defer src="./dark/tactics.js?v=c21ffa5e52b5"></script>
-<script defer src="./dark/atlas.js?v=7ee16c734c8c"></script>
-<script defer src="./dark/council.js?v=2f7e8a7c4a79"></script>
+<script defer src="./dark/game.js?v=9083dd76359b"></script>
+<script defer src="./dark/tactics.js?v=71d0ee49e5a7"></script>
+<script defer src="./dark/atlas.js?v=92911d9e6a36"></script>
+<script defer src="./dark/council.js?v=f76b495e1293"></script>
 <script defer src="./dark/orders.js?v=9a77995ed408"></script>
-<script defer src="./dark/boardUI.js?v=b07378a1ce91"></script>
-<script defer src="./dark/blastArt.js?v=0781bf59a3ad"></script>
+<script defer src="./dark/boardUI.js?v=5f86f85799cd"></script>
+<script defer src="./dark/blastArt.js?v=c13027959464"></script>
 <script defer src="./dark/divineArt.js?v=a1e4a4309922"></script>
 <script defer src="./dark/mobile.js?v=beb74dc4d817"></script>
-<script defer src="./dark/fusionBook.js?v=02d763889580"></script>
-<script defer src="./dark/story.js?v=4009e1be9f8f"></script>
+<script defer src="./dark/fusionBook.js?v=0e54f805ea69"></script>
+<script defer src="./dark/story.js?v=e3c8958c7e8f"></script>
 </body></html>

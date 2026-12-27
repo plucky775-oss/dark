@@ -68,3 +68,34 @@ function recordVictory(stars){
  try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{run.unsaved=true}
  refreshChapter()
 }
+
+// A battle rolls one map for all five waves. A cleared wave alone cannot
+// identify that map. Only the real battle, enemy and fusion paths register art.
+const discoveries=(()=>{
+ const key='dark-defense-discoveries-v1'
+ const ids={maps:new Set(),enemies:new Set(),recipes:new Set()}
+ try{
+  const data=JSON.parse(localStorage.getItem(key))
+  for(const type in ids)if(Array.isArray(data?.[type])){
+   for(const id of data[type])if(Number.isInteger(id))ids[type].add(id)
+  }
+ }catch{}
+ function add(type,id){
+  if(ids[type].has(id))return
+  ids[type].add(id)
+  try{localStorage.setItem(key,JSON.stringify(ids,(_,v)=>v instanceof Set?[...v]:v))}catch{}
+ }
+ function has(type,id){
+  if(type==='enemies'&&clears[id>60?(id-60)*5:id])return true
+  return ids[type].has(id)
+ }
+ return {add,has}
+})()
+function discovered(group,id){
+ if(group===4){
+  // Partial or older saves can retain a recipe without its two schools.
+  return discoveries.has('recipes',id)&&designs[id].slice(3,5).every(school=>
+   groupIds(3).some(tower=>available(tower)&&schoolOf(tower)===school))
+ }
+ return group===0||group===3?available(id):discoveries.has('enemies',id)
+}

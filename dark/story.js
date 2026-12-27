@@ -211,8 +211,8 @@ const chronicle=(()=>{
   dialog.scrollTop=0
   frame(0)
  }
- function open(again,j=0){
-  if(dialog.open||!accessible(j))return
+ function open(again,j=0,index=0){
+  if(dialog.open||index<0||index>=accessible(j))return
   replay=again
   sound.stop()
   $('skipStory').textContent=again?'닫기　×':'건너뛰기  »'
@@ -225,7 +225,7 @@ const chronicle=(()=>{
    option.disabled=locked
    return option
   }))
-  location(0,j)
+  location(index,j)
   dialog.showModal()
  }
  function close(){
@@ -237,7 +237,43 @@ const chronicle=(()=>{
   location(page+1)
   sound.cue(page===1?'shield':'up',480,.28,.82)
  }
- $('readStory').onclick=()=>open(true)
+ function archive(region){
+  const shelf=$('archive'),list=$('volumes')
+  if(!stage||shelf.open||dialog.open)return
+  sound.stop()
+  const count=books.reduce((sum,_,j)=>sum+accessible(j),0)
+  $('archiveCount').textContent='열세 번째 종소리　·　'+count+' / '+books.flat().length+' 장면'
+  list.replaceChildren()
+  for(const [j,scenes] of books.entries()){
+   const total=accessible(j)
+   if(!total)continue
+   const block=document.createElement('section'),title=document.createElement('h3')
+   block.dataset.region=j
+   title.textContent=j?String(j).padStart(2,'0')+'　'+waves[j*5-1].region:'서막'
+   block.append(title)
+   for(let i=0;i<total;i++){
+    const [n,name]=scenes[i]
+    const row=button('',()=>open(true,j,i))
+    const place=document.createElement('small')
+    place.textContent=waves[n-1].map
+    const number=document.createElement('i')
+    number.textContent=String(i+1).padStart(2,'0')
+    row.append(number,name,place)
+    block.append(row)
+   }
+   if(total<scenes.length){
+    const next=document.createElement('p')
+    next.textContent=total===1?'WAVE 5 도달 시 다음 장면 공개':'보스 처치 시 다음 장면 공개'
+    block.append(next)
+   }
+   list.append(block)
+  }
+  shelf.showModal()
+  const target=list.querySelector('[data-region="'+region+'"]')
+  list.scrollTop=target?target.offsetTop:0
+ }
+ $('archiveClose').onclick=()=>$('archive').close()
+ $('readStory').onclick=$('storyShelf').onclick=()=>archive(0)
  $('chapterStory').onclick=()=>open(true,run.endless?chapterCount:chapterOf(stage.wave))
  $('epilogue').onclick=()=>open(true,chapterOf(stage.wave))
  picker.onchange=()=>location(0,Number(picker.value))
@@ -455,5 +491,5 @@ const chronicle=(()=>{
   }
   c=prev
  }
- return {intro,frame,result}
+ return {intro,frame,result,archive,accessible}
 })()

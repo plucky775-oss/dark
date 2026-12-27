@@ -1,6 +1,6 @@
 // The book owns its models and clock. Changing a recipe never touches the battle.
 const fusionBook=(()=>{
- const first=$('chassis'),second=$('material'),levels=[2,3,4,5]
+ const first=$('chassis'),second=$('material'),levels=[1,2,3,4,5]
  const models=new Map(),icons=new Map()
  const mount=id=>({id,lvl:level,x:0,y:0})
  let level=4,model
@@ -13,17 +13,21 @@ const fusionBook=(()=>{
  }
  function example(i){
   const [a,b]=examples[i]
-  return models.get(i)||build(a,b)
+  const known=models.get(i)
+  if(known&&available(known.id)&&available(known.core.id))return known
+  const substitute=id=>available(id)?id:groupIds(3).find(x=>available(x)&&schoolOf(x)===schoolOf(id))
+  return build(substitute(a),substitute(b))
  }
  function populateSelect(el){
   for(let i=0;i<schools.length;i++){
    const g=document.createElement('optgroup');g.label=schools[i]
-   for(const id of groupIds(3))if(schoolOf(id)===i)
+   for(const id of groupIds(3))if(schoolOf(id)===i&&available(id))
     g.append(new Option(info(id)[0],id))
-   el.append(g)
+   if(g.children.length)el.append(g)
   }
  }
  function selectPair(a,b){
+  if(!available(a)||!available(b))return
   const u=build(a,b)
   models.set(u.design,u)
   choose(u.design)
@@ -31,7 +35,7 @@ const fusionBook=(()=>{
  first.onchange=second.onchange=()=>selectPair(+first.value,+second.value)
  $('reverse').onclick=()=>selectPair(+second.value,+first.value)
  function show(i){
-  if(!first.options.length){populateSelect(first);populateSelect(second)}
+  for(const list of [first,second]){list.replaceChildren();populateSelect(list)}
   const pick=example(i)
   model=build(pick.id,pick.core.id)
   const {id,core}=model
@@ -44,9 +48,9 @@ const fusionBook=(()=>{
   $('scene').setAttribute('aria-label',name+' · '+info(id)[0]+' + '+info(core.id)[0])
   $('fusionInfo').innerHTML='<b style="color:'+color+'">'+tag+'</b> '+desc
   const missing=[...new Set([id,core.id].filter(n=>!available(n)).map(n=>needs.get(n)))].sort((a,b)=>a-b)
-  $('notes').innerHTML='<b>합체 방법<small>두 장치 모두 Lv. 2 이상</small></b>'+
-   '합체 '+forgeCost+' G를 누르고 남길 장치부터 고르세요. 두 번째 장치의 무기가 첫 장치에 흡수됩니다.'+
-   '<div class="ultNote"><b>증폭 · '+tag+'</b>적이 사거리 안에 있으면 4초마다 합체 기술을 씁니다. '+corePulses+'회 충전되면 장치 아래 번개를 눌러 증폭하세요.</div>'+
+  $('notes').innerHTML='<b>합체 방법<small>이웃 칸 · Lv. 1부터</small></b>'+
+   '남길 장치에서 합체 '+forgeCost+' G를 누르고 빛나는 이웃 장치를 고르세요. 합체 후 두 무기를 강화할 수 있습니다.'+
+   '<div class="ultNote"><b>증폭 · '+tag+'</b>적이 사거리 안에 있으면 4초마다 합체 기술을 씁니다. '+corePulses+'회 충전되면 장치를 눌러 증폭하세요. 두 무기가 5레벨이면 WAVE 3부터 결전탄을 쓸 수 있습니다.</div>'+
    '<div class="ultNote"><b>자폭 · '+finishers[i][0]+'</b>'+payload(model).detail+'</div>'+
    '<div class="ultNote">'+(!missing.length?'현재 보유한 장치로 합체 가능':'스테이지 '+missing.join(' · ')+' 보스 처치 후 합체 가능')+'</div>'
   $('ranks').hidden=false
@@ -65,7 +69,7 @@ const fusionBook=(()=>{
    thumb.width=thumb.height=216
    try{
     c=thumb.getContext('2d');c.lineJoin=c.lineCap='round'
-    begin(108,190,0,1.98);device(build(...examples[i]),.35,4);end()
+    begin(108,190,0,1.98);device(example(i),.35,4);end()
     icons.set(i,thumb.toDataURL())
    }finally{c=prev}
   }
@@ -127,5 +131,6 @@ const fusionBook=(()=>{
    }
   }
  }
- return {show,icon,draw}
+ function outline(i){device(build(...examples[i]),.35,4)}
+ return {show,icon,draw,outline}
 })()

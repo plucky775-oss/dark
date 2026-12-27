@@ -63,6 +63,7 @@ function spawn(id,d=0,extra=false,entry=null,lane=entry?.lane??0){
  if(id===58){e.bank=min(coins,20);coins-=e.bank;hud()}
  if(id===59)e.ahead=new Set(foes.filter(f=>alongRoad(e,f)&&roadDelta(f,e)>0).map(f=>f.seq))
  e.flying=airborne(e);foes.push(e)
+ discoveries.add('enemies',id)
  if(boss)sound.cue('roar',x,.8,.84+(id%5)*.07)
  if(id===72)phaseChange(e)
  if(ids(id,1,3,7,9,15,16,28,33,42,43,44,46,54,56,58,62,67,70,72))emit(id,e)

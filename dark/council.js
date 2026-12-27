@@ -146,15 +146,18 @@ function openCouncil(tab){
   if(state!=='ready'||run.resumed)footer.textContent='새 스테이지를 준비할 때 장비를 바꿀 수 있습니다.'
  }else if(tab==='codex'){
   $('cTitle').textContent='합체 도감 · 15종'
-  $('lead').textContent='레벨 2 이상 장치 두 대와 80G가 필요합니다. 처음 누른 칸에 합쳐집니다. 두 무기는 계속 공격하고, 4초마다 합체 기술을 씁니다. 5회 충전되면 장치 아래 번개를 눌러 강화 기술을 쓸 수 있습니다. 두 장치 모두 설치 10초 후부터 자폭할 수 있고, 두 무기의 효과가 함께 발동합니다.'
+  $('lead').textContent='남길 장치에서 합체 80G를 누르고 빛나는 이웃 장치를 고르세요. 1레벨부터 가능하며 낮은 쪽부터 강화됩니다. 두 무기가 함께 사격하고 4초마다 합체 기술을 씁니다. 5회 충전되면 장치를 눌러 증폭하세요. 자폭은 두 장치 모두 설치 후 10초가 지나면 가능합니다.'
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">신의 손길 · 60초마다</h3><p>전장을 누른 채 조준하고 손을 떼세요. 반경 2.5칸 안의 일반 적에게 최대 체력의 80%, 정예에게 50%, 보스에게 8% 피해를 줍니다. 보호막이 먼저 피해를 받습니다.</p><p>장치는 50%, 합체 장치는 35%, 영웅은 40%를 잃습니다. 0%가 되면 10초간 쉬고 완전히 회복합니다. 붉게 빛나는 장치를 5초 안에 자폭시키면 피해가 2배, 반경이 1.3배가 됩니다.</p>')
-  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">3웨이브부터 · 균열과 결전탄</h3><p>3차와 5차 공세에는 길 한가운데 보랏빛 균열이 열립니다. 8초 안에 신의 손길로 균열을 맞히면 적은 원래 입구에서 출발합니다. 아군 피해에 주의하세요.</p><p>최고 레벨 장치를 누르고 220 G로 결전탄을 장전하세요. 15초 동안 사격 피해가 65% 증가합니다. 합체 장치는 두 무기가 모두 5레벨이면 함께 강화됩니다. 재사용은 장전 후 30초입니다.</p>')
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">3웨이브부터 · 균열과 결전탄</h3><p>3차와 5차 공세에는 길 한가운데 보랏빛 균열이 열립니다. 8초 안에 신의 손길로 균열을 맞히면 적은 원래 입구에서 출발합니다. 아군 피해에 주의하세요.</p><p>최고 레벨 장치를 누르고 옆에 뜨는 결전탄 220 G를 누르세요. 15초 동안 사격 피해가 65% 증가합니다. 합체 장치는 두 무기가 모두 5레벨이면 함께 강화됩니다. 재사용은 장전 후 30초입니다.</p>')
   for(const [idx,[name,desc,color,a,b,,icon]] of designs.entries()){
    const row=button('',()=>{
     book.close();catalog(4,idx);switchView(false)
     $('gallery').scrollIntoView({block:'start'})
    })
    row.innerHTML=crest(icon,color)+'<span><strong style="color:'+color+'">'+name+'</strong>　'+schools[a]+' + '+schools[b]+'<small>'+desc+'</small><small class="blastBook">자폭 · '+finishers[idx][0]+'</small><small class="viewForm">합체 모습 보기 ›</small></span>'
+   if(!discovered(4,idx)){
+    row.innerHTML=crest(icon,'#8492ae')+'<span><strong>미발견 합체</strong>　'+schools[a]+' + '+schools[b]+'<small>두 계열을 합치면 모습과 기술이 공개됩니다.</small></span>'
+   }
    box.append(row)
   }
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">장치 연계와 원소 조합</h3>')

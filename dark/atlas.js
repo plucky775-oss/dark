@@ -8,16 +8,45 @@ for(let j=0;j<12;j++){
  const w=waves[j*5]
  $('region').add(new Option(padded(j+1)+' · '+w.region,j))
 }
+// Project a posterized shadow of the landscape instead of showing the
+// full painting. No weather, route overlay or original thumbnail while locked.
+function shadedLand(n){
+ const canvas=document.createElement('canvas'),prev=c
+ canvas.width=320;canvas.height=180
+ try{
+  c=canvas.getContext('2d',{willReadFrequently:true})
+  c.scale(1/3,1/3);landscape(n)
+  const plane=c.getImageData(0,0,320,180),d=plane.data
+  let avg=0
+  for(let i=0;i<d.length;i+=4)avg+=(d[i]+2*d[i+1]+d[i+2])/4
+  avg/=d.length/4
+  for(let i=0;i<d.length;i+=4){
+   const light=(d[i]+d[i+1]*2+d[i+2])/4
+   const k=light>avg*1.28?2:light>avg*.86?1:0
+   d[i]=11+k*11;d[i+1]=17+k*14;d[i+2]=33+k*18
+  }
+  c.putImageData(plane,0,0)
+ }finally{c=prev}
+ return canvas
+}
 function landList(j){
  $('region').value=j
  let rows=waves.slice(5*j,5*j+5).map(w=>{
   let row=button('',()=>visit(w.wave)),thumb=document.createElement('canvas'),copy=document.createElement('span')
   thumb.width=288;thumb.height=162
   let prev=c;c=thumb.getContext('2d')
-  c.scale(.3,.3);c.imageSmoothingQuality='high';landscape(w.wave);c=prev
+  const known=discoveries.has('maps',w.wave)
+  c.scale(.3,.3);c.imageSmoothingQuality='high'
+  if(known)landscape(w.wave)
+  else c.drawImage(shadedLand(w.wave),0,0,960,540)
+  c=prev
   copy.innerHTML='<b><i>'+padded(w.wave)+'</i>'+w.map+'</b><small>'+places[w.wave-1][0]+'</small>'
+  if(!known){
+   row.classList.add('unknown')
+   copy.innerHTML='<b><i>'+padded(w.wave)+'</i>미탐사</b><small>전투에서 방문하면 공개</small>'
+  }
   row.append(thumb,copy)
-  if(w.branches){
+  if(known&&w.branches){
    const label=document.createElement('em')
    label.textContent=gateLabel(w)
    label.title=gateNotes(w)
@@ -31,9 +60,10 @@ function landList(j){
 function visit(n){
  n=((n-1+waves.length)%waves.length)+1
  let j=Math.floor((n-1)/5)
+ const known=discoveries.has('maps',n)
  if(panorama?.j!==j)landList(j)
  if(panorama?.n!==n){
-  panorama=battleMap.wave===n?bg:buildLand(waves[n-1])
+  panorama=!known?{n,j,w:waves[n-1],shade:shadedLand(n)}:battleMap.wave===n?bg:buildLand(waves[n-1])
   atlasClock=battleMap.wave===n?fieldTime:0
  }
  tourClock=0
@@ -43,16 +73,17 @@ function visit(n){
   row.classList.toggle('sel',here)
   row.setAttribute('aria-current',here?'true':'false')
  }
- $('worldName').textContent=w.map
- $('worldCount').title=w.branches?gateNotes(w):''
+ $('worldName').textContent=known?w.map:'미탐사 전장'
+ $('worldCount').title=known&&w.branches?gateNotes(w):''
  atlasControls()
- $('worldCount').textContent=(w.branches?gateLabel(w)+'　':'전장　')+padded(n)+'  /  60'
- $('vista').setAttribute('aria-label',w.region+' · '+w.map+' · '+gateNotes(w)+' · '+places[n-1][0])
+ $('worldCount').textContent=(known&&w.branches?gateLabel(w)+'　':'전장　')+padded(n)+'  /  60'
+ $('vista').setAttribute('aria-label',!known?'미탐사 전장 '+padded(n):w.region+' · '+w.map+' · '+gateNotes(w)+' · '+places[n-1][0])
  const chapter=j+1
  $('switch').textContent='전투로 돌아가기'
  $('switch').disabled=false
  $('chapterInfo').innerHTML='<div><b>'+chapterName(chapter)+' · '+w.region+'</b><span>★ '+chapterStars(chapter)+' / 15</span></div>'+
-  '<div><strong>WAVE 5　'+waves[chapter*5-1].boss.name+'</strong><small>전장 미리보기 · 현재 전투는 '+(run.endless?'무한 모드':waveLabel(stage.wave))+'</small></div>'
+  '<div><strong>'+(known?'WAVE 5　'+(discoveries.has('enemies',60+chapter)?waves[chapter*5-1].boss.name:'미발견 보스'):'이 지역에서 전투를 시작하면 무작위 전장 한 곳이 열려요.')+'</strong></div>'
+ if(chronicle.accessible(chapter))$('chapterInfo').lastChild.append(button('이야기 다시 보기',()=>chronicle.archive(chapter),'readRegion'))
  viewLand(0)
 }
 function openAtlas(n){
@@ -63,7 +94,7 @@ function openAtlas(n){
  $('battle').hidden=$('gallery').hidden=true;$('atlas').hidden=false
  $('world').classList.add('sel')
  for(let id of ['show','fight'])$(id).classList.remove('sel')
- atlasControls()
+ panorama=null
  visit(n)
 }
 function viewLand(dt){
@@ -71,11 +102,25 @@ function viewLand(dt){
   atlasClock+=dt
   if(slideshow&&(tourClock+=dt)>=6){visit(panorama.n+1);return}
  }
+ if(panorama.shade){
+  if(dt)return
+  c=vistaCtx;c.drawImage(panorama.shade,0,0,960,540)
+  begin(480,266)
+  halo(0,0,244,'#6986b8',.38)
+  el(0,0,73,73,'#0b1328cc','#a2bcdfaa',2)
+  for(let i=0;i<4;i++)gem(83*cos(i*PI/2),83*sin(i*PI/2),6,'#d4c299')
+  path('M-16 -4 V-18 A16 16 0 0 1 16 -18 V-4',null,'#fde5ad',7)
+  path('M-25 -4 H25 V30 H-25 Z','#efd09a')
+  el(0,9,5,5,'#132342');ln('#132342',5,0,9,0,19)
+  end()
+  return
+ }
  c=vistaCtx
  drawLand(panorama,atlasClock,roadVisible(),[])
 }
-const roadVisible=()=>showRoad??!!panorama?.w.branches
+const roadVisible=()=>!panorama?.shade&&(showRoad??!!panorama?.w.branches)
 function atlasControls(){
+ $('routeToggle').disabled=!!panorama?.shade
  for(let [id,flag] of [['routeToggle',roadVisible()],['autoTour',slideshow],['still',still]]){
   $(id).classList.toggle('sel',flag);$(id).setAttribute('aria-pressed',String(flag))
  }
@@ -98,7 +143,7 @@ function expandView(){
  $('listPanel').inert=full;document.querySelector('header').inert=full
 }
 $('enlarge').onclick=expandView
-$('world').onclick=()=>openAtlas(active?battleMap.wave:panorama?.n||1)
+$('world').onclick=()=>openAtlas(active?battleMap.wave:panorama?.n||battleMap.wave)
 $('region').onchange=e=>{visit(+e.target.value*5+1);$('region').blur()}
 $('priorGroup').onclick=()=>visit(5*panorama.j-4)
 $('nextGroup').onclick=()=>visit(5*panorama.j+6)

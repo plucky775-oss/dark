@@ -72,13 +72,79 @@ function pic(id){
 }
 let selected=75,group=0,mode=0,active=false,paused=false,rate=1,time=0,walk=0,phase=0
 const button=(text,fn,cls='')=>{let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;return b}
+// Render a static, single-ink outline. Suppress translucent light / shadows,
+// and never run a locked unit's animation, voice, original art or skill.
+const silhouettes=new Map()
+function silhouette(g,id){
+ const key=g+'-'+id
+ if(silhouettes.has(key))return silhouettes.get(key)
+ const mask=document.createElement('canvas'),before=c
+ mask.width=mask.height=500
+ try{
+  c=mask.getContext('2d',{willReadFrequently:true});c.lineJoin=c.lineCap='round'
+  if(g===4){
+   begin(250,422,0,4.12);fusionBook.outline(id);end()
+  }else{
+   const size=isTower(id)?4.1:id<73?monsterScale(id)*.85:id>=100?4.88:id===99?3.94:4.18
+   unit(id,250,422,size,.24,0,0,-1,1,-.22,3)
+  }
+  const img=c.getImageData(0,0,500,500),d=img.data
+  for(let k=0;k<d.length;k+=4){
+   d[k]=9;d[k+1]=14;d[k+2]=29
+   d[k+3]=min(255,max(0,(d[k+3]-196)*18))
+  }
+  c.putImageData(img,0,0)
+ }finally{c=before}
+ return mask
+}
+function lockedLabel(g,id){
+ if(g===4){
+  const [,,,a,b]=designs[id]
+  return schools[a]+' + '+schools[b]+' 합체'
+ }
+ if(g===1)return waveLabel(id)+'에서 조우'
+ if(g===2)return chapterName(id-60)+' 보스와 조우'
+ return chapterName(needs.get(id))+' 보스 처치'
+}
+function lockedCard(g,id){
+ const icon=document.createElement('canvas')
+ icon.width=icon.height=156;icon.className='pic silhouette'
+ icon.getContext('2d').drawImage(silhouette(g,id),0,0,156,156)
+ return icon
+}
+function unknownUnit(id){
+ const goal=lockedLabel(group,id)
+ $('scene').setAttribute('aria-label','미발견 '+groups[group][0]+' · '+goal)
+ $('who').textContent='미발견'
+ $('tag').textContent=goal
+ $('tag').style.color='#c8def9'
+ $('notes').innerHTML='<b>도감 등록 조건</b>'+goal
+ $('ranks').hidden=true
+ $('controls').replaceChildren()
+ const prev=c
+ try{
+  c=ctx;c.setTransform(1.5,0,0,1.5,0,0)
+  c.fillStyle='#101729';c.fillRect(0,0,1000,667)
+  halo(500,303,491,'#899ebd',.98)
+  el(500,295,217,217,null,'#bfd6fa88',1.5)
+  el(500,295,225,225,null,'#a6c5ed59',1)
+  for(let i=0;i<12;i++)gem(500+225*cos(TAU*i/12),295+225*sin(TAU*i/12),i%3===0?8:4,'#dbcca7',1.4)
+  shadow(500,537,177,.6)
+  c.drawImage(silhouette(group,id),213,52,574,574)
+ }finally{c=prev}
+}
+let galleryLocked=false
 function choose(id){
  sound.stop()
  if(group!==3)growing=false
  if(growing)displayLevel=1
  if(mode===4&&guardianOf(id))mode=0
  selected=id;time=phase=walk=0;paused=false
- if(group===4)fusionBook.show(id)
+ galleryLocked=!discovered(group,id)
+ $('assembly').hidden=group!==4||galleryLocked
+ $('controls').hidden=galleryLocked
+ if(galleryLocked){mode=0;growing=false;unknownUnit(id)}
+ else if(group===4)fusionBook.show(id)
  else showUnitNotes(id)
  const list=groupIds(group)
  $('counter').textContent=groups[group][0]+'　'+String(list.indexOf(id)+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')
@@ -86,7 +152,7 @@ function choose(id){
  for(const node of grid.children)node.classList.toggle('sel',node.dataset.id==id)
  const tile=grid.querySelector('.sel')
  if(tile){const t=tile.getBoundingClientRect(),r=grid.getBoundingClientRect();grid.scrollTop+=min(0,t.top-r.top)+max(0,t.bottom-r.bottom)}
- controls()
+ if(!galleryLocked)controls()
 }
 function showUnitNotes(id){
  $('scene').setAttribute('aria-label',info(id)[0])
@@ -127,11 +193,16 @@ function catalog(g,id){
  let grid=$('roster');grid.dataset.group=g;grid.innerHTML='';grid.scrollTop=0;$('cats').replaceChildren(...groups.map(([n],i)=>button(n,()=>catalog(i),g==i?'sel':'')))
  for(let j of groupIds(g)){
  let b=button('',()=>choose(j),'card'),s=document.createElement('span');b.dataset.id=j
- if(g===4){s.textContent=designs[j][0];b.append(fusionBook.icon(j),s)}
+ if(!discovered(g,j)){
+  b.classList.add('unknown')
+  s.textContent='미발견';b.title=lockedLabel(g,j)
+  b.setAttribute('aria-label',groups[g][0]+' 미발견 · '+b.title)
+  b.append(lockedCard(g,j),s)
+ }else if(g===4){s.textContent=designs[j][0];b.append(fusionBook.icon(j),s)}
  else {s.textContent=info(j)[0];b.append(pic(j),s)}
  grid.append(b)
  }
- choose(id??groupIds(g)[0])
+ choose(id??groupIds(g).find(j=>discovered(g,j))??groupIds(g)[0])
 }
 function controls(){
  function actionButton(label,index){
@@ -160,10 +231,10 @@ function switchView(val){
  sound.stop()
  if(!stage)return
  touring=false;$('switch').disabled=false;$('atlas').hidden=true;$('world').classList.remove('sel')
- if(!val)choose(selected)
+ if(!val)catalog(group,selected)
  active=val;mobile.view();$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').textContent=val?'유닛 도감':'전투로 돌아가기'}
 $('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>switchView(!active)
-window.addEventListener('keydown',e=>{if($('story').open||$('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
+window.addEventListener('keydown',e=>{if($('story').open||$('archive').open||$('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
 function galleryLine(id,index){
  if(guardianOf(id))return
  c.save()
@@ -175,6 +246,7 @@ function galleryLine(id,index){
  c.restore()
 }
 function drawScene(dt){
+ if(galleryLocked)return
  c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round';c.drawImage(court,0,0,1000,667)
  time+=dt;let clock=time%6.6,id=selected
  if(group===4)return fusionBook.draw(time,dt,mode)
@@ -265,7 +337,7 @@ function drawScene(dt){
 
 }
 let last=0
-function frame(now){let dt=min(.06,(now-last)/1000);last=now;if($('story').open)chronicle.frame(dt);else if(touring)viewLand(dt);else if(active)gameFrame(dt);else if(court.naturalWidth)drawScene(paused?0:dt*rate);requestAnimationFrame(frame)}
+function frame(now){let dt=min(.06,(now-last)/1000);last=now;if($('story').open)chronicle.frame(dt);else if(!$('archive').open){if(touring)viewLand(dt);else if(active)gameFrame(dt);else if(court.naturalWidth)drawScene(paused?0:dt*rate)}requestAnimationFrame(frame)}
 function boot(){
  const requested=Number(/^#stage=(\d{1,2})$/.exec(window.location.hash)?.[1])
  const aurelPreview=window.location.hash==='#aurel',merges=window.location.hash==='#fusions'
