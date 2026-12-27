@@ -288,7 +288,7 @@ function statusArt(e,t){
   for(let n=0;n<3;n++){c.beginPath();c.arc(0,0,54+n*3,-PI*.43,PI*.43);paint(null,n===1?'#fff9ae':'#f09b41',1.6)}
   end()
  }
- if(i===72)for(let j=-1;j<=1;j++)gem(j*13,-93,6,['#ba9bfa','#d858fe','#fc5444'][e.phase],1.45)
+ if(i===72)for(let j=-1;j<=1;j++)gem(j*13,-156,4.9,['#ba9bfa','#d858fe','#fc5444'][e.phase],1.45)
  if(i===67&&e.on)shock(-48,-43,47,-43,t,z)
  end()
 }

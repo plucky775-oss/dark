@@ -470,9 +470,10 @@ function paintField(){
  // A phone in portrait has more space between lanes. Keep silhouettes
  // round at their feet, with a small size increase for readability.
  const projection=mobile.projection
- if(projection>1.01){
+ const framing=u.id===72?noxFrame(u):null
+ if(framing||projection>1.01){
   const art=fieldArtScale(projection)
-  begin(u.x,u.y,0,art,art/projection);c.translate(-u.x,-u.y)
+  begin(u.x,u.y,0,framing?.x??art,framing?.y??art/projection);c.translate(-u.x,-u.y)
  }
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
  let target=enemy?min(1,u.vel/26):u.dest?1:0
@@ -481,7 +482,7 @@ function paintField(){
   target=stepEase(min(u.step/PI,gap(u,u.dest)/heroStepDistance(u))/.46)
  }
  if(!enemy&&isHero(u.id))el(u.x,u.y,20,7,'#122543bb',hcols[heroIndex(u.id)],2.6)
- if(u.egg>0){eggArt(u);if(projection>1.01)end();continue}
+ if(u.egg>0){eggArt(u);if(framing||projection>1.01)end();continue}
  if(u.rank)drawEvolved(u)
  if(ultimateReady(u))readyAura(u)
  if(u.ascended)ascendedArt(u,fieldTime,clock-u.changed)
@@ -525,10 +526,10 @@ function paintField(){
   const size=bossSize(u)
   gem(u.x,u.y-30*size,23*size,'#8edeff99',1.63);halo(u.x,u.y-32*size,34*size,'#91ffff',.58)
  }
- if(projection>1.01)end()
+ if(framing||projection>1.01)end()
  if(enemy){
  const size=bossSize(u),w=u.boss?68*bossMagnification:31
- const y=max(10,u.y-(u.boss?112*size:59)),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
+ const y=max(10,u.y-(framing?.bar??(u.boss?112*size:59))),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
  if(u.fromRift)gem(u.x-22,y,5,'#de90ff',1.35)
  if(u.elite)gem(u.x-38,y,4,'#ffb246',1.5)
  if(u.armor>0){

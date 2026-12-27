@@ -62,7 +62,7 @@ function portrait(id){
   try{
    c=icon.getContext('2d');c.lineJoin=c.lineCap='round';c.imageSmoothingQuality='high'
    const guardian=guardianOf(id)
-   const [x,y,size]=id===72?[85,234,2.59]:guardian?[94,196,2.55]:
+   const [x,y,size]=id===72?[97,435,3.42]:guardian?[94,196,2.55]:
     id===99?[96,379,3.36]:id===73?[95,350,3.62]:[94,372,3.52]
    unit(id,x,y,size,.3,0,0,-1,1,0,1)
   }finally{c=prev}
@@ -102,7 +102,7 @@ function silhouette(g,id){
   if(g===4){
    begin(250,422,0,4.12);fusionBook.outline(id);end()
   }else{
-   const size=isTower(id)?4.1:id<73?monsterScale(id)*.85:id>=100?4.34:id===99?3.68:3.77
+   const size=isTower(id)?4.1:id===72?3.14:id<73?monsterScale(id)*.85:id>=100?4.34:id===99?3.68:3.77
    unit(id,250,422,size,.24,0,0,-1,1,-.22,3)
   }
   const img=c.getImageData(0,0,500,500),d=img.data
@@ -295,7 +295,10 @@ function galleryLine(id,index){
 }
 function drawScene(dt){
  if(galleryLocked)return
- c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round';c.drawImage(court,0,0,1000,667)
+ c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round'
+ // Frame the taller king with his feet on the same point of the dais.
+ if(selected===72&&group===2)c.drawImage(court,-50,0,1100,734)
+ else c.drawImage(court,0,0,1000,667)
  time+=dt;let clock=time%6.6,id=selected
  if(group===4)return fusionBook.draw(time,dt,mode)
  if(isTower(id)){
@@ -329,21 +332,22 @@ function drawScene(dt){
  if(mode===5){
   const boss=id<=72,index=boss?id-61:heroIndex(id),p=time%4.7
   const [name,spell,color]=boss?forms[index]:[ultimates[index][0],heroes[index][0],hcols[index]]
-  const zoom=!boss||reducedMotion()?0:.12*sin(PI*sat(p/2.6))**2
+  const zoom=!boss||reducedMotion()?0:(id===72?.066:.12)*sin(PI*sat(p/2.6))**2
   const trigger=boss?(p<.6?p*.66:.4+(p-.6)*.61):p
   if(p>=.24&&p-dt<.24){
    if(boss)sound.creature(id,480)
    else sound.invocation(id,480)
   }
-  const x=boss?501:413
+  const x=id===72?483:boss?501:413
+  const size=(id===72?4.12:boss?monsterScale(id)*.93:id===99?3.97:id>=100?4.91:4.23)*(1+zoom)
   if(boss){
-   begin(x,508,0,3.73)
+   begin(x,id===72?564:508,0,id===72?size:3.73)
    ascendedArt({id,x:0,y:0},time,p);end()
   }
-  unit(id,x,516,(boss?monsterScale(id)*.93:id===99?3.97:id>=100?4.91:4.23)*(1+zoom),time,phase,0,trigger,1,-.35,3)
+  unit(id,x,id===72?564:516,size,time,phase,0,trigger,1,-.35,3,0,id===72?{phase:2}:null)
   if(p>.64&&p<2.56){
    const q=(p-.64)/1.92
-   spellArt({id,scale:boss?2.15:3.35,x:boss?x:706,y:463,sx:x,sy:320,life:1-q,span:1,type:''},true)
+   spellArt({id,scale:boss?2.15:3.35,x:boss?x:706,y:id===72?522:463,sx:x,sy:320,life:1-q,span:1,type:''},true)
   }
   begin(970,45);c.textAlign='right';c.fillStyle=color;c.font='bold 22px sans-serif'
   c.fillText(boss?'Ⅱ  '+spell:spell+'   /   궁극기',0,0)
@@ -362,7 +366,7 @@ function drawScene(dt){
  if(human&&walk<.001)walk=0
  const tempo=human?PI*humanSteps[heroIndex(id)].rate:(id<73?cadence(id):7.3)*(1+id%5*.035)
  phase+=dt*tempo*walk
- let x=(id==75||id==78?448:492)+(human?0:walk*14*sin(time*1.75)),y=isHero(id)?518:513
+ let x=(id==75||id==78?448:492)+(human||id===72?0:walk*14*sin(time*1.75)),y=id===72?564:isHero(id)?518:513
  let s=id>=73?(id===73?4.72:id===99?4.27:id>=100?5.1:4.31):monsterScale(id)
  for(let j=0;j<68;j++){
  let h=(j*239+time*(26+j%19))%639,px=(j*83+13*sin(time+j))%1000
@@ -402,7 +406,7 @@ function boot(){
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.
-const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy monsterLimbs heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
+const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy monsterLimbs noxRegalia noxRelics noxLimbs heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
 async function loadGame(){
  let next=0,done=0
  const retry=$('retry')
