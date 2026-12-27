@@ -151,7 +151,9 @@ function pulseCore(u,target,near,manual){
  const others=near.filter(v=>v!==target&&live(v)&&(ids(style,0,3,4,12)||nearBy(v,target,radius)))
  const targets=[target,...others].slice(0,limit+(manual?2:0))
  if(manual){
-  spectacle(name,target,spell,spell,radius)
+  awakenMaster(u,target,near)
+  if(complete())return
+  spectacle(masterOf(u)?.name||name,target,spell,spell,radius)
   effect(u,color,76);u.burst=.62
  }
  sound.cue(fusionCue(style),u.x,manual?.85:.32,manual?.89:1.1)
@@ -202,7 +204,7 @@ function fuse(a,b){
  a.core=b;a.design=forgeType(a,b);a.flare=0;a.pulses=0
  a.value+=b.value+forgeCost;a.burst=.62
  b.x=a.x;b.y=a.y;b.cell=a.cell;b.satellite=true
- discoveries.add('recipes',a.design)
+ recordForge(a)
  clearMode();choice=0;focus=quickUnit=a
  effect(a,designs[a.design][2],100);sound.cue('up',a.x);sound.cue('build',a.x)
  shop();hud()

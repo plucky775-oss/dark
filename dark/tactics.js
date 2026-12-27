@@ -104,7 +104,7 @@ function refreshPlacement(){
   const {cost,targets}=forgeUpgrade(u)
   const level=targets[0].lvl
   const short=max(0,cost-coins)
-  const name=u.core?designs[u.design][0]:info(u.id)[0]
+  const name=u.core?forgeName(u):info(u.id)[0]
   const levels='Lv.'+level+' → '+(level+1)+(targets.length===2?' ×2':'')
   $('quickLevel').textContent=!cost?u.cell+'  ·  Lv.5':short?short+' G 부족':levels
   $('quickPrice').textContent=cost?'강화 '+cost+' G':'최고 레벨'
@@ -179,10 +179,12 @@ function tapFusion(p){
   updateDeck()
   return true
  }
- const from={cell:hit.cell,x:hit.x,y:hit.y}
+ const index=masterIndex({id:keep.id,core:hit})
+ const from={cell:hit.cell,x:hit.x,y:hit.y,fresh:index>=0?!discoveries.has('masters',index):!discoveries.has('recipes',forgeType(keep,hit))}
  if(!fuse(keep,hit))return false
  flyCore(from,keep)
- message(designs[keep.design][0]+' 완성 · 장치를 눌러 강화하거나 증폭하세요')
+ if(from.fresh||index>=0)celebrateForge(keep)
+ else message(designs[keep.design][0]+' 완성 · 장치를 눌러 강화하거나 증폭하세요')
  return true
 }
 function tapField(p,tolerance=16){
@@ -197,6 +199,7 @@ function tapField(p,tolerance=16){
   if(cell&&cell.key===anchor.cell)return confirmPlacement()
  }
  if(!anchor&&cutBud(p,max(43,2*tolerance)))return true
+ if(!anchor&&!isHero(choice)&&choice!==-1&&strikePoint(p))return true
  if(state==='live'){
   // A tap on the pedestal still opens upgrades. The lightning gem is separate.
   if(!anchor){
@@ -296,9 +299,10 @@ function bossLabel(e){
  }
  if(e.stun>0||e.freeze>0)return e.freeze>0?'빙결':'기절'
  if(e.rush?.charge)return '돌진'
+ if(e.id===62)return e.t%12<6?'장갑 75% · '+Math.ceil(6-e.t%12)+'초':'약점 +30% · '+Math.ceil(12-e.t%12)+'초'
+ if(e.id===61&&e.cd<=5)return '뿌리 소환 · '+Math.ceil(max(0,e.cd))+'초'
  if(bossMarch(e)>1)return '진격 +'+Math.round(100*(bossMarch(e)-1))+'%'
  switch(e.id){
-  case 62:return e.t%12<6?'장갑 75%':'약점 노출'
   case 63:if(e.armor)return '산호 방벽 '+e.armor+'회';break
   case 65:return '돌진 '+e.count+' / 2'
   case 66:if(e.healing>0)return '재생 중';break
@@ -314,11 +318,13 @@ function updateMeters(){
  updateOrders()
  let boss=foes.find(e=>e.boss&&live(e))
  $('king').hidden=!boss
+ syncDuel(boss)
  if(boss){
   $('king').classList.toggle('formTwo',!!boss.ascended)
   $('kingName').textContent=boss.ascended?'Ⅱ · '+forms[boss.id-61][0]:waves[(boss.id-60)*5-1].boss.name
   $('kingState').textContent=boss.ascended&&clock-boss.pulsed<2?forms[boss.id-61][1]:bossLabel(boss)
   if(boss.grove)$('kingState').textContent=grovePrompt(boss)
+  if(boss.omen||exposed(boss))$('kingState').textContent=duelLabel(boss)
   $('kingHp').textContent=Math.ceil(boss.hp)+' / '+boss.max+(boss.shield>0?' +'+Math.ceil(boss.shield):'')
   $('kingBar').style.width=100*sat(boss.hp/boss.max)+'%'
  }

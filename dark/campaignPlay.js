@@ -77,6 +77,7 @@ function planWave(from){
  run.round=1;run.events=[];run.rifts=[];run.incomingBoss=null
  if(run.endless)makeAssault(1,from)
  else for(let r=1;r<=5;r++)makeAssault(r,from+(r-1)*assaultSeconds[stage.wave-1])
+ planHunts();run.masterFx=null
 }
 // The first two regions alternate shielded vanguards, short rushes
 // and a captain with escorts. Use existing species in their original order.
@@ -175,6 +176,7 @@ function beginEntry(q){
  const rift=q.rift
  const diverted=rift&&!rift.sealed
  const enemy=spawn(q.id,diverted?rift.d:0,false,q)
+ if(q.hunt)joinHunt(enemy,q.hunt)
  if(diverted){
   enemy.fromRift=true
   if(!rift.open){
@@ -238,6 +240,7 @@ function reward(e){
 function damageBonus(e,id,dot,origin){
  const g=run.gear,strong=e.boss||e.elite
  let mult=isHero(id)&&!(e.id===22&&dot)?affinity(id,e):1
+ if(e.boss&&exposed(e))mult*=1.25
  if(isTower(id))mult*=1+.02*training.levels[2]+(perk(0)?.07:0)
  if(isHero(id))mult*=1+.03*training.levels[0]+(perk(1)?.18:0)
  if(strong&&perk(5))mult*=1.14

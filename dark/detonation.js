@@ -151,7 +151,7 @@ function burstPayload(b){
  }
 }
 function blocksHealing(v){
- return run.blasts.some(b=>b.fired&&b.flags.has('toxin')&&b.age-b.delay<b.duration&&nearBy(b,v,b.radius))
+ return v.eclipseUntil>clock||run.blasts.some(b=>b.fired&&b.flags.has('toxin')&&b.age-b.delay<b.duration&&nearBy(b,v,b.radius))
 }
 function stepBlasts(dt){
  if(!run.blasts.length)return

@@ -96,6 +96,7 @@ function executeOrder(p){
  if(i===0){
   for(const e of targets){
    fx.targets.push({x:e.x,y:e.y-(e.boss?36*bossSize(e):18)})
+   if(e.boss&&e.omen)counterBlow(e,true)
    if(e.boss&&e.cast){
     if(!cancelCharge(e)){e.cast=null;e.stun=max(e.stun,1.25);e.anim=1}
     ops.breaks++;spectacle('시전 차단!',e,76,78,88)

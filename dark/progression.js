@@ -73,7 +73,7 @@ function recordVictory(stars){
 // identify that map. Only the real battle, enemy and fusion paths register art.
 const discoveries=(()=>{
  const key='dark-defense-discoveries-v1'
- const ids={maps:new Set(),enemies:new Set(),recipes:new Set()}
+ const ids={maps:new Set(),enemies:new Set(),recipes:new Set(),masters:new Set()}
  try{
   const data=JSON.parse(localStorage.getItem(key))
   for(const type in ids)if(Array.isArray(data?.[type])){

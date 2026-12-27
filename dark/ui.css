@@ -752,6 +752,50 @@ body:has(#archive[open]){overflow:hidden}
  #chapterInfo .readRegion{font-size:12px}
 }
 
+/* Warnings use the existing HUD, never a modal above the road. */
+#king[data-duel]{min-height:49px;box-sizing:border-box;padding:3px 10px 8px}
+#king[data-duel=warn]{background:linear-gradient(110deg,#61263b,#361b26);box-shadow:inset 3px 0 #ff9d76}
+#king[data-duel=gold]{background:linear-gradient(110deg,#4b2b25,#513519);box-shadow:inset 3px 0 #ffd571}
+#king[data-duel=gold] #kingState{color:#fff2b6}
+#king[data-duel=broken]{background:linear-gradient(100deg,#144041,#162c41)}
+#king[data-duel=broken] #kingState{color:#93ffe8}
+#weakKey,#weakKey:hover{font-size:14px;border:1px solid #fff3ad;background:linear-gradient(#ffeb99,#e9a345);color:#291a12;min-height:39px;white-space:nowrap;padding:2px 13px;box-shadow:0 0 12px #ffce6354}
+#huntPanel{position:relative;display:flex;align-items:center;justify-content:center;flex:1;gap:9px;background:linear-gradient(115deg,#2a2835,#111c2f);border:1px solid #66503e;border-radius:7px;color:#ffe0a3;min-width:0;overflow:hidden;height:52px;padding:3px 8px 5px}
+#huntPanel>div{min-width:0}
+#huntPanel b,#huntPanel small{display:block;font-size:13px;line-height:1.35}
+#huntPanel small{font-size:11px;color:#c2cfe4}
+#huntPanel button{border:1px solid #5786ae;background:linear-gradient(125deg,#223954,#172c40);color:#adf4ff;padding:2px 12px;font-size:13px;line-height:1.2;height:42px}
+#huntPanel button small{font-size:11px;display:inline-block;color:inherit}
+#huntPanel #claimHunt{background:linear-gradient(125deg,#5c3525,#351e28);color:#ffda8c;border-color:#b9804e}
+#huntPanel button:hover{filter:brightness(1.2)}
+#huntPanel i{position:absolute;inset:auto 0 0;height:2px;transform-origin:left;transform:scaleX(var(--portion));background:linear-gradient(90deg,#ff7b60,#ffc976,#fff3c1)}
+#battle .top:has(#huntPanel:not([hidden])) :is(.line,#landName,#incident,#chapterScore){display:none}
+#discovery{display:flex;align-items:center;gap:10px;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;white-space:nowrap;color:#c4efff;line-height:1.35;padding:7px 23px 7px 14px;background:linear-gradient(112deg,#17283efc,#0d1629fa);border:1px solid #74a7c3;border-radius:7px;box-shadow:0 5px 19px #070d25a6}
+#discovery.legendary{color:#ffde89;background:linear-gradient(110deg,#483025fa,#2d1833fc 75%,#493022fa);border-color:#ffdc8e;box-shadow:inset 0 0 15px #fcac4422,0 4px 22px #220a20cc}
+#discovery svg{display:block;width:42px;height:42px}
+#discovery small{display:block;font-size:12px;letter-spacing:1px;font-weight:bold}
+#discovery b{font-size:18px;color:#fff7db;font-family:"Noto Serif CJK KR",serif}
+#discovery.legendary:after,#discovery.legendary:before{content:'✦';position:absolute;right:-9px;font-size:23px;text-shadow:0 1px 5px #2f1520}
+#discovery.legendary:before{left:-9px;right:auto}
+@media(prefers-reduced-motion:no-preference){
+ #discovery{animation:revealMaster .36s ease-out both}
+ @keyframes revealMaster{from{opacity:0;transform:translate(-50%,-7px)}}
+}
+#roster .masterCard{position:relative;border-color:#bd8b45;background:linear-gradient(#483029,#211931)}
+#roster .masterCard:after{content:'✦';position:absolute;top:0;right:5px;color:#ffdc72;font-size:18px;text-shadow:0 1px 5px #39170d}
+#roster .masterCard.sel{border-color:#fff2b6;box-shadow:inset 0 0 10px #efae4766}
+#notes .masterNote b{color:#ffd888}
+#notes .masterNote button{color:#ffde9c;border:1px solid #8e7148;background:#402c28;margin-top:7px;padding:6px 10px;font-size:13px}
+#choices .masterHint{color:#ffe092}
+@media(max-width:1050px){
+ #battle .top:has(#huntPanel:not([hidden])) #campaignStage{display:none}
+ #battle #king{font-size:12px}
+ #battle #kingHp{font-size:11px}
+}
+@media(max-width:860px){
+ #battle #king[data-duel=gold] #kingName{display:none}
+}
+
 /* Keep the map and touch controls inside the visible part of a phone screen. */
 .playingPhone,.playingPhone body{height:100%;overflow:hidden;overscroll-behavior:none}
 .playingPhone header,.playingPhone main{display:none}
@@ -1228,6 +1272,39 @@ body:has(#archive[open]){overflow:hidden}
 }
 @media (max-height:600px) and (orientation:portrait){
  .playingPhone #outcome .battleStats{display:none}
+}
+#pStatus #huntPanel{position:absolute;inset:0;z-index:3;gap:5px;justify-content:space-evenly;border:0;border-radius:0;height:100%;padding:0 2px 2px;text-align:center}
+#pStatus #huntPanel b,#pStatus #huntPanel small{font-size:11px;white-space:nowrap;line-height:1.16}
+#pStatus #huntPanel button{flex:1 1 0;max-width:116px;padding:0 2px;height:100%;font-size:12px}
+#pStatus #huntPanel button small{font-size:11px;display:block;line-height:1.04}
+#pStatus #huntPanel>div{flex:1 1 auto;white-space:nowrap}
+#pStatus:has(#huntPanel:not([hidden])) #marked{display:none}
+#pStatus #king[data-duel]{min-height:0;padding:0 4px 3px;gap:4px}
+#pStatus #kingState{font-weight:700;font-size:11px}
+#pStatus #kingName,#pStatus #kingHp{font-size:10px}
+#pStatus #weakKey{height:100%;min-height:0;font-size:12px;padding:0 8px}
+#pStatus #king[data-duel=gold] #kingName{display:none}
+#pWindow #discovery{top:4px;padding:4px 13px;gap:6px}
+#pWindow #discovery svg{width:30px;height:30px}
+#pWindow #discovery b{font-size:14px}
+#pWindow #discovery small{font-size:10px}
+@media(orientation:landscape) and (max-width:810px),(max-width:356px){
+ #pStatus #king:not([data-duel=""]) #kingName{display:none}
+ #pStatus #king[data-duel=gold] #kingHp{display:none}
+ #pStatus #kingState{letter-spacing:-.35px}
+ #pStatus #huntPanel{gap:2px}
+ #pStatus #huntPanel button{font-size:11px;padding:0;letter-spacing:-.5px}
+ #pStatus #huntPanel button small{font-size:10px}
+}
+@media(orientation:landscape) and (max-width:950px){
+ #pStatus #huntPanel button{line-height:1.05}
+ #pStatus #huntPanel>div{flex:1 1 12px}
+ #pStatus #huntPanel:not([data-intent=pick])>div{flex:1}
+}
+@media(orientation:portrait){
+ #pStatus #huntPanel>div{flex:1 1 5px}
+ #pStatus #huntPanel:not([data-intent=pick])>div{flex:1}
+ #pStatus #huntPanel button{line-height:1}
 }
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}

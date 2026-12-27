@@ -119,6 +119,8 @@ function unknownUnit(id){
  $('tag').textContent=goal
  $('tag').style.color='#c8def9'
  $('notes').innerHTML='<b>도감 등록 조건</b>'+goal
+ const m=group===4&&masterForDesign(id)
+ if(m)$('notes').innerHTML+='<div class="ultNote"><b>✦ 전설 조합 단서</b>'+masterClue(m)+'</div>'
  $('ranks').hidden=true
  $('controls').replaceChildren()
  const prev=c
@@ -161,6 +163,10 @@ function showUnitNotes(id){
  $('notes').innerHTML='<b>'+skill+(cd?'<small>'+cd+'</small>':'')+'</b>'+desc
  if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'</b>'+ultimates[heroIndex(id)][1]+'<br>기본 공격 40 · 궁극기 충전 90초<br>최종 진화 후 반짝이는 영웅을 누르면 발동합니다.</div>'
  if(id>=61&&id<=72){
+  if(id>=63){
+   const [cast,threat]=omens[id-61]
+   $('notes').innerHTML+='<div class="ultNote"><b>강공 · '+cast+'</b>'+threat+' · 금빛 약점을 누르거나 지휘 낙뢰로 차단하세요. 5초 동안 피해가 25% 늘어납니다.</div>'
+  }
   const speed=marchRate[id-61]
   if(speed>1)$('notes').innerHTML+='<div class="ultNote"><b>진격 · 캠페인</b>경로의 절반까지 이동 속도 +'+Math.round(100*(speed-1))+'%</div>'
   const [title,move]=forms[id-61]
@@ -198,7 +204,11 @@ function catalog(g,id){
   s.textContent='미발견';b.title=lockedLabel(g,j)
   b.setAttribute('aria-label',groups[g][0]+' 미발견 · '+b.title)
   b.append(lockedCard(g,j),s)
- }else if(g===4){s.textContent=designs[j][0];b.append(fusionBook.icon(j),s)}
+ }else if(g===4){
+  const m=masterForDesign(j)
+  if(mastered(m)){b.classList.add('masterCard');b.title='전설 합체 · '+m.name}
+  s.textContent=designs[j][0];b.append(fusionBook.icon(j),s)
+ }
  else {s.textContent=info(j)[0];b.append(pic(j),s)}
  grid.append(b)
  }

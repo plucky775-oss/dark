@@ -93,6 +93,7 @@ function perish(e,suicide=false,blast=null){
   return
  }
  e.gone=true;e.hp=0;refund(e)
+ if(e.hunt)settleHunt(e,!suicide)
  if(blast)noteBlastKill(blast)
  if(e.treasure){coins+=65;sound.cue('coins',e.x);message('보물 고블린 처치 · +65 G');effect(e,gold,65)}
  if(!e.extra&&!suicide){
@@ -212,7 +213,7 @@ function damage(e,amount,id,origin=null,flags={}){
    if(e.sun)amount*=.7
   }
   if(e.wet>0)amount*=1.2
-  if(e.cracked>0)amount*=1.18
+  if(e.cracked>0||e.shatterUntil>clock)amount*=1.18
   if(e.boss&&e.guard&&live(e.guard)&&nearBy(e,e.guard,144)){
    let g=e.guard
    amount*=.5;g.hp-=amount;g.hit=.16
@@ -541,6 +542,7 @@ function bossMarch(e){
 function moveFactor(e){
  let i=e.id,f=(e.chill>0?(e.boss?.72:.55):e.slow>0?.75:1)*(e.tailwind||e.breeze>0?1.25:1)
  if(e.boss)f*=bossMarch(e)
+ if(e.hunt)f*=e.pace*(e.hunt.choice==='bind'&&e.age<12?.60:1)
  if(e.rankType==='runner')f*=i===2?1.15:1.65
  if(e.rankType==='captain')f*=.89
  if(i===20)f*=1+.1*e.count
@@ -558,6 +560,7 @@ function moveFactor(e){
 const decayKeys=['hit','freeze','stun','slow','chill','cracked','wet','hidden','veil','taunt','armored','haste','rest','breeze']
 function enemyStep(e,dt){
  e.age+=dt
+ if(e.boss)duelStep(e)
  for(let k of decayKeys)if(e[k]>0)e[k]=max(0,e[k]-dt)
  if(e.egg>0){
   e.egg-=dt
@@ -602,6 +605,7 @@ function enemyStep(e,dt){
  if(e.d>=roadOf(e).length){
   if(!e.treasure)sound.cue('alert',e.x,.74)
   else message('보물 고블린이 달아났습니다.')
+  if(e.hunt)settleHunt(e,false)
   refund(e);hp=max(0,hp-e.stats.damage);e.hp=0
   if(mark===e)mark=null
   effect(e,'#ff5d42',66);hud()

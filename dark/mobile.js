@@ -22,7 +22,8 @@ const mobile=(()=>{
    place('pTop','cash','hp','soundBox','pMenu')
    $('pTop').prepend($('pMenu'))
    move(field,frame);move($('msg'),frame)
-   place('pStatus','king','incident','marked')
+   place('pStatus','king','incident','marked','huntPanel')
+   move($('discovery'),frame)
    place('pRun','go','speed','gridMode','godHand')
    place('pModes','forge')
    place('pCards','shop')
@@ -113,7 +114,7 @@ const mobile=(()=>{
   if(pane==='unit'&&!blastAim)detail.append(button('목록',()=>switchPane('build'),'pBack'))
   if(pane==='party'&&focus)detail.append(button('스킬 보기',()=>switchPane('cast'),'pCast'))
   detail.hidden=!detail.children.length
-  const name=focus?.core?designs[focus.design][0]:focus?info(focus.id)[0]+(focus.lvl&&isTower(focus.id)?'  Lv.'+focus.lvl:''):''
+  const name=focus?.core?forgeName(focus):focus?info(focus.id)[0]+(focus.lvl&&isTower(focus.id)?'  Lv.'+focus.lvl:''):''
   const summary=$('pSummary'),buy=shopBox.querySelector('.buy')
   summary.replaceChildren()
   if(pane==='cast'){
@@ -128,7 +129,7 @@ const mobile=(()=>{
    summary.append(title,copy)
    const tip=document.createElement('p')
    const pair=shopBox.querySelector('.pairGuide')
-   tip.textContent=pair?readable(pair):focus?.core?designs[focus.design][1]:info(focus?.id||choice)[3]
+   tip.textContent=pair?readable(pair):focus?.core?masterOf(focus)?.detail||designs[focus.design][1]:info(focus?.id||choice)[3]
    summary.append(tip)
   }
   if(blastAim){
@@ -151,7 +152,7 @@ const mobile=(()=>{
    repairing(focus)?(isHero(focus.id)?'영웅 회복 중':'장치 수리 중')+' · '+Math.ceil(focus.repairUntil-clock)+'초':
    blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:
    salvoTier(focus)?focus.cell+' · 결전탄 15초간 사격 피해 +65% · 재사용 30초':
-   focus?.core?designs[focus.design][0]+' · '+designs[focus.design][1]:
+   focus?.core?forgeName(focus)+' · '+(masterOf(focus)?.detail||designs[focus.design][1]):
    anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
    armed>=0?commands[armed].hint:

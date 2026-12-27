@@ -41,8 +41,9 @@ function readySparkles(u){
 }
 function forgeArt(u,front,seconds=fieldTime){
  const t=seconds*2,color=designs[u.design][2]
- const [,,,a,b]=designs[u.design]
+ const [,,,a,b]=designs[u.design],master=masterOf(u)
  begin(u.x,u.y)
+ if(front&&master&&!u.hideCrown)drawCrown(master,reducedMotion()?0:t)
  if(!front){
   halo(0,-34,60,color,.38);sigil(37,t*.36,color,5+a)
   // Each wing carries the material and silhouette of one of the two schools.

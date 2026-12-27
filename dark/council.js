@@ -149,6 +149,14 @@ function openCouncil(tab){
   $('lead').textContent='남길 장치에서 합체 80G를 누르고 빛나는 이웃 장치를 고르세요. 1레벨부터 가능하며 낮은 쪽부터 강화됩니다. 두 무기가 함께 사격하고 4초마다 합체 기술을 씁니다. 5회 충전되면 장치를 눌러 증폭하세요. 자폭은 두 장치 모두 설치 후 10초가 지나면 가능합니다.'
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">신의 손길 · 60초마다</h3><p>전장을 누른 채 조준하고 손을 떼세요. 반경 2.5칸 안의 일반 적에게 최대 체력의 80%, 정예에게 50%, 보스에게 8% 피해를 줍니다. 보호막이 먼저 피해를 받습니다.</p><p>장치는 50%, 합체 장치는 35%, 영웅은 40%를 잃습니다. 0%가 되면 10초간 쉬고 완전히 회복합니다. 붉게 빛나는 장치를 5초 안에 자폭시키면 피해가 2배, 반경이 1.3배가 됩니다.</p>')
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">3웨이브부터 · 균열과 결전탄</h3><p>3차와 5차 공세에는 길 한가운데 보랏빛 균열이 열립니다. 8초 안에 신의 손길로 균열을 맞히면 적은 원래 입구에서 출발합니다. 아군 피해에 주의하세요.</p><p>최고 레벨 장치를 누르고 옆에 뜨는 결전탄 220 G를 누르세요. 15초 동안 사격 피해가 65% 증가합니다. 합체 장치는 두 무기가 모두 5레벨이면 함께 강화됩니다. 재사용은 장전 후 30초입니다.</p>')
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">강공과 추격대 · 스테이지 3부터</h3><p>붉은 예고가 금빛으로 바뀌면 보스의 약점이나 체력바 옆 약점 타격을 누르세요. 지휘 낙뢰로도 차단할 수 있습니다. 성공하면 5초간 주는 피해가 25% 증가합니다.</p><p>추격대 진입 12초 전에 전략을 고르세요. 감속은 각 적의 첫 12초 동안 속도를 40% 낮춥니다. 현상금을 고르면 적이 빨라지며 마지막 추격대원이 나온 뒤 12초 안에 모두 잡아야 골드를 받습니다. 선택하지 않으면 그대로 진입합니다.</p>')
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">✦ 전설 합체　'+masterworks.filter(mastered).length+' / 5</h3><p>특정 장치 두 대를 합치면 왕관이 생깁니다. 스테이지 3부터 직접 증폭하면 전설 기술이 최대 5명에게 발동합니다.</p>')
+  for(const m of masterworks){
+   const row=document.createElement('div')
+   row.innerHTML=crest(11,mastered(m)?m.color:'#ac9f91')+'<span><strong class="masterHint">'+(mastered(m)?m.name:'미발견')+'</strong><small>'+masterClue(m)+'</small>'+(mastered(m)?'<small>'+m.detail+'</small>':'')+'</span>'
+   box.append(row)
+  }
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">계열별 합체　'+designs.filter((d,i)=>discovered(4,i)).length+' / 15</h3>')
   for(const [idx,[name,desc,color,a,b,,icon]] of designs.entries()){
    const row=button('',()=>{
     book.close();catalog(4,idx);switchView(false)
@@ -264,6 +272,9 @@ function presentResult(won,stars){
  if(ops.hands)stats.push('신의 손길 '+ops.hands+'회')
  if(ops.blasts)stats.push('자폭 '+ops.blasts+'회 · '+(ops.blastKills||0)+'명 처치')
  if(ops.lastStrikes)stats.push('최후의 일격! '+ops.lastStrikes+'회')
+ if(ops.counters)stats.push('강공 차단 '+ops.counters+'회')
+ if(ops.bounty)stats.push('현상금 +'+ops.bounty+' G')
+ if(ops.masterCasts)stats.push('전설 증폭 '+ops.masterCasts+'회')
  if(ops.buds)stats.push('뿌리 절단 '+ops.buds+'회')
  if(ops.breaks)stats.push('차단 '+ops.breaks+'회')
  const record=document.createElement('small')

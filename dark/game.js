@@ -169,7 +169,7 @@ function setup(n,endless=false,mapId=n,saved=null){
  initRun(endless)
  if(saved&&!restoreStage(saved))return false
  discoveries.add('maps',battleMap.wave)
- for(const u of allies)if(u.core)discoveries.add('recipes',u.design)
+ for(const u of allies)if(u.core)recordForge(u)
  planWave(clock)
  $('incident').hidden=true
  showWave()
@@ -267,10 +267,10 @@ function shop(){
  el.append(priorities(u))
  const {cost}=forgeUpgrade(u)
  if(u.core){
-  const [name,desc,tint]=designs[u.design]
+  const [title,desc,tint]=designs[u.design],master=masterOf(u),name=master?'✦ '+master.name:title
   const label=el.querySelector('.buy')
   label.innerHTML='<strong class="purpose" style="color:'+tint+'">'+name+' · '+u.cell+'</strong>'+[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
-  label.insertAdjacentHTML('afterend','<div class="pairGuide fusionDesc" style="border-color:'+tint+'">'+desc+'<small>합체 기술 5회 충전 후 장치를 눌러 증폭</small></div>')
+  label.insertAdjacentHTML('afterend','<div class="pairGuide fusionDesc" style="border-color:'+tint+'">'+(master?title+' · '+desc+'<br>전설 증폭 · '+master.detail:desc)+'<small>합체 기술 5회 충전 후 장치를 눌러 증폭</small></div>')
  }
  
  if(cost&&!u.core)el.querySelector('.buy').append('　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1))
@@ -394,7 +394,7 @@ function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})
 function tick(dt){
  if(state!=='live')return
  advanceDraft(dt/tempo)
- clock+=dt;orderStep(dt);encounterStep();if(complete())return
+ clock+=dt;orderStep(dt);huntStep();encounterStep();if(complete())return
  run.haste=max(0,run.haste-dt);run.fx=run.fx.filter(f=>clock-f.start<1.28);bursts=bursts.filter(v=>(v.life-=dt)>0)
  while(spawned<queue.length&&queue[spawned].at<=clock){beginEntry(queue[spawned++]);hud()}
  auras()
@@ -424,6 +424,7 @@ function finishBattle(won){
  if(state!=='live')return
  const stars=won?waveStars():0
  if(won&&!run.endless&&waveOf(stage.wave)<5)return carryWave(stars)
+ run.hunts=[];run.masterFx=null
  run.blasts=[];run.draft=null;state=won?'won':'lost'
  if(run.bossSlain){
   // Cancel all remaining spawns and effects without granting phantom kills.
@@ -546,7 +547,7 @@ function gameFrame(dt){
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
  updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0)
- drawRiftBadge()
+ drawRiftBadge();drawTacticalCues()
  if(fusion)drawFusion()
  else for(const u of allies){
   if(u.salvoUntil>clock||u.core?.salvoUntil>clock)drawSalvo(u)
