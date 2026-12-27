@@ -219,7 +219,7 @@ const chronicle=(()=>{
   $('storyBrand').hidden=again
   picker.hidden=!again
   if(again)picker.replaceChildren(...books.map((_,i)=>{
-   const title=i?String(i).padStart(2,'0')+' · '+waves[i*5-1].region:'서막 · 녹스의 부활'
+   const title=i?String(i).padStart(2,'0')+' · '+waves[i*5-1].region:'서막 · The Last Light'
    const locked=!accessible(i)
    const option=new Option(title+(locked?' (잠김)':''),String(i))
    option.disabled=locked
@@ -242,7 +242,7 @@ const chronicle=(()=>{
   if(!stage||shelf.open||dialog.open)return
   sound.stop()
   const count=books.reduce((sum,_,j)=>sum+accessible(j),0)
-  $('archiveCount').textContent='녹스의 부활　·　'+count+' / '+books.flat().length+' 장면'
+  $('archiveCount').textContent='The Last Light　·　'+count+' / '+books.flat().length+' 장면'
   list.replaceChildren()
   for(const [j,scenes] of books.entries()){
    const total=accessible(j)

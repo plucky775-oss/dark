@@ -1,17 +1,17 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스 · 녹스의 부활</title>
-<meta name="version" content="1.26.0">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스 · The Last Light</title>
+<meta name="version" content="1.26.1">
 <meta name="theme-color" content="#0b101d">
 <meta name="apple-mobile-web-app-title" content="다크 디펜스">
 <link rel="icon" type="image/png" sizes="48x48" href="./dark/icons/nox-48.png?v=278b3e4df525">
 <link rel="apple-touch-icon" sizes="180x180" href="./dark/icons/nox-180.png?v=fc28662da469">
 <meta name="description" content="영웅 13명과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
-<link rel="manifest" href="./manifest.webmanifest?v=cb23f7c68ae9">
+<link rel="manifest" href="./manifest.webmanifest?v=3a755675e640">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=4061498d4333">
+<link rel="stylesheet" href="./dark/ui.css?v=a3d2b162fd91">
 <body>
 <header><div class="bar">
 <img class="gameIcon" width="55" height="55" alt="" src="./dark/icons/nox-180.png?v=fc28662da469">
-<div class="title">다크 디펜스<small>녹스의 부활</small></div>
+<div class="title">다크 디펜스<small>The Last Light</small></div>
 <nav><button disabled id="world" class="sel">전장 도감</button><button disabled id="show">유닛 도감</button><button disabled id="storyShelf" aria-haspopup="dialog">이야기</button><button disabled id="fight">전투</button></nav>
 <div id="soundBox">
  <button id="soundButton" aria-label="소리 설정" title="소리 설정" aria-expanded="false" aria-controls="soundPanel">
@@ -32,7 +32,7 @@
 <button disabled class="prime" id="switch">전투로 돌아가기</button>
 </div></header>
 <main>
-<div id="loading" role="status"><h1>다크 디펜스</h1><strong class="subtitle">녹스의 부활</strong>
+<div id="loading" role="status"><h1>다크 디펜스</h1><strong class="subtitle">The Last Light</strong>
 <span id="loadNote">전장과 유닛을 불러오고 있습니다</span>
 <div class="meter"><div id="barFill"></div></div><span id="loaded">0 / 42</span>
 <button class="prime" id="retry" hidden>다시 시도</button>
@@ -181,7 +181,7 @@
  </div>
 </section>
 <dialog id="pBook" aria-labelledby="pHeading">
- <div class="bookHead"><div><small class="menuBrand">녹스의 부활</small><h2 id="pHeading">전투 메뉴</h2></div><button id="pClose" aria-label="닫기">×</button></div>
+ <div class="bookHead"><div><small class="menuBrand">The Last Light</small><h2 id="pHeading">전투 메뉴</h2></div><button id="pClose" aria-label="닫기">×</button></div>
  <div id="commands" role="group" aria-label="전술 지휘">
   <div class="powerBank"><strong id="energyCount">지휘 1 / 2</strong><div><i id="energyFill"></i></div></div>
   <div id="commandKeys"></div>
@@ -203,7 +203,7 @@
 <dialog id="story" aria-labelledby="storyTitle" aria-describedby="storyLines">
  <div id="painting">
   <canvas width="1440" height="810" id="storyArt" aria-hidden="true"></canvas>
-  <div id="storyBar"><span id="storyBrand">다크 디펜스 · 녹스의 부활</span><select id="storyBook" aria-label="읽을 이야기 선택" hidden></select><button id="skipStory">건너뛰기  »</button></div>
+  <div id="storyBar"><span id="storyBrand">다크 디펜스 · The Last Light</span><select id="storyBook" aria-label="읽을 이야기 선택" hidden></select><button id="skipStory">건너뛰기  »</button></div>
  </div>
  <div id="storyBody">
   <section aria-live="polite" aria-atomic="true">
@@ -261,5 +261,5 @@
 <script defer src="./dark/divineArt.js?v=281a49220083"></script>
 <script defer src="./dark/mobile.js?v=b66745e4d9d7"></script>
 <script defer src="./dark/fusionBook.js?v=a13959a0bd9a"></script>
-<script defer src="./dark/story.js?v=d1dd4aeecf0f"></script>
+<script defer src="./dark/story.js?v=810d21b87204"></script>
 </body></html>
