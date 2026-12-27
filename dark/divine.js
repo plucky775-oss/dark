@@ -1,13 +1,14 @@
 // The landing circle and the damage calculation share the same world coordinates.
-// Only the cooldown and the allies' condition belong to a wave checkpoint.
-const handRadius=2.5*48,handCooldown=60,overloadDuration=5,repairDuration=10
+const handRadius=2.5*48,handCooldown=60
 let handAim=null,handImpact=null
 const handWait=()=>max(0,Math.ceil((run.ops.handAt||0)-clock-1e-7))
+// Let repair and overload timers in older wave saves finish normally.
+const overloadDuration=5,repairDuration=10
 const repairing=u=>!!u&&u.integrity===0
 const overloaded=u=>!!u&&!repairing(u)&&u.overloadUntil>clock+1e-7
-const handRisk=u=>isHero(u.id)?40:u.core?35:50
-const handPower=e=>e.boss ? .08 : e.elite ? .50 : .80
+const handPower=e=>e.boss ? .16 : e.elite ? 1 : 1.6
 const inHand=(p,u)=>nearBy(p,u,handRadius)
+const handAllies=p=>allies.filter(u=>inHand(p,u))
 const handInBounds=p=>p&&p.x>=0&&p.y>=0&&p.x<=960&&p.y<=540
 const canUseHand=()=>state==='live'&&!handWait()&&!$('council').open&&!$('pBook').open
 function armHand(){
@@ -18,14 +19,6 @@ function armHand(){
  focus=null;choice=79
  shop();message('')
  return true
-}
-function damageAlly(u){
- if(repairing(u))return
- u.integrity=max(0,(u.integrity??100)-handRisk(u))
- if(!u.integrity){
-  u.repairUntil=clock+repairDuration
-  u.overloadUntil=0
- }else if(isTower(u.id))u.overloadUntil=clock+overloadDuration
 }
 function repairAlly(u){
  if(!repairing(u)||u.repairUntil>clock+1e-7)return
@@ -38,13 +31,15 @@ function repairAlly(u){
 function castHand(p){
  if(!handAim||!canUseHand()||!handInBounds(p))return false
  const targets=foes.filter(v=>live(v)&&inHand(p,v)).sort((a,b)=>Number(a.boss)-Number(b.boss))
- const friends=allies.filter(u=>!repairing(u)&&inHand(p,u))
- // Resolve on release. Account for allies and the timer before any victory reward.
+ // Roll once on release. A fusion occupies one spot in the deployed roster.
+ const friends=handAllies(p)
+ const victim=friends.length?friends[Math.floor(Math.random()*friends.length)]:null
  handAim=null
  run.ops.handAt=clock+handCooldown
  run.ops.hands=(run.ops.hands||0)+1
- for(const u of friends)damageAlly(u)
- handImpact={x:p.x,y:p.y,time:0,hits:friends.map(u=>({x:u.x,y:u.y,loss:handRisk(u),down:repairing(u)}))}
+ // Remove the unit before kill rewards or a wave checkpoint can see it.
+ if(victim)allies.splice(allies.indexOf(victim),1)
+ handImpact={x:p.x,y:p.y,time:0,victim}
  const gate=activeRift()
  if(gate&&!gate.open&&clock<gate.at&&inHand(p,gate)){
   gate.sealed=true
@@ -52,7 +47,7 @@ function castHand(p){
   effect(gate,'#7dffdd',88)
   message('균열 봉인! 적이 원래 입구로 돌아갑니다')
  }
- sound.hand(p.x)
+ sound.hand(p.x,victim?.x)
  for(const v of targets){
   if(complete())break
   damage(v,v.max*handPower(v),0,p,{divine:true,direct:false})

@@ -482,11 +482,12 @@ const sound=(()=>{
    src.start(t,slot*2.5+.064,dur)
   }).catch(()=>{if(stamp===preview)note.textContent='전투 효과음을 불러오지 못했습니다.'})
  }
- function hand(x){
+ function hand(x,lossX){
   blastLayer(3,x,.39,1.20,0)
   blastLayer(4,x,.87,.81,.18)
   play('k76',x,.60,.78,.21)
   blastLayer(2,x,.40,.84,.31)
+  if(lossX!==undefined)blastLayer(1,lossX,.55,1.16,.21)
  }
  function blast(b){
   if(b.charged)blastLayer(1,b.x,.48,.84,b.delay)
