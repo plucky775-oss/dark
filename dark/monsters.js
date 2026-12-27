@@ -55,8 +55,7 @@ function clockHand(x,y,r,t,u){
  }
  gem(x,y,1.8,'#ff5626')
 }
-// Distinct surfaces for bark, boiled leather, tempered metal and fur. The
-// painted contour is shaded once, never read back during an animation frame.
+// Cache the seahorse scales and the allied guardians' anatomy between frames.
 const creatureArt=new Map()
 function paintedPart(name,w,h,draw){
  let piece=creatureArt.get(name)
@@ -73,8 +72,6 @@ function paintedPart(name,w,h,draw){
  }
  return piece
 }
-// A palette changes the lower limb's material while keeping the relief of
-// the original scales and fur. All coordinates on this surface are 0..100.
 function glazePart(ink){
  // Keep the painted highlights and the original transparent silhouette.
  const canvas=c.canvas
@@ -100,83 +97,53 @@ function limbSkin(index,ink){
 }
 // The two endpoints are sockets on the source painting, not its bounding
 // box. The signed transverse scale also allows reflected left claws.
-function pinnedLimb(img,start,tip,hx,hy,fx,fy,width){
+function pinnedLimb(tile,start,tip,hx,hy,fx,fy,width){
  const [x,y]=start,dx=tip[0]-x,dy=tip[1]-y
  const d=hypot(dx,dy),length=hypot(fx-hx,fy-hy)
  begin(hx,hy,atan2(hx-fx,fy-hy),width*.01,length/d)
  c.rotate(atan2(dx,dy))
- c.drawImage(img,-x,-y,100,100)
- end()
-}
-function socket(x,y,xx,yy,r,ink,rim){
- const d=hypot(x-xx,y-yy)
- begin(x,y,atan2(x-xx,yy-y))
- const g=c.createLinearGradient(-r,0,r,0)
- g.addColorStop(0,shade(ink,-26));g.addColorStop(.37,shade(ink,23));g.addColorStop(1,shade(ink,-48))
- ln('#130f24',r*1.86,0,0,0,d)
- ln(g,r*1.66,0,0,0,d)
- if(rim)ln(rim,.6,-r*.69,d*.38,0,d*.53,r*.69,d*.38)
+ if(typeof tile==='number')monsterPart(tile,-x,-y,100,100)
+ else c.drawImage(tile,-x,-y,100,100)
  end()
 }
 function plantedShade(x,y,r,lift){
  if(lift<.95)shadow(x,y+.55,r,.43*(1-lift))
 }
-// Relief panels sample the owner's armor. The upper overlap is concealed
-// behind the belly; the lower bevel stops exactly at the sole.
-function forgedGreave(i){
- return paintedPart('forge'+i,200,288,()=>{
-  c.scale(2,2)
-  const furnace=i===66,stone=i===6,coal=i===25
-  const ink=furnace?'#65515a':stone?'#706c86':'#553f51'
-  const trim=furnace?'#c88b54':stone?'#dba560':'#894646',lit=stone?'#ffa938':'#ff5e0e'
-  function block(outline,source,x,y,w,h,ox,oy){
-   const mask=new Path2D(outline)
-   begin()
-   c.fillStyle=ink;c.fill(mask);c.clip(mask)
-   body(source,x,y,w,h,ox,oy)
-   c.fillStyle=grad('#ffe4c02e','#150f29a8',y-15,y+39);c.fill(mask)
-   end()
-   c.strokeStyle='#211521';c.lineWidth=2.6;c.stroke(mask)
-  }
-  if(furnace){
-   block('M18 4H75V99H18Z',66,43,39,191,192,.31,.74)
-   for(let y=24;y<=78;y+=17){
-    path('M13 '+y+'l20 5 47 -4 -1 12 -46 6 -20 -5Z',grad('#a27a5c','#31232f',y,y+14),'#241928',2)
-    ln('#ffc880',1.4,15,y+2,33,y+7,78,y+2)
-   }
-  }else{
-   block('M18 0L63 0 81 20 77 60 65 94 17 86 8 45Z',i,27,42,181,185,.47,.52)
-   block('M10 21L40 10 74 18 84 44 69 67 26 62 6 46Z',i,27,32,198,187,.34,.55)
-   ln(lit,2,13,50,33,65,60,66,73,79)
-   ln('#fee3a1',1,14,50,33,65,43,65)
-  }
-  block('M13 77L32 70 75 79 80 101 93 109 98 128 92 139 25 142 6 132 5 97Z',i,37,98,199,198,furnace?.29:.48,.53)
-  path('M7 124L29 131 96 125 94 137 29 143 6 135Z',grad('#503e40','#1c1523',126,143),'#191222',1.4)
-  ln(trim,2.5,8,125,29,132,95,126)
-  for(let j=0;j<3;j++){
-   const x=33+j*21
-   const y=107-j*2
-   begin(x,y)
-   path('M-6 4L1 -6 12 -5 18 4 18 18 1 20 -5 13Z',grad(shade(ink,23),shade(ink,-46),-6,18),'#251322',1.6)
-   ln(trim,1.7,-5,5,2,-4,11,-3)
-   if(furnace){ln(dark,6,5,3,6,13);ln(lit,2.6,5,3,6,13)}
-   end()
-  }
-  // Textured ridges pick up the same patina as the upper casing.
-  if(furnace){
-   path('M8 62L36 51 79 60 84 83 68 96 33 98 9 86Z',grad('#986a45','#30202a',60,92),trim,2.5)
-   for(let x of [13,77])el(x,76,3,3,'#ffe29f','#4c342b',1)
-  }else if(coal)ln(lit,2,10,96,27,103,49,91,58,100,69,94)
-  else gem(38,79,10,lit,1.4)
-  c.globalCompositeOperation='source-atop'
-  c.globalAlpha=furnace?.26:.31
-  body(i,42,83,176,183,.39,.53)
-  c.globalAlpha=.93
-  if(furnace)for(let j=0;j<5;j++){
-   const x=24+11*j
-   ln('#491d0f',7,x,67,x,84);ln(lit,4,x,68,x,82);ln('#ffdf75',2,x,72,x,80)
-  }
- })
+// The monster atlas stores an arm and leg together. The pirate has a
+// second pair (32, 33) for the sword hand and boot opposite his hook and peg.
+// Tile, forearm width/length, shin width/length, stance, shoulder height, step.
+const walkerArt={
+  3:[ 0,12,20,16,23,10,43, 8], // acorn scales
+  4:[ 2,15,23,15,23,10,45, 7], // mushroom stalks
+  5:[ 4,14,21,18,24,10,43, 8], // sapling
+  6:[ 6,21,29,22,25,14,45, 8], // granite
+  8:[ 8,18,24,18,21,11,41, 7], // digging paws
+ 19:[10,16,25,14,28,11,49,10], // hook and peg
+ 20:[12,17,23,20,24,12,46, 9], // shark fins
+ 24:[14,12,21,16,24,10,46,12], // ember imp
+ 25:[16,22,30,23,26,14,46, 8], // basalt
+ 28:[18,14,23,17,25,11,48, 9], // iron treads
+ 29:[20,13,21,15,22,10,44,10], // gear cuffs
+ 40:[22,13,22,17,26,11,48,10], // clockwork
+ 48:[24,17,22,16,24,10,48, 7], // sun robes
+ 50:[26,16,23,18,24,12,47,10], // lion paws
+ 55:[28,22,29,23,27,14,48, 9], // ice claws
+ 60:[30,15,23,17,27,11,49,11], // void guard
+ 61:[36,21,31,26,27,16,47, 8], // old roots
+ 66:[38,21,30,24,26,15,46, 8], // furnace pistons
+ 72:[40,19,30,21,31,14,56,11]  // void king
+}
+function monsterPart(tile,x,y,width,height,portion=1){
+ // A two-pixel gutter keeps neighbouring tiles out of filtered draws.
+ c.drawImage(sheets.monsterLimbs,tile%11*176+2,Math.floor(tile/11)*224+2,172,220*portion,x,y,width,height)
+}
+// Extend the sleeve or thigh with the top of its own painting. The elbow
+// and knee overlap it, leaving the claws, wrists and soles rigid.
+function upperPart(tile,x,y,xx,yy,width){
+ const length=hypot(xx-x,yy-y)
+ begin(x,y,atan2(x-xx,yy-y))
+ monsterPart(tile,-width*.5,-width*.26,width,length+width*.56,.46)
+ end()
 }
 // A shaped coat overlaps the thigh pivots. Independent panels part when
 // the knee swings forward; cloth follows the hip instead of the foot.
@@ -224,78 +191,40 @@ function noxBust(t,lean,wind,attack){
  end()
  end()
 }
-function marcher(i,x,y,lean,span,kit,p,m,w,a,b){
- const king=i===72,root=ids(i,5,61),iron=ids(i,6,25,66),yeti=i===55
- const large=ids(i,6,25,55,61,66),noble=ids(i,60,72)
- const width=i===61?17:i===66?16:large?14:king?14:i===5?9:11
- const top=y+(king?17:15)
- const ox=x-15*sin(lean)
- const length=large?9:11
- const robe=i===48||i===4
- const strideScale=robe?.68:i===5?.78:1
+function marcher(i,x,y,lean,p,m,w,a,b){
+ const [tile,,,width,height,stance,,step]=walkerArt[i]
+ const king=i===72,noble=king||i===60,robe=i===48||i===4
+ const top=y+(king?17:15),ox=x-15*sin(lean)
  if(raiment[i]){
   begin(ox,top,lean)
-  const skirt=noble?27:robe?28:14
+  const skirt=noble||i===48?24:i===4?18:i===19?13:10
   path('M-9 -6L10 -6 15 '+(skirt-4)+' 4 '+skirt+' -16 '+(skirt-2)+'Z',grad(raiment[i][0],shade(raiment[i][0],-40),0,skirt),null)
   end()
  }
  for(const k of [1,-1]){
-  const q=p+(k>0?0:PI),lift=max(0,sin(q))**2*m
-  const hipX=ox+k*width*.64,hipY=top+sin(lean)*width*k*.6-1
-  const depth=k>0?1.35:0
-  const px=k*(width*(1-m*(large?.24:.37))+a*2.3)+length*stride(q)*m*strideScale
-  const py=-lift*(iron?5:large?6:8)*strideScale-depth
+  const far=k>0,peg=i===19&&!far
+  const leg=i===19&&far?33:tile+1
+  const q=p+(far?0:PI),lift=max(0,sin(q))**2*m
+  const hipX=ox+k*stance*.64,hipY=top+sin(lean)*stance*k*.6-1
+  const px=k*(stance*(1-m*.32)+a*2.3)+step*stride(q)*m
+  const py=-lift*(peg?4:stance>=14||robe||i===8?5:7)-(far?1.35:0)
   const kneeX=hipX*.41+px*.59+1.5+3.1*lift+w*1.4
-  const kneeY=hipY*.52+py*.48
-  plantedShade(px+1,0,large?12:7,lift)
+  const angle=peg?atan2(hipX-px,py-hipY):atan2(kneeX-px,height*.72)*(.35+.62*lift)-.12*lift
+  const h=height*(peg?1:1-.08*lift)
+  const ankle=peg?.37:i===5||i===61?.46:.33
+  plantedShade(px+1,0,peg?4:width*.48,lift)
   begin()
-  if(k>0)c.globalAlpha*=.96
-  if(iron){
-   const ww=i===66?24:21
-   socket(hipX,hipY-4,kneeX,kneeY,ww*.29,'#413440')
-   const foot=forgedGreave(i)
-   begin(px,py,-.08*lift)
-   c.drawImage(foot,-ww*.45,-25,ww,25)
-   if(i!==6)halo(0,-10,10,'#ff570c',.23+.18*b)
-   end()
-  }else if(root||yeti){
-   const size=i===61?38:yeti?34:26
-   const n=yeti?0:4
-   const img=limbSkin(n,'')
-   pinnedLimb(img,...limbPins[n],hipX,hipY-5,px,py,size)
-   if(i===61){
-    // Split buttress roots widen the king's stance at ground contact.
-    pinnedLimb(img,[48,10],[48,95],hipX-k*2,hipY-8,px+9*k,py+1,21*k)
-   }
-  }else{
-   const [ink,edge]=raiment[i]
-   const girth=(king?1.2:span)*(robe?.88:1)
-   const thighTop=hipX*.56+kneeX*.44
-   socket(hipX,hipY-4,thighTop,kneeY-3,4.1*girth,ink,edge)
-   begin(thighTop,kneeY-2,atan2(hipX-px,py-hipY)*.43)
-   const gear=ids(i,3,8,19,29)?0:kit
-   sprite('boots',gear,0,0,28*girth,21,391,254,305,495)
-   end()
-   const bh=(king?29:23)*(1-.13*lift)
-   const bw=(king?29.5:23)*girth
-   const toe=atan2(kneeX-px,py-kneeY)*(.24+.36*lift)-.12*lift
-   begin(px,py,toe)
-   // Fit the sole to the road, trim the fur cuff on leather outfits.
-   const x0=gear%3*512+4,topCut=ids(i,8,29,19,3,20,28)?104:6
-   const sw=[298,293,303,310,297,311][gear]
-   const bootSkin=paintedPart('boot'+i,200,274,()=>{
-    c.drawImage(sheets.boots,x0,Math.floor(gear/3)*512+topCut,sw,487-topCut,0,0,200,274)
-    const tint=({3:'#855330',8:'#674035',19:'#5e3024',20:'#384773',29:'#916538',72:'#4c355b',60:'#502f6d',28:'#525568'})[i]
-    if(tint)glazePart(tint)
-   })
-   c.drawImage(bootSkin,-bw*.24,-bh,bw*sw/512,bh)
-   end()
-  }
+  if(far)c.globalAlpha*=.95
+  const kneeY=py-h*.76*cos(angle)
+  upperPart(leg,hipX,hipY-3,px+h*.76*sin(angle),kneeY,width*.85)
+  begin(px,py,angle)
+  monsterPart(leg,-width*ankle,-h,width,h)
+  end()
   end()
  }
  if(raiment[i]){
   begin(ox,top,lean*.5)
-  const h=king?23:i===60?19:robe?25:i===19?14:10
+  const h=king||i===48?23:i===60?19:i===4?17:i===19?14:10
   for(let k of [1,-1])tasset(i,k,h,.035*sin(2.4*b+k)+.09*m*sin(p+k)+.16*w)
   if(noble||robe){
    const [ink,rim,light]=raiment[i]
@@ -311,22 +240,16 @@ function marcher(i,x,y,lean,span,kit,p,m,w,a,b){
   end()
  }
 }
-function gauntlet(kit,x,y,ex,ey,w){
- begin(x,y,atan2(ex-x,y-ey))
- sprite('boots',kit,0,0,w*3.3,max(15,hypot(x-ex,y-ey)*1.44),[395,381,392,395,378,393][kit],411,[304,300,309,316,304,317][kit],505)
- end()
-}
-function sentinel({i,t,p,m,b,w,a,col,u,near,e}){
+function sentinel({i,t,p,m,b,w,a,col,u,near,e,guardian}){
  const huge=ids(i,6,25,55,61,66),king=i===72,shield=ids(i,3,28,50),caster=ids(i,4,48,60,72)
- const kit=ids(i,55,28,19)?5:ids(i,4,60,72)?3:ids(i,20)?1:ids(i,5,29)?4:ids(i,24,25)?2:0
  const span=huge?1.32:king?1.25:1,sz=huge?60:i===4?58:51
  const x=1.15*sin(p)*m-3*w+(huge?6:4)*a
- const y=(king?-56:ids(i,5,6,25,66)?-44:i===61?-47:-48)+.92*b-(huge?1.55:2.2)*abs(sin(p))*m+3*w+1.5*a
+ const y=-walkerArt[i][6]+.92*b-(huge?1.55:2.2)*abs(sin(p))*m+3*w+1.5*a
  const lean=.037*cos(p)*m+.033*b+.04*m+.115*a-.102*w
  if(king||i===60||i===48||i===40){
   if(king||i==48)sunDial(.16*t-1.6*a,x,y+(king?2:-4),king?30:25,col,king?12:18)
   begin(x-3,y+2,.12+sin(t*3)*.07+m*.19)
-  sprite('capes',kit,0,0,56,50,457,52,5,485);end()
+  sprite('capes',king||i===60?3:0,0,0,56,50,457,52,5,485);end()
  }
  if(i==61||i==66){
   for(let j=-1;j<=1;j++){
@@ -337,48 +260,62 @@ function sentinel({i,t,p,m,b,w,a,col,u,near,e}){
    }else if(near)leaf(x+21*sin(t*1.6+j*2),y-24+4*cos(4*t+j),t+j*2,j?'#f0821d':'#d6bc50',.28)
   }
  }
- marcher(i,x,y,lean,span,kit,p,m,w,a,b)
+ if(guardian)guardianRoots(x,y,lean,p,m,a)
+ else marcher(i,x,y,lean,p,m,w,a,b)
  const tool=({3:0,4:7,8:2,19:3,20:4,24:5,28:1,29:6,40:3,48:7,50:1,60:11,72:11})[i]
- function arm(k,front){
-  let right=k===1,dx=k*span*14,dy=1
-  let swing=-k*stride(p)*m*(right&&tool!=null?3.2:6)
-  let hx=k*(right&&tool!=null?24:19)*span+swing+((right?1:.3)*a*12)-5*w
-  let hy=17+b*1.2+cos(p)*m*k*2-(right?8:4)*w-a*(right?11:3)
-  if(right&&shield){hx-=4*a;hy-=5+4*w}
-  if(right&&caster)hy-=5
-  if(huge){hy+=2;hx-=k*3;hy-=w*6}
-  let ex=(dx+hx)/2+k*5-4*a,ey=(dy+hy)/2+5
-  if(front===right)return
-  plate(kit,dx,dy,ex,ey,8*span,'#423046')
-
-  plate(kit,ex,ey,hx,hy,6.6*span,'#433143')
-  if(huge&&i!==55){
-   begin(hx,hy,-k*.22+w*.36-a*.55)
-   bit('arsenal',i===61?8:9,0,0,36,39,.52,.64);end()
-   if(i==6)halo(hx,hy,15,'#fca544',.42)
-  }else{
-   if(right&&tool!=null){
-    let angle=(shield?.06:king?.45:.18)+m*.12*sin(p)+.042*b-.64*w+a*(shield?.23:caster?.63:1.65)
-    begin(hx,hy,angle)
-    const width=shield?39:king?64:tool===7||i===40?56:46
-    if(a>.08&&!shield&&near){
-     begin(0,0);c.globalAlpha*=a*.75
-     for(let j=0;j<7;j++){c.beginPath();c.arc(0,0,width*.73-j*1.1,-3+j*.14,-1.56);paint(null,j?col:cream,1);c.globalAlpha*=.7}end()
-    }
-    bit('arsenal',tool,0,0,width,width,[.52,.5,.53,.49,.53,.54,.49,.44,,,,.43][tool],shield?.5:.8)
-    if(tool===5)flame(0,-24,t,.55)
-    if(tool===7||tool===11||tool===5)halo(0,-width*.62,12+w*14,col,.49+w*.5)
-    end()
-   }
-   if(!(right&&shield))gauntlet(kit,hx,hy,ex,ey,7.5*span)
-   if(!right&&caster){halo(hx,hy+1,9+w*8,col,.8);gem(hx,hy+1,2.5+3*w,col)}
+ function arm(k){
+  if(guardian)return guardianBranch(k,p,m,b,w,a)
+  const right=k===1,armed=right&&tool!=null,hook=i===19&&!right
+  const [tile,width,length]=walkerArt[i]
+  const part=i===19&&right?32:tile
+  const sx=k*span*14,sy=6
+  const pick=armed&&i===8
+  const swing=-k*stride(p)*m*(pick?1.8:armed?3.2:5)
+  const reach=pick?29:huge?25:armed?(shield?25:27):hook?24:21
+  const hx=k*reach+swing+(right?(shield?8:12):3)*a-5*w
+  let hy=(huge||hook?22:armed?16:21)+b*1.2+cos(p)*m*k*2
+  hy-=(right?8:4)*w+a*(right?11:3)
+  if(armed&&shield)hy-=5+4*w
+  if(armed&&caster)hy-=5
+  if(huge)hy-=w*6
+  const aw=i===19&&right?11:width
+  const gripX=hook||i===48?.61:.55,gripY=hook?.77:i===8?.67:.81
+  // The weapon hand turns forward from a lowered elbow. A hanging fist
+  // follows the shoulder instead, so the forearm clears the face.
+  const tilt=armed?atan2(sx-hx,hy-sy-8+6*a)*(i===8?.55:.88):atan2(sx-hx,hy-sy)*.68+k*.22
+  const elbow=length*(gripY-.19)
+  upperPart(part,sx,sy,hx+sin(tilt)*elbow,hy-cos(tilt)*elbow,aw*.82)
+  // Shields cover the fist. Other weapons sit behind the fingers.
+  function forearm(){
+   begin(hx,hy,tilt)
+   monsterPart(part,-aw*gripX,-length*gripY,aw,length)
+   end()
   }
+  if(armed&&shield)forearm()
+  if(armed){
+   // Keep the inside point of the pick clear of the mole's snout.
+   const rest=pick?.69:shield?.06:king?.45:.18
+   const angle=rest+m*(pick?.055:.12)*sin(p)+.042*b-.64*w+a*(shield?.23:caster?.63:1.65)
+   begin(hx,hy,angle)
+   const size=shield?39:king?64:tool===7||i===40?56:46
+   if(a>.08&&!shield&&near){
+    begin();c.globalAlpha*=a*.75
+    for(let j=0;j<7;j++){c.beginPath();c.arc(0,0,size*.73-j*1.1,-3+j*.14,-1.56);paint(null,j?col:cream,1);c.globalAlpha*=.7}end()
+   }
+   bit('arsenal',tool,0,0,size,size,[.52,.5,.51,.41,.5,.54,.49,.44,,,,.43][tool],shield?.5:pick?.73:.8)
+   if(tool===5)flame(0,-24,t,.55)
+   if(tool===7||tool===11||tool===5)halo(0,-size*.62,12+w*14,col,.49+w*.5)
+   end()
+  }
+  if(!(armed&&shield))forearm()
+  if(!right&&caster){halo(hx,hy+1,9+w*8,col,.8);gem(hx,hy+1,2.5+3*w,col)}
+  if(i===6||i===25||i===66)halo(hx,hy-4,14,i===6?'#fca544':'#ff540d',.24+.28*w)
  }
  begin(x,y,lean)
- arm(1,false)
+ arm(1)
  if(king)noxBust(t,lean,w,a)
  else body(i,0,-3,sz,sz)
- arm(-1,true)
+ arm(-1)
  if(i===8)halo(3,-19,10,gold,.5+.3*sin(t*9))
  if(i===55&&a>.01)shock(13,0,30+18*a,6,t,col)
  if(i===66)halo(6,9,17,gold,.25+w*.7)
@@ -391,8 +328,10 @@ function sentinel({i,t,p,m,b,w,a,col,u,near,e}){
   }
  }
  if(i==61&&a>.01)for(let j=0;j<4;j++){
-  begin((j-1.5)*18,2,.15*sin(j*4+t),.65,a*.65)
-  bit('arsenal',8,0,0,27,42,.52,.96);end()
+  begin((j-1.5)*18,2,.15*sin(j*4+t),.65,(guardian?1:-1)*a*.65)
+  if(guardian)bit('arsenal',8,0,0,27,42,.52,.96)
+  else monsterPart(36,-12,-2,24,42)
+  end()
  }
 }
 // Flapping rotates around a shoulder socket. A second, delayed stroke belongs to
@@ -403,41 +342,23 @@ function pinion(n,k,x,y,angle,size,layer=false){
  bit('plumes',n,0,0,size,size,.887,.815)
  end()
 }
-// Source socket and sole positions are expressed as a percentage of the
-// anatomy tile. Each animal has a material, shoulder width and stride.
-const limbPins=[
- [[43,12],[65,96]],[[42,12],[62,96]],[[43,10],[60,96]],
- [[42,10],[63,96]],[[47,11],[47,95]],[[47,11],[57,95]]
-]
+// One painting per species. Pins are percentages of the trimmed leg, from
+// its upper joint to the point of ground contact. Width, stance and lift
+// are in the same world units as the foot paths below.
 const animalLegs={
- // art, reflected light, leg width, hip spacing, walking lift
- 2:[1,'#ad4f2a',16,14,6],7:[1,'#855034',17,13,4],
- 10:[2,'#594739',23,17,5],15:[5,'#2e7667',26,17,3.2],
- 21:[1,'#902f17',18,15,5],30:[2,'#72503a',26,17,5],
- 38:[1,'#875a3a',16,13,5],49:[3,'',19,16,9],
- 51:[0,'',19,9,4],53:[0,'#809ec8',20,15,7],
- 59:[1,'#49245f',21,15,7],62:[5,'',28,19,3],
- 65:[2,'',26,17,6],70:[1,'',26,16,6],71:[3,'#7996bc',18,16,7]
+  2:[44,[48,14],[60,98],11,14,6],  7:[45,[39,15],[57,98],13,13,4],
+ 10:[46,[57,14],[58,98],14,17,5], 15:[47,[45,14],[48,98],19,17,3.2],
+ 21:[48,[52,14],[47,96],15,15,5], 30:[49,[45,14],[53,98],18,17,5],
+ 38:[50,[45,16],[52,96],10,13,5], 49:[51,[52,15],[69,98],12,16,9],
+ 51:[52,[45,16],[48,96],12, 9,4], 53:[53,[42,15],[54,98],14,15,7],
+ 59:[54,[39,14],[61,97],15,15,7], 62:[55,[39,14],[50,98],21,19,3],
+ 65:[56,[45,14],[58,98],16,17,6], 70:[57,[48,12],[58,98],18,16,6],
+ 71:[58,[47,13],[65,98],10,16,7]
 }
-function haunch(i,x,y,kneeX,kneeY,width,back){
- const art=paintedPart('muscle'+i,112,156,()=>{
-  c.scale(1.12,1.56)
-  const [n,ink]=animalLegs[i]
-  const outline=new Path2D('M16 8Q68 -13 87 21Q96 36 79 63L73 91Q49 107 26 89L9 50Q4 25 16 8')
-  c.clip(outline)
-  c.fillStyle=grad(ink||'#715150','#281625',3,96)
-  c.fill(outline)
-  c.drawImage(limbSkin(n,ink),-32,-2,164,161)
- })
- const w=width*(back?.79:.66)
- begin(x,y,atan2(x-kneeX,kneeY-y))
- c.drawImage(art,-w/2,-w*.35,w,hypot(x-kneeX,y-kneeY)+w*.72)
- end()
-}
-function animalStride(i,p,m,w,bx,by,tilt,bulky,float,leap){
- const [part,ink,width,spread,high]=animalLegs[i]
- const [socket,sole]=limbPins[part]
- const paw=limbSkin(part,ink),turtle=i===62||i===15,rabbit=i===51
+function animalStride(i,p,m,w,bx,by,tilt,bulky,float,leap,guardian){
+ const [part,root,sole,width,spread,high]=guardian?guardianLegs[i]:animalLegs[i]
+ const paw=guardian?limbSkin(part,i===71?'#7996bc':''):part
+ const turtle=i===62||i===15,rabbit=i===51
  const distance=ids(i,62,70)?11:12
  // Distant feet are higher in the picture and shaded. The forward and
  // rear pairs carry different weights and fold in opposite directions.
@@ -461,9 +382,10 @@ function animalStride(i,p,m,w,bx,by,tilt,bulky,float,leap){
   const fold=(back?-1:1)*(1.4+lift*3+float*4)
   const kneeX=hip+(x-hip)*.48+fold
   const kneeY=h+(y-h)*(rabbit?.55:turtle?.25:back?.37:.28)
-  haunch(i,hip,h-3,kneeX,kneeY,width,back)
+  if(guardian)guardianHaunch(i,hip,h-3,kneeX,kneeY,width,back,paw)
+  else upperPart(part,hip,h-3,kneeX,kneeY,width*(back?1.1:.94))
   const startX=kneeX+(hip-kneeX)*.18
-  pinnedLimb(paw,socket,sole,startX,kneeY-4,x,y,width*(far?.91:1))
+  pinnedLimb(paw,root,sole,startX,kneeY-4,x,y,width*(far?.91:1))
   if(i===21||i===65){
    const g=lift*.4+.45
    halo(x,y-4,6,'#ff500a',g)
@@ -472,7 +394,7 @@ function animalStride(i,p,m,w,bx,by,tilt,bulky,float,leap){
   end()
  }
 }
-function beast({i,t,p,m,b,w,a,col,near,e}){
+function beast({i,t,p,m,b,w,a,col,near,e,guardian}){
  let lion=i==70,bunny=i==51,fort=i==62,ox=i==65,horse=i==49
  let j=lion?7:bunny?8:fort?3:parts[i][1]
  let bulky=ids(i,10,15,30,62,65,70)
@@ -510,7 +432,7 @@ function beast({i,t,p,m,b,w,a,col,near,e}){
   path('M0 0Q-8 -3 -18 '+h+'L-13 5 -18 10Q-8 7 0 10Z','#982439','#fde293',.65)
   gem(-7,4,3,gold);end()
  }
- animalStride(i,p,m,w,bx,by,tilt,bulky,float,leap)
+ animalStride(i,p,m,w,bx,by,tilt,bulky,float,leap,guardian)
  begin(bx,by,tilt*.66)
  if(bunny){
   begin(-1,1,.07*sin(p)*m)
@@ -546,22 +468,11 @@ function beast({i,t,p,m,b,w,a,col,near,e}){
  if(i===71&&a>.05)for(let z=-1;z<=1;z++)shock(8,-11,23+a*12,z*12,t+z,col)
  end();end()
 }
-// A short armoured socket and an overlapping sleeve seat the claw into the shell.
-function carapaceJoint(i,x,y,fx,fy,w,tone){
- const art=paintedPart('chitin'+i,172,128,()=>{
-  c.scale(1.72,1.28)
-  const mask=new Path2D('M3 46L11 12 31 3 76 17 94 41 88 78 59 90 19 95 8 77Z')
-  c.clip(mask)
-  c.fillStyle=tone||'#743455';c.fill(mask)
-  body(i,58,41,190,172,.39,.65)
-  if(i===63||i===11)c.drawImage(limbSkin(7,tone),-64,0,206,191)
-  else c.drawImage(limbSkin(6,tone),-18,8,185,175)
-  c.strokeStyle='#321b36';c.lineWidth=4;c.stroke(mask)
- })
- const d=hypot(fx-x,fy-y)
- begin(x,y,atan2(fy-y,fx-x))
- c.drawImage(art,-.17*w,-w*.57,d+w*.44,w*1.14)
- end()
+// Art, knee, pointed tip and transverse width of the walking leg.
+const shellLegs={
+ 11:[60,[44,12],[30,99],10],26:[61,[55,13],[32,99],8],
+ 35:[62,[45,13],[32,99],9],45:[63,[45,11],[36,99],7],
+ 54:[64,[49,13],[30,99],9],63:[65,[42,13],[30,99],14]
 }
 function crawler({i,t,p,m,b,w,a,col,near}){
  const queen=i===63,scorpion=i===35,mantis=i===45,crab=queen||i===11
@@ -578,9 +489,7 @@ function crawler({i,t,p,m,b,w,a,col,near}){
  }
  // Turn every distal segment around the actual knee. The pointed end
  // of the curved painting meets the ground on both sides of the shell.
- const shellTone=({11:'#ba592d',26:'#9a6638',35:'#662d8c',45:'#558322',54:'#3774ae',63:''})[i]
- const hook=limbSkin(crab?7:6,shellTone)
- const proximal=crab?[21,23]:[27,22],distal=crab?[66,96]:[61,96]
+ const [leg,proximal,distal,width]=shellLegs[i]
  const shoulderY=y+2
  for(let j=n-1;j>=0;j--)for(let k of [-1,1]){
   const q=p+PI*(j+(k<0))+.58*j,lift=max(0,sin(q))**2*m
@@ -591,8 +500,8 @@ function crawler({i,t,p,m,b,w,a,col,near}){
   const ex=k*((queen?16:mantis?12:12.5)+j*(queen?8:6.5))+stride(q-.45)*m*3+a*2
   const ey=y+(mantis?15:queen?14:11)-j*2.8-3.2*lift
   const wid=mantis?3.2:queen?5:3.5
-  carapaceJoint(i,hx,hy,ex,ey,wid*2.5,shellTone)
-  pinnedLimb(hook,proximal,distal,ex,ey,xx,yy,(mantis?12:queen?24:17)*k)
+  upperPart(leg,hx,hy,ex,ey,wid*2.5)
+  pinnedLimb(leg,proximal,distal,ex,ey,xx,yy,width*k)
   if(lift<.2)shadow(xx,yy,3.5,.42)
  }
  begin(a*4,y,.08*m*cos(p)+b*.026-.19*w+.1*a)
@@ -600,47 +509,34 @@ function crawler({i,t,p,m,b,w,a,col,near}){
  if(crab||mantis||scorpion)for(let k of [-1,1]){
   let dx=k*((queen?36:29)+5*w-a*(queen?25:15)+3*sin(t*3+k))
   let dy=5+3*cos(t*3+k*1.6)-16*w-7*a
-  carapaceJoint(i,k*(queen?16:12),5,dx,dy+5,queen?12:9,shellTone)
+  upperPart(leg,k*(queen?16:12),5,dx,dy+4,queen?13:9)
   begin(dx,dy,k*(.34+w*.39-a*.69),k,1)
-  if(mantis){bit('arsenal',3,0,0,43,43,.52,.85);halo(0,-14,18,col,.46)}
+  if(mantis){monsterPart(42,-9,-5,19,27);halo(6,9,17,col,.36)}
   else{
-   const claw=paintedPart('pincer'+i,248,248,()=>{
-    bit('arsenal',10,124,124,248)
-    if(shellTone)glazePart(shellTone)
-   })
-   const size=queen?33:scorpion?22:24
-   c.drawImage(claw,-size*.44,-size*.64,size,size*1.06)
+   const size=queen?30:scorpion?19:21
+   monsterPart(queen?75:scorpion?67:66,-size*.48,-size*.76,size,size*1.14)
   }
   end()
  }
  if(queen&&a>.1){halo(0,-17,30,col,a);star(0,-17,9*a,cream,t)}
  end()
 }
-// Flight folds the feet underneath the breast; the claws extend to strike.
+// The long toe of each bird faces the direction of travel. Feet tuck
+// on the upstroke and reach forward when striking.
+const flyingFeet={
+ // tile, spacing, attachment height, width, length
+  9:[68,6,12,10,18],23:[69,6,13,10,18],33:[43,7,10,13,17],
+ 36:[73,4, 7, 6,15],43:[74,4, 8, 6,13],46:[70,7,12,12,18],
+ 56:[71,6,12,10,18],68:[72,8,16,13,21]
+}
 function flightClaws(i,side,q,m,w,a){
- const owl=i===68,bat=i===9,rook=i===56
- const ink=({9:'#551734',23:'#c95117',33:'#48416e',46:'#b68550',56:'#442554',68:'#af7542'})[i]
- const shell=owl?'#edbf72':i===23?'#ffab4b':rook||bat||i===33?'#a78fb2':'#efdaa9'
- const x=side*(owl?9:6.5)
- const flex=sin(q-.68+side*.22)*1.1
- const footX=x-2.6*m+flex+4*a
- const footY=(owl?27:bat?19:22)+flex*.45+4*a-2.3*w-1.3*m
- const thighX=x-1.5,thighY=footY-6
- socket(x,10,thighX,thighY,2.1,ink)
- begin(thighX,thighY,atan2(thighX-footX,footY-thighY))
- path('M-2 -1 Q0 -2 2 0L1 6 -1 6Z',grad(shell,ink,0,6),'#251928',.55)
- for(let j=1;j<5;j++)ln(shell,.36,-1.42+j*.12,j-.5,0,j,1.43-j*.11,j-.55)
- end()
- begin(footX,footY,-.23+.2*side-.32*a+flex*.07)
- for(let j=-1;j<=1;j++){
-  begin(j*1.2,0,-j*(.36+.22*a))
-  path('M-1 -1 Q1.8 -1 1.5 1.6 L.6 2.9 -1 2Z',grad(shell,ink,-1,2),'#231323',.52)
-  path('M-.9 2L1.4 1.7Q2.5 3.7 .2 5.3Q1 3.6 -.9 2Z',grad(cream,'#796479',1,5),'#201526',.42)
-  end()
- }
+ const [tile,spread,y,width,height]=flyingFeet[i]
+ const flex=sin(q-.68+side*.28)
+ begin(side*spread,y+flex-2*w,.13*flex+.24*m-.42*a+.14*side,tile===43?1:-1,1)
+ monsterPart(tile,-width*.5,-2,width,height+3*a)
  end()
 }
-function fly({i,t,p,m,w,a,b,col,u,near,e}){
+function fly({i,t,p,m,w,a,b,col,u,near,e,guardian}){
  let owl=i===68,ray=i===67,tiny=ids(i,36,43),kite=i===44
  let n=owl?9:ray?8:parts[i][1]
  let f=[9,7.7,5.2,29,36,3.85,6.4,7.3,4.2,4.5][n],q=t*f+.45*m
@@ -657,19 +553,31 @@ function fly({i,t,p,m,w,a,b,col,u,near,e}){
    ln('#7933c6',3-k*.23,xx,yy,nx,ny);ln('#f5baff',.64,xx,yy,nx,ny);xx=nx;yy=ny
   }
  }
- if(kite)for(let k of [-1,1]){ln('#d8b97a',.6,12*k,8,37*k,-15+7*sin(q));gauntlet(0,16*k,7,8*k,3,6)}
+ if(kite)for(let k of [-1,1]){
+  begin(k*7,14,.18*k+.15*sin(q+k)-.43*m+.35*a)
+  monsterPart(35,-5,-4,11,19)
+  end()
+ }
  for(let k of [1,-1]){
   let angle=(kite?-.4:ray?-.57:-.48)+(kite?.17:tiny?.58:ray?.4:.49)*sin(q-.09*k)+.18*w-.28*a
   let size=ray?51:owl?48:kite?46:tiny?37:43
   if(tiny||owl||ray||i===23)pinion(n,k,k*9,2,angle-.35-.18*cos(q),size*.77,true)
   pinion(n,k,k*11,kite?-12:0,angle,size)
-  if(ids(i,9,23,46,56,68,33))flightClaws(i,k,q,m,w,a)
+  if(owl&&guardian)guardianTalons(k,q,m,w,a)
+  else if(flyingFeet[i])flightClaws(i,k,q,m,w,a)
   if(ray||i===33)if(w+a>.07||ray&&(!e||e.t%13<5))shock(k*15,-3,k*(48+5*cos(q)),-19-21*sin(q),t,col)
  }
  if(i===23)for(let j=-2;j<=2;j++)flame(-10+j*3,16,t+.16*j,.49)
  begin(0,0,-.044*sin(q-.56))
  body(i,0,0,owl?59:ray?65:tiny?42:50)
  if(owl)clockHand(6,6.2,11,t,u)
+ if(kite)for(let k of [-1,1]){
+  const grip=17*k+1.5*sin(q),height=13+2*cos(q+k)-6*w
+  ln('#d8b97a',.6,grip,height,37*k,-15+7*sin(q))
+  begin(grip,height,-.44*k-.25*w)
+  monsterPart(34,-5,-12,10,16)
+  end()
+ }
  if(i===36)halo(-12,12,10+5*a,gold,.5+.4*sin(t*6))
  end();end()
 }
@@ -752,7 +660,10 @@ function oddity({i,t,p,m,w,a,u,b,col,near}){
   }
   if(i===16){
    begin(20,10,.35+.17*b+1.3*a-.56*w)
-   bit('arsenal',3,0,0,42,44,.49,.83);end()
+   bit('arsenal',3,0,0,42,44,.41,.83);end()
+   begin(20,10,-.87+.32*b-.48*a)
+   monsterPart(59,-8.7,-15,12,18)
+   end()
   }
  }
  if(sun)sunDial(-t*.4,0,0,31,col,16)
@@ -786,20 +697,20 @@ function oddity({i,t,p,m,w,a,u,b,col,near}){
  }
  end()
 }
-function monster(i,t,p,m,w,a,u,e){
+function monster(i,t,p,m,w,a,u,e,guardian=false){
  let near=abs(c.getTransform().a)>1.8,col=soul(i),b=sin(t*(2.1+i%6*.22)+i*.61)
- let pose={i,t,p,m,b,w,a,col,u,near,e}
+ let pose={i,t,p,m,b,w,a,col,u,near,e,guardian}
  if(i==8&&!e&&u>=0&&u<=1)e={hidden:sin(u*PI)**3}
  if(near||i>60)halo(0,-37,49,col,.2+.055*b+.23*w)
  begin()
  if(i===8&&e?.hidden){c.beginPath();c.rect(-95,-100,190,103);c.clip();c.translate(0,59*e.hidden)}
  if(i===16&&e?.t<3)c.globalAlpha*=.51
- if(parts[i][0]==='troops'||ids(i,48,50,55,60,61,66,72))sentinel(pose)
- else if(parts[i][0]==='beasts'||ids(i,51,62,70))beast(pose)
- else if(ids(i,11,26,35,45,54,63))crawler(pose)
+ if(walkerArt[i])sentinel(pose)
+ else if(animalLegs[i])beast(pose)
+ else if(shellLegs[i])crawler(pose)
  else if(ids(i,32,42,69,14))serpent(pose)
  else if(ids(i,13,17,64))jelly(pose)
- else if(ids(i,9,23,33,36,43,44,46,56,67,68))fly(pose)
+ else if(flyingFeet[i]||i===44||i===67)fly(pose)
  else oddity(pose)
  end()
  if(!near&&!a&&!w)return

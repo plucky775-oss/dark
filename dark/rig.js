@@ -75,7 +75,7 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
    el(0,-2,23,6,null,g.color,1.8)
    begin(0,0,0,.78)
    angelWings(idx,wx,wy,t,m,wind,a)
-   monster(g.boss,t,p,m,wind,a,u,null)
+   monster(g.boss,t,p,m,wind,a,u,null,true)
    angelRing(idx,hx,hy,t,wind,a)
    end()
    gem(0,-4,5,g.color,1.35)
