@@ -114,6 +114,11 @@ function openCouncil(tab){
    row.innerHTML=crest(7,'#edacff')+'<span><strong>균열 · 3~5웨이브</strong><small>3·5차 공세에 길 중간에서 적이 나옵니다. 열리기 8초 전부터 신의 손길로 봉인할 수 있습니다.</small></span>'
    box.append(row)
   }
+  if(!run.endless){
+   const row=document.createElement('div')
+   row.innerHTML=crest(11,'#ffa178')+'<span><strong>전령 · 스테이지 3부터</strong><small>WAVE 2부터 깃발이나 전령 조준을 누르면 전령이 받는 피해가 35% 늘어납니다. 나팔을 불기 전에 잡으면 지휘력 0.5칸을 회복하고 주변 일반 적을 기절시킵니다. 놓치면 주변 적이 가속하거나 보호막을 얻습니다.</small></span>'
+   box.append(row)
+  }
   footer.textContent=chapterOf(stage.wave)===1?'체력이 절반이 되면 뿌리 결계가 펼쳐집니다. 꽃봉오리를 둘 다 누르면 결계가 깨지고 오르목이 기절합니다.':'보스는 체력이 절반으로 줄면 변신하고 9초마다 추가 기술을 사용합니다.'
   if(run.incomingBoss){
    const [title,spell]=forms[run.incomingBoss.id-61]
@@ -149,6 +154,7 @@ function openCouncil(tab){
   $('lead').textContent='남길 장치에서 합체 80G를 누르고 빛나는 이웃 장치를 고르세요. 1레벨부터 가능하며 낮은 쪽부터 강화됩니다. 두 무기가 함께 사격하고 4초마다 합체 기술을 씁니다. 5회 충전되면 장치를 눌러 증폭하세요. 자폭은 두 장치 모두 설치 후 10초가 지나면 가능합니다.'
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">신의 손길 · 60초마다</h3><p>전장을 누른 채 조준하고 손을 떼세요. 반경 2.5칸 안의 일반 적에게 최대 체력의 80%, 정예에게 50%, 보스에게 8% 피해를 줍니다. 보호막이 먼저 피해를 받습니다.</p><p>장치는 50%, 합체 장치는 35%, 영웅은 40%를 잃습니다. 0%가 되면 10초간 쉬고 완전히 회복합니다. 붉게 빛나는 장치를 5초 안에 자폭시키면 피해가 2배, 반경이 1.3배가 됩니다.</p>')
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">3웨이브부터 · 균열과 결전탄</h3><p>3차와 5차 공세에는 길 한가운데 보랏빛 균열이 열립니다. 8초 안에 신의 손길로 균열을 맞히면 적은 원래 입구에서 출발합니다. 아군 피해에 주의하세요.</p><p>최고 레벨 장치를 누르고 옆에 뜨는 결전탄 220 G를 누르세요. 15초 동안 사격 피해가 65% 증가합니다. 합체 장치는 두 무기가 모두 5레벨이면 함께 강화됩니다. 재사용은 장전 후 30초입니다.</p>')
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">지원 · WAVE 3부터</h3><p>지원에서 사거리 안에 적이 있는 최고 레벨 장치 최대 3대에 결전탄을 장전하세요. 조준 대상과 보스 순으로 해당 장치를 골라 칸과 총액을 표시합니다. 장치 한 대당 220 G입니다.</p><p>스테이지 3부터 서리 폭풍에 260 G를 쓸 수 있습니다. 지금 전장에 있는 적의 이동 속도가 8초간 45% 감소합니다. 보스와 보물 고블린은 제외되며 35초 뒤 다시 쓸 수 있습니다.</p>')
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">강공과 추격대 · 스테이지 3부터</h3><p>붉은 예고가 금빛으로 바뀌면 보스의 약점이나 체력바 옆 약점 타격을 누르세요. 지휘 낙뢰로도 차단할 수 있습니다. 성공하면 5초간 주는 피해가 25% 증가합니다.</p><p>추격대 진입 12초 전에 전략을 고르세요. 감속은 각 적의 첫 12초 동안 속도를 40% 낮춥니다. 현상금을 고르면 적이 빨라지며 마지막 추격대원이 나온 뒤 12초 안에 모두 잡아야 골드를 받습니다. 선택하지 않으면 그대로 진입합니다.</p>')
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">✦ 전설 합체　'+masterworks.filter(mastered).length+' / 5</h3><p>특정 장치 두 대를 합치면 왕관이 생깁니다. 스테이지 3부터 직접 증폭하면 전설 기술이 최대 5명에게 발동합니다.</p>')
   for(const m of masterworks){
@@ -275,6 +281,8 @@ function presentResult(won,stars){
  if(ops.counters)stats.push('강공 차단 '+ops.counters+'회')
  if(ops.bounty)stats.push('현상금 +'+ops.bounty+' G')
  if(ops.masterCasts)stats.push('전설 증폭 '+ops.masterCasts+'회')
+ if(ops.banners)stats.push('전령 격파 '+ops.banners+'회')
+ if(ops.frostCasts)stats.push('서리 폭풍 '+ops.frostCasts+'회')
  if(ops.buds)stats.push('뿌리 절단 '+ops.buds+'회')
  if(ops.breaks)stats.push('차단 '+ops.breaks+'회')
  const record=document.createElement('small')

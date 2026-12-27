@@ -9,7 +9,7 @@ function clearMode(){
 function stopBuilding(){
  clearMode();shop();message(state==='pause'?'일시정지':'',true)
 }
-// The board rect already includes the player's mobile zoom and pan.
+// Map coordinates stay tied to the full visible canvas in either orientation.
 function placementPosition(x,y,scale,w,h,left,top,right,bottom,tapY=y,clearance=28){
  const fit=(v,lo,hi)=>max(lo,min(hi,v))
  const low=max(y,tapY)+max(26,scale*clearance)
@@ -39,13 +39,13 @@ function positionPlacement(){
  if(!r.width||panel.hidden)return
  const scale=r.width/960
  const x=target.x*scale,y=target.y*r.height/540
- const tapY=y+((target.tap?.y??target.y)-target.y)*scale
+ const tapY=y+((target.tap?.y??target.y)-target.y)*r.height/540
  const w=panel.offsetWidth,h=panel.offsetHeight,pad=5
  const clip=mobile.enabled?$('pWindow').getBoundingClientRect():{left:0,top:0,right:window.innerWidth,bottom:window.innerHeight}
  const left=max(pad,clip.left-r.left+pad),right=min(r.width,clip.right-r.left)-pad
  let top=max(pad,clip.top-r.top+pad),bottom=min(r.height,clip.bottom-r.top)-pad
  if(bottom-top<h){top=pad;bottom=r.height-pad}
- // Hide the pointer when the selected base is panned outside the field.
+ // Keep the pointer inside the visible area on short screens.
  const offscreen=!!quickUnit&&(x<left-pad||x>right+pad||y<top-pad||y>bottom+pad)
  panel.style.visibility=offscreen?'hidden':''
  if(offscreen)return
@@ -200,6 +200,11 @@ function tapField(p,tolerance=16){
  }
  if(!anchor&&cutBud(p,max(43,2*tolerance)))return true
  if(!anchor&&!isHero(choice)&&choice!==-1&&strikePoint(p))return true
+ if(!anchor&&!isHero(choice)&&state==='live'){
+  const v=signalBearer()
+  if(v&&nearBy(p,bannerPoint(v),max(28,tolerance))&&
+     !allies.some(u=>nearBy(u,p,19)))return focusBanner(v)
+ }
  if(state==='live'){
   // A tap on the pedestal still opens upgrades. The lightning gem is separate.
   if(!anchor){

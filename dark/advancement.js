@@ -234,15 +234,19 @@ const salvoLeft=u=>max(0,Math.ceil((u.salvoUntil||0)-clock-1e-7))
 function canSalvo(u){
  return state==='live'&&salvoTier(u)&&allies.includes(u)&&!repairing(u)&&!salvoWait(u)&&coins>=salvoPrice
 }
-function buySalvo(u){
- if(!canSalvo(u))return false
+function loadSalvo(u){
  coins-=salvoPrice
  for(const gun of u.core?[u,u.core]:[u]){
   gun.salvoUntil=clock+salvoTime
   gun.salvoAt=clock+salvoCooldown
  }
  run.ops.salvos=(run.ops.salvos||0)+1
- effect(u,'#68efff',84);sound.cue('up',u.x,.79,1.23)
+ effect(u,'#68efff',84)
+}
+function buySalvo(u){
+ if(!canSalvo(u))return false
+ loadSalvo(u)
+ sound.cue('up',u.x,.79,1.23)
  message(u.cell+' · 결전탄 장전! 15초간 사격 피해 +65%')
  hud()
  return true

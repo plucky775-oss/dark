@@ -1,5 +1,5 @@
 // Mouse hover previews the strike. Touch users can tap or hold, slide and release.
-// Capture lives on the original node, even when moving across the zoomed map.
+// Capture lives on the original node, even when moving across the map.
 const handKey=$('godHand'),handLabel=handKey.querySelector('span')
 let discardHandClick=false
 function syncHand(){
@@ -140,16 +140,7 @@ function drawHandTarget(){
   deckMark(gate.x,gate.y,'봉인', '#85ffdc',s)
  }
  const text='적 '+targets.length+'명  ·  아군 '+friends.length+'명'+(friends.length?' 피해':' 안전')
- // Keep the risk count in the visible portion of the map when panned.
- const boardBox=board.getBoundingClientRect()
- let left=0,right=960,top=0,bottom=540
- if(mobile.enabled){
-  const view=$('pWindow').getBoundingClientRect()
-  left=max(0,(view.left-boardBox.left)*960/boardBox.width)
-  right=min(960,(view.right-boardBox.left)*960/boardBox.width)
-  top=max(0,(view.top-boardBox.top)*540/boardBox.height)
-  bottom=min(540,(view.bottom-boardBox.top)*540/boardBox.height)
- }
+ const left=0,right=960,top=0,bottom=540
  const y=p.y-top>148+22*s||p.y-top>bottom-p.y?max(top+22*s,p.y-148):min(bottom-24*s,p.y+158)
  deckMark(max(left+106*s,min(right-106*s,p.x)),y,text,friends.length?'#ffab98':'#a0ffde',s)
 }

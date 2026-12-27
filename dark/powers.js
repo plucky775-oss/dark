@@ -94,6 +94,7 @@ function perish(e,suicide=false,blast=null){
  }
  e.gone=true;e.hp=0;refund(e)
  if(e.hunt)settleHunt(e,!suicide)
+ if(e.banner&&!suicide)breakBanner(e)
  if(blast)noteBlastKill(blast)
  if(e.treasure){coins+=65;sound.cue('coins',e.x);message('보물 고블린 처치 · +65 G');effect(e,gold,65)}
  if(!e.extra&&!suicide){
@@ -463,7 +464,12 @@ function range(u){
  return reach*48*scale*(run.gift===1?1.12:1)*(run.gear===3?1.08:1)*(u.ink>0?.7:1)
 }
 function aim(u,near){
- if(near.includes(mark))return mark
+ if(near.includes(mark)){
+  // A banner should not pull the last line of defense off a breach.
+  const front=near[0]
+  if(mark.banner&&front!==mark&&remaining(front)<=roadOf(front).length*.18)return front
+  return mark
+ }
  if(isTower(u.id)){
   let lure=near.find(e=>e.taunt>0&&nearBy(e,u,144))
   if(lure)return lure
@@ -542,6 +548,7 @@ function bossMarch(e){
 function moveFactor(e){
  let i=e.id,f=(e.chill>0?(e.boss?.72:.55):e.slow>0?.75:1)*(e.tailwind||e.breeze>0?1.25:1)
  if(e.boss)f*=bossMarch(e)
+ if(e.frostUntil>clock)f*=.55
  if(e.hunt)f*=e.pace*(e.hunt.choice==='bind'&&e.age<12?.60:1)
  if(e.rankType==='runner')f*=i===2?1.15:1.65
  if(e.rankType==='captain')f*=.89
@@ -561,6 +568,7 @@ const decayKeys=['hit','freeze','stun','slow','chill','cracked','wet','hidden','
 function enemyStep(e,dt){
  e.age+=dt
  if(e.boss)duelStep(e)
+ else if(e.banner&&clock>=e.banner.end)soundHorn(e)
  for(let k of decayKeys)if(e[k]>0)e[k]=max(0,e[k]-dt)
  if(e.egg>0){
   e.egg-=dt

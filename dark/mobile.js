@@ -5,7 +5,7 @@ const mobile=(()=>{
  const shell=$('pocket'),menu=$('pBook'),frame=$('pWindow'),field=board.parentElement
  const modes=[...$('pModes').children],saved=[],pages={build:0,party:0}
  let enabled=false,pane='build',unit=null,shelfSize=4
- let zoom=1,x=0,y=0,pan=null,dragged=false
+ let projection=1
  function move(node,parent){
   const slot=document.createComment('battle control')
   node.before(slot);saved.push([node,slot]);parent.append(node)
@@ -13,7 +13,7 @@ const mobile=(()=>{
  function view(){
   const next=active&&phone.matches
   if(next===enabled)return
-  menu.close()
+  menu.close();closeSupport()
   enabled=next
   document.documentElement.classList.toggle('playingPhone',enabled)
   shell.hidden=!enabled
@@ -22,9 +22,9 @@ const mobile=(()=>{
    place('pTop','cash','hp','soundBox','pMenu')
    $('pTop').prepend($('pMenu'))
    move(field,frame);move($('msg'),frame)
-   place('pStatus','king','incident','marked','huntPanel')
+   place('pStatus','king','incident','marked','huntPanel','signalPanel')
    move($('discovery'),frame)
-   place('pRun','go','speed','gridMode','godHand')
+   place('pRun','go','speed','gridMode','godHand','supportKey','supportDock')
    place('pModes','forge')
    place('pCards','shop')
    place('pPanel','mergeHint','orders','commands','perkBar')
@@ -45,12 +45,8 @@ const mobile=(()=>{
  }
  function reset(){
   pane='build';pages.build=pages.party=0;unit=null
-  zoom=1;x=y=0;pan=null;dragged=false
-  field.style.removeProperty('transform');board.style.removeProperty('transform')
-  shell.classList.remove('magnified')
-  $('pZoom').setAttribute('aria-pressed','false')
-  $('pZoom').lastChild.textContent='확대'
-  $('pZoom').setAttribute('aria-label','전장 확대')
+  closeSupport()
+  if(!enabled)projection=1
  }
  const write=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  function switchPane(name){
@@ -171,6 +167,7 @@ const mobile=(()=>{
  }
  const readable=node=>Array.from(node.childNodes,n=>n.textContent.trim()).filter(Boolean).join('  ')
  function showMenu(){
+  closeSupport()
   if(blastAim||handAim)stopBuilding()
   const intel=$('pIntel')
   intel.replaceChildren()
@@ -190,55 +187,32 @@ const mobile=(()=>{
   const b=e.target.closest('button')
   if(b&&!b.disabled&&b.id!=='pAuto')menu.close()
  },true)
- function clamp(){
-  const w=field.offsetWidth,h=field.offsetHeight
-  const rx=Math.max(0,(w*zoom-frame.clientWidth)/2),ry=Math.max(0,(h*zoom-frame.clientHeight)/2)
-  x=Math.max(-rx,Math.min(rx,x));y=Math.max(-ry,Math.min(ry,y))
-  field.style.transform='translate('+x+'px,'+y+'px)'
-  board.style.transform=zoom===1?'':'scale('+zoom+')'
-  positionPlacement()
- }
+ // The camera is fixed. A taller portrait projection separates the six
+ // rows while retaining every road. Paint unit art at its original proportions.
  function resize(){
   if(!enabled)return
-  const w=$('pPad').clientWidth
-  const count=w<312?3:4
+  const count=$('pPad').clientWidth<312?3:4
   if(count!==shelfSize){unit=null;shelfSize=count}
-  paginate();clamp()
+  const r=board.getBoundingClientRect()
+  projection=r.width?r.height*16/(9*r.width):1
+  paginate();positionPlacement()
  }
- $('pZoom').onclick=()=>{
-  const target=anchor||focus||{x:480,y:270}
-  zoom=zoom===1?1.8:1
-  shell.classList.toggle('magnified',zoom>1)
-  $('pZoom').setAttribute('aria-pressed',String(zoom>1))
-  $('pZoom').lastChild.textContent=zoom>1?'축소':'확대'
-  $('pZoom').setAttribute('aria-label',zoom>1?'전장 축소':'전장 확대')
-  x=zoom===1?0:(.5-target.x/960)*field.offsetWidth*zoom
-  y=zoom===1?0:(.5-target.y/540)*field.offsetHeight*zoom
-  clamp()
-  if(zoom>1)message('드래그해 전장을 이동하세요')
-  else message('')
+ // Scope gesture handling to battle. Leave stories, the atlas and the
+ // browser's accessibility zoom outside play alone, including on iPad.
+ for(const host of [shell,$('battle')]){
+  const block=e=>{if(e.cancelable)e.preventDefault()}
+  for(const event of ['gesturestart','gesturechange','dblclick'])host.addEventListener(event,block,{passive:false})
+  host.addEventListener('touchstart',e=>{
+   if(e.touches.length>1){
+    block(e)
+    if(handAim)stopBuilding()
+   }
+  },{passive:false})
  }
- board.addEventListener('pointerdown',e=>{
-  dragged=false
-  if(handAim||!enabled||zoom===1||!e.isPrimary)return
-  pan={id:e.pointerId,a:e.clientX,b:e.clientY,x,y}
-  board.setPointerCapture(e.pointerId)
- })
- board.addEventListener('pointermove',e=>{
-  if(handAim||!pan||pan.id!==e.pointerId)return
-  const dx=e.clientX-pan.a,dy=e.clientY-pan.b
-  if(!dragged&&Math.hypot(dx,dy)<7)return
-  if(!dragged&&anchor){anchor=null;refreshPlacement()}
-  dragged=true;x=pan.x+dx;y=pan.y+dy;clamp()
- })
- for(const type of ['pointerup','pointercancel','lostpointercapture']){
-  board.addEventListener(type,e=>{if(pan?.id===e.pointerId)pan=null})
- }
- function suppressTap(){return enabled&&dragged}
  phone.addEventListener('change',view)
  if(typeof ResizeObserver!=='undefined'){
-  const observer=new ResizeObserver(resize);observer.observe(frame);observer.observe($('pPad'))
+  const observer=new ResizeObserver(resize);observer.observe(frame);observer.observe(board);observer.observe($('pPad'))
  }
  window.addEventListener('resize',resize)
- return {reset,view,sync,status,suppressTap,get enabled(){return enabled},get menuOpen(){return menu.open}}
+ return {reset,view,sync,status,get projection(){return projection},get enabled(){return enabled},get menuOpen(){return menu.open}}
 })()

@@ -1,7 +1,13 @@
 // Shorter assaults leave room for enemy travel time and a longer boss duel.
 // Movement, targeting and cooldowns use the normal simulation clock.
 const standardSpans=[26,40,43,44,47,48,49,51,53,56,75,75,74,73,86,81,78,78,80,88,86,80,83,82,92,88,86,92,88,121,89,89,92,86,95,80,90,90,88,100,94,100,100,94,109,100,94,90,96,100,96,102,100,90,93,104,98,99,100,98].map(seconds=>Math.max(24.75,seconds*.9))
-const assaultSeconds=standardSpans.map((span,i)=>span*(i===0?.44:.46))
+// Only tighten the three middle waves. The first two regions, opening
+// buildup, boss escorts, bounty totals and endless mode keep their cadence.
+const assaultSeconds=standardSpans.map((span,i)=>{
+ const base=span*(i===0?.44:.46)
+ if(i<10||i%5===0||i%5===4)return base
+ return base*(i<25?.92:i<45?.89:.86)
+})
 function assaultSpan(){return (run.endless?standardSpans:assaultSeconds)[stage.wave-1]}
 const gifts=[
  ['선발대','전투 시작 시 65 G를 받습니다.'],
@@ -77,7 +83,7 @@ function planWave(from){
  run.round=1;run.events=[];run.rifts=[];run.incomingBoss=null
  if(run.endless)makeAssault(1,from)
  else for(let r=1;r<=5;r++)makeAssault(r,from+(r-1)*assaultSeconds[stage.wave-1])
- planHunts();run.masterFx=null
+ planHunts();planHeralds();run.masterFx=null
 }
 // The first two regions alternate shielded vanguards, short rushes
 // and a captain with escorts. Use existing species in their original order.
@@ -177,6 +183,7 @@ function beginEntry(q){
  const diverted=rift&&!rift.sealed
  const enemy=spawn(q.id,diverted?rift.d:0,false,q)
  if(q.hunt)joinHunt(enemy,q.hunt)
+ if(q.signal)raiseBanner(enemy,q.signal)
  if(diverted){
   enemy.fromRift=true
   if(!rift.open){
@@ -241,6 +248,7 @@ function damageBonus(e,id,dot,origin){
  const g=run.gear,strong=e.boss||e.elite
  let mult=isHero(id)&&!(e.id===22&&dot)?affinity(id,e):1
  if(e.boss&&exposed(e))mult*=1.25
+ if(e.banner&&e===mark)mult*=1.35
  if(isTower(id))mult*=1+.02*training.levels[2]+(perk(0)?.07:0)
  if(isHero(id))mult*=1+.03*training.levels[0]+(perk(1)?.18:0)
  if(strong&&perk(5))mult*=1.14

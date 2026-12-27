@@ -143,7 +143,7 @@ function carryWave(stars){
  saveStage()
  showWave()
  shop();hud()
- const next=stage.boss?'보스 · '+stage.boss.name:waveOf(stage.wave)===3?'균열 출현 · 최고 레벨 장치에 결전탄 개방':'WAVE '+waveOf(stage.wave)+' 준비'
+ const next=stage.boss?'보스 · '+stage.boss.name:waveOf(stage.wave)===3?'지원 개방 · 결전탄'+(stage.wave>10?' / 서리 폭풍':''):'WAVE '+waveOf(stage.wave)+' 준비'
  message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+next+(run.unsaved?' · 저장 실패':''))
  sound.cue('up',480)
 }
@@ -237,7 +237,6 @@ function shop(){
  for(let id of [...visible,...heroesOpen]){
   let ally=allies.find(u=>u.id==id),hero=isHero(id)
   let b=button('',()=>{clearMode();showGrid=true;if(hero&&ally){focus=ally;choice=0}else{choice=id;focus=null}shop()
-   if(!mobile.enabled&&!focus&&board.getBoundingClientRect().top<0)board.scrollIntoView({block:'center'})
    if(!hero&&towerList().length>=buildCells.length)message(fullDeckMessage())
   },choice==id||focus?.id==id?'sel':'')
   b.dataset.id=id
@@ -364,7 +363,7 @@ function confirmPlacement(){
  shop();hud();return true
 }
 board.onclick=e=>{
- if(discardHandClick||mobile.suppressTap())return
+ if(discardHandClick)return
  const radius=(e.pointerType==='mouse'?8:14)*960/board.getBoundingClientRect().width
  tapField(screenPoint(e),min(32,radius))
 }
@@ -452,10 +451,17 @@ function paintField(){
  foundationArt();drawLinkPreview();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
  let enemy=u.id<73,s=enemy?u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?.77+.042*u.rank:turretSize(u)
+ // A phone in portrait has more space between lanes. Keep silhouettes
+ // round at their feet, with a small size increase for readability.
+ const projection=mobile.projection
+ if(projection>1.01){
+  const art=min(1.14,Math.sqrt(projection))
+  begin(u.x,u.y,0,art,art/projection);c.translate(-u.x,-u.y)
+ }
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
  let target=enemy?min(1,u.vel/26):u.dest?1:0
  if(!enemy&&isHero(u.id))el(u.x,u.y,20,7,'#122543bb',hcols[heroIndex(u.id)],2.6)
- if(u.egg>0){eggArt(u);continue}
+ if(u.egg>0){eggArt(u);if(projection>1.01)end();continue}
  if(u.rank)drawEvolved(u)
  if(ultimateReady(u))readyAura(u)
  if(u.ascended)ascendedArt(u,fieldTime,clock-u.changed)
@@ -499,6 +505,7 @@ function paintField(){
   const size=bossSize(u)
   gem(u.x,u.y-30*size,23*size,'#8edeff99',1.63);halo(u.x,u.y-32*size,34*size,'#91ffff',.58)
  }
+ if(projection>1.01)end()
  if(enemy){
  const size=bossSize(u),w=u.boss?68*bossMagnification:31
  const y=max(10,u.y-(u.boss?112*size:59)),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
@@ -545,9 +552,9 @@ function gameFrame(dt){
   while(tickDebt>=.025-1e-9&&state==='live'){tick(.025);tickDebt-=.025}
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
- updateMeters();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
+ updateMeters();syncSupport();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0)
- drawRiftBadge();drawTacticalCues()
+ drawRiftBadge();drawTacticalCues();drawReinforcements()
  if(fusion)drawFusion()
  else for(const u of allies){
   if(u.salvoUntil>clock||u.core?.salvoUntil>clock)drawSalvo(u)

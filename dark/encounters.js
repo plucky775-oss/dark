@@ -126,3 +126,108 @@ const formDetails=[
  '연사 장치와 전격탑을 먼저 봉쇄합니다.','호위병을 정화하고 가속합니다.','호위병과 함께 가속합니다.',
  '장치 세 대의 시야를 가리고 최대 체력의 1.75%만큼 보호막을 얻습니다.','영웅의 기술을 늦추고 먼 장치를 얼립니다.','호위병을 보호하고 가장 가까운 장치를 봉쇄합니다.'
 ]
+
+// One ordinary soldier carries a banner. No additional spawn or RNG roll.
+// Keep the hunt, rift and boss slots distinct even on multi-gate maps.
+function planHeralds(){
+ const tier=duelTier(chapterOf(stage.wave)),wave=waveOf(stage.wave)
+ if(!tier||wave===1||run.endless)return
+ const slots=tier===1?[3]:tier===2?[1,3]:[1,3,5]
+ for(const r of slots){
+  if(r===5&&wave===5)continue
+  const pool=queue.filter(q=>q.round===r&&!q.rift&&!q.hunt&&!q.elite&&q.id<=60&&
+   !ids(q.id,8,16,19,23,27,40,49,57))
+  // Prefer the middle of a pack over the first monster through the gate.
+  const q=pool[Math.floor(pool.length*(r===1?.17:.51))]
+  if(!q)continue
+  q.signal={tier,rush:(r+wave+battleMap.wave+Math.floor(r/2))%2===0}
+ }
+}
+const signalBearer=()=>foes.find(e=>e.banner&&live(e))
+const bannerPoint=e=>({x:max(38,min(922,e.x)),y:e.y<101?e.y+48:e.y-78})
+function raiseBanner(e,signal){
+ const {tier,rush}=signal
+ e.hp=e.max=Math.round(e.max*(1.65+tier*.25))
+ e.banner={rush,tier,end:clock+16-tier}
+ sound.cue('alert',e.x,.59,1.18)
+}
+function focusBanner(e){
+ if(state!=='live'||!e?.banner||!live(e)||clock>=e.banner.end||!foes.includes(e))return false
+ mark=e
+ sound.cue('shield',e.x,.48,1.25)
+ return true
+}
+function breakBanner(e){
+ const reward=run.ops.energy<2
+ run.ops.energy=min(2,run.ops.energy+.5)
+ run.ops.banners=(run.ops.banners||0)+1
+ e.banner=null
+ for(const f of friends(e,148).filter(f=>!f.boss))debuff(f,'stun',1.4)
+ spectacle(reward?'전령 격파 · 지휘 회복':'전령 격파!',e,76,77,135)
+ sound.cue('k77',e.x,.66)
+}
+function soundHorn(e){
+ const {tier,rush}=e.banner
+ if(mark===e)mark=null
+ e.banner=null
+ // Limit the rally to the nearest guards. Bosses and treasure never benefit.
+ const pack=friends(e,210).filter(f=>!f.boss&&!f.treasure)
+  .sort((a,b)=>gap(a,e)-gap(b,e)).slice(0,2+tier)
+ for(const f of [e,...pack]){
+  if(rush)f.haste=max(f.haste,1.5+tier*.5)
+  else grantShield(f,f.max*(.06+.04*tier),true)
+  emit(rush?77:74,e,f,.65)
+ }
+ spectacle(rush?'진군 나팔!':'수호 나팔!',e,rush?77:74,73,150)
+ sound.cue(rush?'rush':'shield',e.x,.65)
+}
+
+// Group loading is a shortcut for ordinary shots, with the exact same price,
+// damage and cooldown. Never charge for an idle gun or silently change a quote.
+const frostPrice=260,frostSeconds=8,frostCooldown=35
+const supportTier=()=>!run.endless&&waveOf(stage.wave)>=3
+const frostWait=()=>max(0,Math.ceil((run.ops.frostAt||0)-clock-1e-7))
+const frostTargets=()=>foes.filter(e=>live(e)&&!e.boss&&!e.treasure)
+function canFrost(){
+ return state==='live'&&supportTier()&&chapterOf(stage.wave)>=3&&
+  !frostWait()&&coins>=frostPrice&&frostTargets().length>0
+}
+function sendFrost(){
+ if(!canFrost())return false
+ const group=frostTargets()
+ coins-=frostPrice
+ run.ops.frostAt=clock+frostCooldown
+ run.ops.frostCasts=(run.ops.frostCasts||0)+1
+ for(const e of group)e.frostUntil=clock+frostSeconds
+ sound.cue('k78',480,.85)
+ spectacle('서리 폭풍',group.sort(ordered)[0],78,74,148)
+ message('서리 폭풍 · '+group.length+'명 감속 8초')
+ hud()
+ return true
+}
+function firingLine(){
+ if(state!=='live'||!supportTier()||coins<salvoPrice)return []
+ const guns=towerList().filter(u=>canSalvo(u)&&u.stun<=0)
+ if(!guns.length)return []
+ const priority=e=>e===mark?3:e.boss?2:e.banner?1:0
+ const targets=foes.filter(e=>live(e)&&!untargetable(e)).sort((a,b)=>priority(b)-priority(a)||ordered(a,b))
+ const result=[],limit=min(3,Math.floor(coins/salvoPrice))
+ for(const e of targets){
+  for(const u of guns)if(!result.includes(u)&&nearBy(u,e,range(u))){
+   result.push(u)
+   if(result.length===limit)return result
+  }
+ }
+ return result
+}
+function loadBattery(quoted){
+ if(!quoted?.length)return false
+ const guns=firingLine()
+ if(guns.length!==quoted.length||guns.some(u=>!quoted.includes(u)))return false
+ for(const u of guns)loadSalvo(u)
+ run.ops.batteries=(run.ops.batteries||0)+1
+ sound.cue('up',guns[0].x,.83,1.16)
+ message('결전탄 장전 · '+guns.map(u=>u.cell).join(' / ')+' · 15초간 사격 피해 +65%')
+ hud()
+ return true
+}

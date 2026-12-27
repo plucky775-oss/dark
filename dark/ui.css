@@ -846,9 +846,7 @@ body:has(#archive[open]){overflow:hidden}
 #pRun #go{flex:1.38;font-size:15px}
 #pRun #speed{flex:.55}
 #pRun #gridMode{font-size:12px;flex:1.15}
-#pRun #pZoom{display:flex;align-items:center;justify-content:center;gap:4px}
-#pZoom[aria-pressed=true] .plus{display:none}
-#pRun #pZoom[aria-pressed=true],#pDetail .sel{color:#9bf8ff;border-color:#67bdbf}
+#pDetail .sel{color:#9bf8ff;border-color:#67bdbf}
 #pModes{gap:0;border-bottom:1px solid var(--edge);background:#111a2b}
 #pModes button{flex:1.1;border-radius:0;border:0;border-bottom:2px solid transparent;background:none;color:#b9c6dd;padding:4px 1px;font-size:13px;min-height:42px}
 #pModes button[aria-pressed=true]{border-color:#f3be6d;color:#ffda8a;background:linear-gradient(transparent,#d896371e)}
@@ -907,10 +905,9 @@ body:has(#archive[open]){overflow:hidden}
 #pIntel p{line-height:1.5;font-size:13px;color:#c4d1e8;overflow-wrap:anywhere}
 #pBook #restart{color:#ffad9f}
 @media (orientation:portrait){
- #pWindow{height:min(56.25vw,calc(100dvh - 355px));min-height:130px;container-type:size}
- #pWindow .stage{width:min(100vw,max(231px,calc((100dvh - 355px)*16/9)))}
- #pocket.magnified #pWindow{height:min(96vw,calc(100dvh - 355px));min-height:143px}
- #pocket:not(.drafting).magnified #perkBar{display:none}
+ #pWindow{height:min(75vw,calc(100svh - 362px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:130px;container-type:size}
+ #pWindow .stage,#pWindow #map{height:100%}
+ #pWindow .stage{width:min(100%,177.777cqh);aspect-ratio:auto}
 }
 @media (max-height:720px),(orientation:landscape){
  #pPad,#pPanel{gap:5px}
@@ -937,7 +934,7 @@ body:has(#archive[open]){overflow:hidden}
  #pocket #pModes button{min-height:40px;font-size:12px}
 }
 @media (orientation:landscape){
- #pocket{grid-template-columns:minmax(0,1fr) clamp(230px,34vw,340px);grid-template-rows:minmax(0,1fr) auto}
+ #pocket{grid-template-columns:minmax(0,1fr) clamp(230px,28vw,282px);grid-template-rows:minmax(0,1fr) auto}
  #pView{display:contents}
  #pTop{grid-area:1/1/2/2;align-self:start;height:47px}
  #pWindow{container-type:size;grid-area:1/1/3/2;margin-top:47px}
@@ -958,7 +955,6 @@ body:has(#archive[open]){overflow:hidden}
  #pPad{background:linear-gradient(120deg,#151f35,#0b111e);padding:5px}
  #pRun,#pDetail .flex,#pDetail{gap:3px}
  #pRun button,#pRun #go,#pRun #gridMode,#pDetail button,#pModes button{font-size:12px;padding:3px 2px}
- #pRun #pZoom{gap:0}#pZoom svg{display:none}
  #pocket #commandKeys button{font-size:12px;gap:1px}
  #pocket #commandKeys svg{width:18px;height:18px}
  #pocket .powerBank{width:52px;font-size:11px}
@@ -983,7 +979,6 @@ body:has(#archive[open]){overflow:hidden}
  #pStage small{font-size:11px}
  #pocket #commandKeys svg{display:none}
  #pTop{gap:5px}
- #pZoom svg{display:none}
  #pocket #pModes button,#pRun #gridMode{font-size:11px;padding-inline:1px}
  #pocket .powerBank{width:51px}
  #pocket #pTip{font-size:11px}
@@ -1058,9 +1053,7 @@ body:has(#archive[open]){overflow:hidden}
 @media (orientation:portrait) and (max-height:550px){
  #pTop #pMenu,#pTop #soundButton{height:36px;width:38px}
  #pStatus{height:29px}
- #pWindow .stage{width:min(100vw,max(231px,calc((100dvh - 325px)*16/9)))}
- #pWindow{height:min(56.25vw,calc(100dvh - 325px))}
- #pocket.magnified #pWindow{height:min(92vw,calc(100dvh - 325px))}
+ #pWindow{height:min(70vw,calc(100svh - 312px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
 }
 @media(max-width:700px),(max-width:1024px) and (max-height:560px){
  header{position:sticky;top:0;z-index:13}
@@ -1248,7 +1241,6 @@ body:has(#archive[open]){overflow:hidden}
  #pRun #gridMode::after{content:"격자";font-size:12px}
  #pRun #gridMode[aria-pressed=true]{color:#9bf8ff;border-color:#67bdbf}
  #pRun #go{flex:1.6}
- #pRun #pZoom{flex:.89}
 }
 
 #shop .blastActions .salvoKey,#pocket #pDetail .blastActions .salvoKey{
@@ -1305,6 +1297,83 @@ body:has(#archive[open]){overflow:hidden}
  #pStatus #huntPanel>div{flex:1 1 5px}
  #pStatus #huntPanel:not([data-intent=pick])>div{flex:1}
  #pStatus #huntPanel button{line-height:1}
+}
+
+/* Fixed battle camera and a single status row for temporary objectives. */
+#battle,#pocket{touch-action:pan-y;overflow-anchor:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#battle .field,#battle #map,#pWindow{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#battle .top #king,#battle .top #signalPanel{flex:1;min-width:0;border-radius:7px;height:52px}
+#battle .top:has(:is(#king,#signalPanel):not([hidden])) :is(#campaignStage,.line,#landName,#incident,#huntPanel,#reserve){display:none}
+#battle .top #kingState{min-width:0;text-align:center;line-height:1.2}
+#battle .top #kingHp,#battle .top #kingName{white-space:nowrap}
+#signalPanel{position:relative;display:flex;gap:14px;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(105deg,#2b1b37,#48233c,#1d1f38);color:#ffe9b6;border:1px solid #a66c72}
+#signalPanel b,#signalPanel small{display:block;font-size:13px;line-height:1.28;font-variant-numeric:tabular-nums}
+#signalPanel small{color:#f6ccdb;font-size:12px}
+#signalPanel i{position:absolute;inset:auto 0 0;height:3px;transform:scaleX(var(--portion));transform-origin:left;background:linear-gradient(90deg,#ff9781,#ffe3a5)}
+#targetBanner{border-color:#ffce8a;background:linear-gradient(#ffe2a5,#dd995d);color:#381d1f;min-height:40px;font-size:14px;padding:3px 17px}
+#targetBanner[aria-pressed=true]{background:#49253b;color:#ffe599}
+#pStatus #signalPanel{position:absolute;inset:0;z-index:4;gap:7px;border:0;padding-bottom:2px;text-align:center}
+#pStatus #signalPanel b,#pStatus #signalPanel small{font-size:11px;line-height:1.16;white-space:nowrap}
+#pStatus #targetBanner{min-height:0;height:100%;padding:0 10px;font-size:12px}
+#pStatus:has(#signalPanel:not([hidden])) #marked{display:none}
+#pStatus #king,#pStatus #huntPanel,#pStatus #signalPanel{z-index:3}
+#pStatus #king{z-index:5}
+#pStatus #kingState{min-width:0}
+#pStatus #kingName,#pStatus #kingHp{flex:none;white-space:nowrap}
+#pStatus #weakKey{min-width:76px}
+#pStatus:has(#king:not([hidden]),#incident:not([hidden]),#huntPanel:not([hidden]),#signalPanel:not([hidden])) #pTip{visibility:hidden}
+#pRun,#gbar{position:relative}
+#gbar #supportKey,#pRun #supportKey{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;color:#d2eaff;border:1px solid #426e93;background:linear-gradient(130deg,#223b58,#1c2541)}
+#gbar #supportKey.lit,#pRun #supportKey.lit{color:#9ffff5;border-color:#56ccc8;background:linear-gradient(145deg,#164a54,#172b42);box-shadow:inset 0 0 13px #76ffff20}
+#pRun #supportKey{flex:.88}
+#supportKey svg{flex:none}
+#supportKey[data-wave] span{display:grid;line-height:1.1}
+#supportKey[data-wave] span::after{font-size:10px;letter-spacing:0;font-weight:500;content:"W3"}
+#supportDock{position:absolute;z-index:4;inset:0;display:flex;align-items:stretch;justify-content:center;gap:6px;background:#101827}
+#battle #supportDock{padding:6px 12px}
+#supportDock :is(button,#endSupport),#pRun #supportDock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0;line-height:1.1;color:#b7fdff;background:linear-gradient(140deg,#173d4b,#152942);border:1px solid #489da3;padding:1px 4px;font-size:14px;flex:1;min-width:0}
+#battle #supportDock #frostTeam,#pRun #supportDock #frostTeam{background:linear-gradient(135deg,#213960,#272549);color:#b2dfff;border-color:#668aca}
+#supportDock small{font-size:12px;white-space:nowrap;font-weight:500;color:inherit}
+#supportDock #endSupport,#pRun #supportDock #endSupport{flex:0 0 44px;color:#ffddad;background:#20283a;border-color:#635750;font-size:22px}
+#supportDock button:disabled{opacity:.66}
+@container (width < 345px){
+ #pRun #supportKey{flex:0 0 42px}
+ #supportKey svg{display:none}
+ #pRun #supportDock{gap:3px}
+ #pRun #supportDock button{font-size:11px;padding:0 1px}
+ #pRun #supportDock small{font-size:10px;letter-spacing:-.4px}
+ #pRun #supportDock #endSupport{flex-basis:38px}
+}
+@media (orientation:portrait) and (min-height:620px){
+ #pStatus{height:44px}
+ #pStatus #weakKey,#pStatus #targetBanner{min-width:91px;font-size:14px}
+ #pStatus #signalPanel b,#pStatus #huntPanel b{font-size:13px}
+}
+@media (orientation:landscape) and (min-height:345px){
+ #pStatus{height:42px}
+}
+@media (max-width:1100px){
+ #battle #gbar #progress{font-size:12px}
+ #battle #gbar #supportKey{padding:5px 8px}
+ #battle #gbar:has(#placeNote:not([hidden])) #progress{display:none}
+ #battle #gbar #placeNote{font-size:12px}
+ #battle #limits #party{display:none}
+ #limits #gridMode{padding-inline:6px}
+ #battle .top #king{font-size:12px}
+}
+@media(min-width:821px) and (max-width:1190px){
+ #battle #tools{width:100%}
+ #battle #tools button{flex:1}
+ #battle .waveLabel{width:100%}
+}
+@media(min-width:1191px){
+ #battle #warbar{flex-wrap:nowrap;gap:5px}
+ #battle .waveLabel{min-width:0;gap:6px}
+ #battle #tools{gap:6px}
+ #battle #tools button{padding-inline:8px}
+}
+@media(min-width:1191px) and (max-width:1330px){
+ #battle #waveTicks{display:none}
 }
 
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}

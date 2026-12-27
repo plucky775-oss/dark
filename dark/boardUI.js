@@ -224,7 +224,7 @@ function resetBoardUI(){
  showGrid=true;mergeTrail=null;$('discovery').hidden=true
 }
 
-// The action strip occupies the existing status space, even with the map zoomed.
+// The action strip shares the fixed status row with boss warnings.
 $('bindHunt').onclick=()=>chooseHunt('bind')
 $('claimHunt').onclick=()=>chooseHunt('bounty')
 $('weakKey').onclick=()=>counterBlow(foes.find(e=>live(e)&&e.omen))
@@ -389,4 +389,126 @@ function drawMasterStrike(){
   end()
  }
  end();end()
+}
+
+// These actions reuse one row, so a timed warning never moves the field.
+// While a finger is down, pin the exact quoted set. Revalidate at release.
+let batteryQuote=[],pinnedBattery=null
+function closeSupport(){
+ $('supportDock').hidden=true
+ $('supportKey').setAttribute('aria-expanded','false')
+ batteryQuote=[];pinnedBattery=null
+}
+const labelText=(node,value)=>{if(node.textContent!==value)node.textContent=value}
+$('supportKey').onclick=()=>{
+ if(!supportTier()||state!=='live')return
+ if(!$('supportDock').hidden)return closeSupport()
+ $('supportDock').hidden=false
+ $('supportKey').setAttribute('aria-expanded','true')
+ syncSupport()
+}
+$('endSupport').onclick=closeSupport
+document.addEventListener('pointerdown',event=>{
+ if(!$('supportDock').hidden&&!event.target.closest('#supportKey,#supportDock'))closeSupport()
+},true)
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeSupport()})
+$('battery').onpointerdown=()=>{pinnedBattery=batteryQuote}
+$('battery').onpointercancel=()=>{pinnedBattery=null}
+$('battery').onclick=()=>{
+ const quoted=pinnedBattery||batteryQuote
+ pinnedBattery=null
+ if(loadBattery(quoted))closeSupport()
+ else message('사격할 수 있는 장치가 바뀌었어요. 표시된 칸과 가격을 확인하세요.')
+ syncSupport()
+}
+$('frostTeam').onclick=()=>{if(sendFrost())closeSupport();syncSupport()}
+$('targetBanner').onclick=()=>{
+ const v=signalBearer()
+ if(!v||state!=='live')return
+ if(mark===v)mark=null
+ else focusBanner(v)
+}
+function syncSupport(){
+ const target=signalBearer(),panel=$('signalPanel')
+ panel.hidden=!target||complete()||!$('king').hidden||!!huntOffer()||!!activeRift()
+ if(!panel.hidden){
+  const f=target.banner,button=$('targetBanner'),on=mark===target
+  const time=Math.ceil(f.end-clock)
+  const title=gateSide(lanes[target.lane].points[0])+' · '+(f.rush?'가속':'보호막')+' '+time+'초'
+  labelText(panel.querySelector('b'),title)
+  labelText(panel.querySelector('small'),on?'집중 공격 +35%':'격파 시 주변 기절')
+  labelText(button,on?'조준 해제':'전령 조준')
+  if(button.disabled!==(state!=='live'))button.disabled=state!=='live'
+  button.setAttribute('aria-pressed',String(on))
+  panel.style.setProperty('--portion',sat((f.end-clock)/(16-f.tier)))
+ }
+ const support=$('supportKey'),box=$('supportDock')
+ const available=supportTier()
+ support.toggleAttribute('data-wave',!available&&!run.endless)
+ const disabled=!available||state!=='live'
+ if(support.disabled!==disabled)support.disabled=disabled
+ const title=available?'전투 지원 · 결전탄 장전'+(stage.wave>10?' / 서리 폭풍':''):run.endless?'일반 전투 전용':'WAVE 3부터 지원 가능'
+ if(support.title!==title)support.title=title
+ if(disabled){if(!box.hidden)closeSupport();support.classList.remove('lit');return}
+ const canChill=canFrost()
+ // No need to sort targets to show the glow when frost is already available.
+ const guns=box.hidden&&canChill?[]:firingLine()
+ support.classList.toggle('lit',!!guns.length||canChill)
+ if(box.hidden)return
+ batteryQuote=guns
+ const load=$('battery'),chill=$('frostTeam')
+ load.disabled=!guns.length
+ const cells=guns.map(u=>u.cell).join(' ')
+ labelText(load.firstElementChild,guns.length?'결전탄 '+(guns.length*salvoPrice)+' G':'결전탄 220 G')
+ labelText(load.lastElementChild,cells|| (coins<salvoPrice?'골드 부족':'사격 중인 Lv.5 필요'))
+ load.title='사거리 안에 적이 있는 최고 레벨 장치 최대 3대 · 15초간 사격 피해 +65%'
+ chill.hidden=stage.wave<=10
+ chill.disabled=!canChill
+ labelText(chill.firstElementChild,'서리 폭풍 260 G')
+ labelText(chill.lastElementChild,frostWait()?'대기 '+frostWait()+'초':coins<frostPrice?'골드 부족':canChill?'8초간 감속 45%':'대상 없음')
+ chill.title='현재 전장의 적을 8초간 감속 · 보스와 보물 고블린 제외'
+}
+function drawReinforcements(){
+ if(complete())return
+ const t=reducedMotion()?0:glowTime
+ for(const u of batteryQuote){
+  begin(u.x,u.y)
+  outlineHex(0,0,40,'#82e5ff25','#08172e',6)
+  outlineHex(0,0,40,null,'#97f7ff',3)
+  deckMark(0,17,u.cell,'#c6ffff',1.35)
+  end()
+ }
+ for(const e of foes){
+  if(!live(e))continue
+  if(e.frostUntil>clock){
+   begin(e.x,e.y)
+   c.globalAlpha*=sat(e.frostUntil-clock)
+   el(0,0,25,10,'#a5faff4f','#b8ffff',2.3)
+   for(let i=0;i<4;i++){
+    const a=i*PI*.5+t*1.6
+    gem(25*cos(a),10*sin(a)-5,4,'#93ecff',1.65)
+   }
+   end()
+  }
+  if(!e.banner||fusion)continue
+  const {x,y}=bannerPoint(e),col=e.banner.rush?'#ff8564':'#a38bff'
+  const r=board.clientWidth<600?29:23
+  ln('#2d152e',5,x,y,e.x,e.y-12)
+  ln(col,2,x,y,e.x,e.y-12)
+  begin(x,y,0,1,1/mobile.projection)
+  const ink=mark===e?'#ffe883':col
+  halo(0,0,r*1.7,ink,.48)
+  el(0,0,r,r,'#20132d','#100e21',6)
+  c.beginPath();c.arc(0,0,r-1,-PI/2,TAU*sat((e.banner.end-clock)/(16-e.banner.tier))-PI/2)
+  paint(null,ink,4)
+  begin(-8,-11+sin(t*3))
+  ln(cream,3,0,0,0,24)
+  path('M2 0 L21 3 L16 10 L21 17 L2 14Z',ink,cream,1.4)
+  end()
+  if(mark===e)for(let j=0;j<4;j++){
+   c.rotate(PI/2)
+   poly(ink,-5,r+9,0,r+2,5,r+9)
+  }
+  end()
+ }
 }
