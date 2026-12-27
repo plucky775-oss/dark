@@ -358,7 +358,7 @@ function seolhwiNeck(y,tilt){
  paint(skin,'#653948',.2)
  c.clip()
  // Cool shadow under the jaw and reflected light from the silver rim.
- const shadow=c.createLinearGradient(-.5,y+5.5,-1.36,y+8.8)
+ const shadow=c.createLinearGradient(-.5,y+5.5,-1.36,y+7.75)
  shadow.addColorStop(0,'#4d273cdb')
  shadow.addColorStop(1,'#79394100')
  c.fillStyle=shadow;c.fillRect(-5,top,10,8)
@@ -397,7 +397,7 @@ function hero(id,t,p,move,wind,a,fast){
  }
  leg(1);leg(-1)
  begin(dx,shoulder+bob,tilt)
- const headY=[-9.6,-9.1,-8.95,-8.7,-9.1,-14.7][i]
+ const headY=[-9.6,-9.1,-8.95,-8.7,-9.1,-13.05][i]
  begin(0,headY,-tilt*.74+.028*breath)
  locks(i,t,move,a)
  end()
