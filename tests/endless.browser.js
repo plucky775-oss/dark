@@ -47,17 +47,66 @@ async function run() {
     await tap('#advance')
     assert.ok(await page.evaluate(n => state==='ready' && battleMap.wave===n && run.endless, selected))
 
-    // An existing save with 30 excess stars and 20 first defeats gets its first ember.
+    // Endless uses the selected terrain. The same terrain must keep veterans
+    // on a campaign reload even when the wave number differs from the map.
+    for(const [map,limit] of [[1,2],[3,2],[20,3],[52,4],[56,4]]) {
+      assert.ok(await page.evaluate(({map,limit})=>{
+        const endless=map!==56
+        setup(endless?60:56,endless,map)
+        coins=1200
+        for(let i=0;i<limit;i++){
+          const id=73+i, button=document.querySelector('#shop [data-id="'+id+'"]')
+          if(!button||button.disabled)return false
+          button.click()
+          deploy(roadCells[i].x,roadCells[i].y)
+          if(!confirmPlacement())return false
+        }
+        const h=roadCells[limit]
+        return deployedHeroes().length===limit && coins===1200-limit*200 &&
+          $('party').textContent==='영웅 '+limit+' / '+limit &&
+          document.querySelector('#shop [data-id="78"]').disabled &&
+          placementAt(78,h).problem.includes(limit+'명')
+      },{map,limit}), 'Party limit for '+map)
+    }
+    // Existing excess points now pay for tier 2. The old five-rank cap
+    // alone cannot grant an ember or enable hammer upgrades.
     await page.evaluate(() => {
-      localStorage.setItem(traitKey, JSON.stringify({levels:traits.map(()=>5),effort:waves.slice(0,20).map(w=>w.wave)}))
+      localStorage.setItem(traitKey, JSON.stringify({levels:[5,5,5,5,5,4],effort:waves.slice(0,20).map(w=>w.wave)}))
       localStorage.setItem('dark-defense-relics',JSON.stringify({owned:[5],gear:5,best:8}))
     })
     await page.reload()
     await ready()
+    assert.ok(await page.evaluate(() => battleMap.wave===56 && deployedHeroes().length===4 && !run.heroRefund && coins===400))
+    await menu('training')
+    await tap('[data-trait="5"]')
+    assert.ok(await page.evaluate(() => $('cTitle').textContent.includes('레벨 2') &&
+      !$('strengthenHammer') && freePoints()===50 && !embers()))
+    await tap('.traitSteps button:last-child')
+    await tap('[data-trait="0"]')
+    assert.ok(await page.evaluate(() => training.levels[0]===10 && !freePoints()))
+    await tap('#dismiss')
+    await page.evaluate(()=>{
+      recordRepeat(1500)
+      for(let i=0;i<6;i++)while(training.levels[i]<(i===5?25:30)){
+        if(!study(i,5))throw Error('advanced trait purchase')
+      }
+    })
+    await menu('training')
+    assert.equal(await page.locator('#strengthenHammer').count(),0)
+    await tap('.traitSteps button:last-child')
+    await tap('[data-trait="5"]')
+    await tap('#dismiss')
     assert.ok(await page.evaluate(() => embers()===1 && hammerRank()===1 && collection.best===8))
     for(const [width,height] of [[1280,900],[390,844],[844,390],[320,568]]) {
       await page.setViewportSize({ width,height })
       await page.evaluate(() => gameFrame(.01))
+      if(width<=844){
+        await tap('#pModes [data-pane="cast"]')
+        assert.equal(await page.locator('#orders .casting').count(),4)
+        await tap('#orders .casting:last-child button:nth-child(2)')
+        assert.ok(await page.evaluate(() => !deployedHeroes()[3].auto))
+        await tap('#orders .casting:last-child button:nth-child(2)')
+      }
       await menu('infinity')
       assert.equal(await page.locator('[data-map="'+selected+'"]').count(),0)
       await tap('#choices nav button:last-child')

@@ -97,7 +97,7 @@ const mobile=(()=>{
   else if(pane==='unit'||!focus&&isTower(choice))pane='build'
   const n=towerList().length
   write(modes[0],'장치 '+n+'대')
-  write(modes[1],'영웅 '+(allies.length-n)+'/'+heroLimit)
+  write(modes[1],'영웅 '+(allies.length-n)+'/'+heroLimit())
   for(const b of modes)b.setAttribute('aria-pressed',String(!fusion&&(pane===b.dataset.pane||pane==='unit'&&b===modes[0])))
   shell.dataset.pane=pane
   $('pShelf').hidden=pane!=='party'&&pane!=='build'

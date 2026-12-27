@@ -212,7 +212,7 @@ function newDepth(){
  if(run.done>collection.best){collection.best=run.done;persistLoot()}
  queue=[];spawned=0;run.incomingBoss=null
  makeAssault(run.round+1,clock+4)
- const reward=embers()>before?'용광로의 불씨 +1개 · ':training.mastered?'불씨 '+emberProgress()+' · ':''
+ const reward=embers()>before?'용광로의 불씨 +1개 · ':training.mastered?'불씨 '+emberProgress()+' · ':training.tier===2?'특성 +1점 · ':''
  message('무한 '+run.done+'차 방어 성공 · '+reward+'4초 후 다음 공세')
  sound.cue('up')
  if(run.incomingBoss||run.done%5===0)shop()

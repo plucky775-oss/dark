@@ -48,7 +48,7 @@ function resumeCampaign(){
   if(setup(saved.wave,false,saved.map,saved)){
    run.continuing=true
    hud()
-   if(run.heroRefund)message('영웅 '+heroLimit+'명 유지 · 초과 출격비 '+run.heroRefund+' G 반환',false,5000)
+   if(run.heroRefund)message('영웅 '+heroLimit()+'명 유지 · 초과 출격비 '+run.heroRefund+' G 반환',false,5000)
    else message(waveLabel(stage.wave)+' · 진행 기록을 불러왔어요')
    return true
   }
@@ -92,9 +92,8 @@ function restoreStage(s){
   }
   if(hero&&!s.longCooldowns){u.ult*=2;u.skill*=2}
  }
- // Earlier saves kept heroes in deployment order. Preserve both veterans,
- // every tower and the full cost of any heroes returned to the roster.
- const reserve=s.units.filter(u=>isHero(u.id)).slice(heroLimit)
+ // The saved map is already active. Refund only heroes above its limit.
+ const reserve=s.units.filter(u=>isHero(u.id)).slice(heroLimit())
  if(reserve.length){
   run.heroRefund=reserve.reduce((sum,u)=>sum+priceOf(u.id),0)
   s.coins+=run.heroRefund
@@ -274,7 +273,7 @@ function shop(){
  const recent=id=>recentPrizes.includes(id)
  // Preserve the default selected crossbow in the first mobile slot.
  devices.sort((a,b)=>(b===79?2:+recent(b))-(a===79?2:+recent(a)))
- const party=deployedHeroes(),full=party.length>=heroLimit
+ const party=deployedHeroes(),full=party.length>=heroLimit()
  const serving=id=>party.some(u=>u.id===id)
  heroesOpen.sort((a,b)=>full?+serving(b)-+serving(a):+recent(b)-+recent(a))
  const tabs=[devices.filter(id=>id<89),devices.filter(id=>id>=89)]
@@ -287,7 +286,7 @@ function shop(){
  if(lanes.length>1){
   const plan=document.createElement('div')
   plan.className='routeInfo'
-  plan.innerHTML='<b>'+gateLabel(battleMap)+' 방어</b>　'+gateNotes(battleMap)+'<small>'+(battleMap.wave===60?'양쪽 합류 지점과 중앙 결정을 함께 지키세요.':'합류 지점 근처에 사거리가 겹치게 배치하세요.')+'</small>'
+  plan.innerHTML='<b>'+gateLabel(battleMap)+' 방어 · 영웅 '+heroLimit()+'명</b>　'+gateNotes(battleMap)+'<small>'+(battleMap.wave===60?'양쪽 합류 지점과 중앙 결정을 함께 지키세요.':'합류 지점 근처에 사거리가 겹치게 배치하세요.')+'</small>'
   const boss=run.incomingBoss
   if(boss)plan.insertAdjacentHTML('beforeend','<strong>보스 진입 · '+gateSide(lanes[boss.lane].points[0])+'</strong>')
   el.querySelector('.unlockGoal').after(plan)
@@ -308,7 +307,7 @@ function shop(){
   b.disabled=hero&&full&&!ally
   if(recent(id)&&!ally&&!b.disabled)b.classList.add('newRecruit')
   let label=document.createElement('span')
-  b.title=info(id)[0]+' · '+(b.disabled?'영웅 '+heroLimit+'명이 모두 출격 중입니다.':info(id)[3])
+  b.title=info(id)[0]+' · '+(b.disabled?'영웅 '+heroLimit()+'명이 모두 출격 중입니다.':info(id)[3])
   label.innerHTML=info(id)[0]+'<small>'+(hero&&ally?'출격 중':b.disabled?'대기':priceOf(id)+' G')+'</small>'
   if(!hero)label.insertAdjacentHTML('beforeend','<em class="cardRange" aria-hidden="true"></em>')
   b.append(pic(id),label);el.querySelector(hero?'.team':'.catalog').append(b)

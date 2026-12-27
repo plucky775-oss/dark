@@ -1,37 +1,46 @@
-// Best stars and first defeats pay for traits. Once all six are mastered,
-// repeat victories also count towards the hammer, never towards trait ranks.
+// Tier 1 uses best stars and first defeats. Replays and endless defenses
+// fund tier 2, then the hammer. Reallocating ranks never mints new points.
 const traitKey='dark-defense-talents-v1'
 const traits=[
  ['영웅의 힘','영웅 피해',3,1],['집중','영웅 스킬과 궁극기 충전 속도',3,7],
  ['정밀 가공','방어장치 피해',2,5],['태엽 강화','방어장치 공격 속도',2,11],
  ['축성','첫 공세 시작 골드',10,4],['마력 증폭','원소 조합 피해',6,2]
 ]
-let training={levels:traits.map(()=>0),effort:[],mastered:false,repeat:0,hammer:0},saveIssue=false
-const points=()=>waves.reduce((s,w)=>s+(clears[w.wave]||0),0)+training.effort.length
-const costAt=rank=>1+2*rank
-const traitCap=traits.length*5**2
-const freePoints=()=>(training.mastered?min(traitCap,points()):points())-training.levels.reduce((s,v)=>s+v*v,0)
-const allTrained=()=>training.levels.every(n=>n===5)
+const firstRankCap=5,finalRankCap=30,advancedPrice=10
+function newTraining(){
+ return {levels:traits.map(()=>0),effort:[],tier:1,mastered:false,repeat:0,hammer:0,legacyEmbers:0}
+}
+let training=newTraining(),saveIssue=false
+const rankLimit=()=>training.tier===2?finalRankCap:firstRankCap
+const trainedThrough=rank=>training.levels.every(n=>n>=rank)
+const allTrained=()=>trainedThrough(finalRankCap)
+const rankCost=n=>min(n,firstRankCap)**2+max(0,n-firstRankCap)*advancedPrice
+const costAt=(rank,count=1)=>rankCost(rank+count)-rankCost(rank)
+const firstTraitCap=traits.length*rankCost(firstRankCap)
+const traitCap=traits.length*rankCost(finalRankCap)
 const hammerId=5,emberPrice=50
+const points=()=>waves.reduce((s,w)=>s+(clears[w.wave]||0),0)+training.effort.length+training.repeat
+const traitBudget=()=>points()-training.legacyEmbers*emberPrice
+const freePoints=()=>min(traitCap,traitBudget())-training.levels.reduce((s,v)=>s+rankCost(v),0)
 const hammerRank=()=>1+training.hammer
 const hammerDamage=()=>10*hammerRank()
 const hammerFactor=id=>run.gear===hammerId&&id>=79&&id<=88?1+hammerDamage()/100:1
 const relicEffect=i=>i===hammerId?'기계식 방어장치 피해 '+hammerDamage()+'% 증가':relics[i][1]
 // Keep one lifetime total. Resetting, relearning or reloading can never
 // award the same overflow again, including points earned in older saves.
-const forgePoints=()=>training.mastered?max(0,points()-traitCap)+training.repeat:0
+const forgePoints=()=>training.mastered?max(0,traitBudget()-traitCap):0
 const spentEmbers=n=>n*(n+1)/2
-const earnedEmbers=()=>Math.floor(forgePoints()/emberPrice)
+const earnedEmbers=()=>training.legacyEmbers+Math.floor(forgePoints()/emberPrice)
 const embers=()=>earnedEmbers()-spentEmbers(training.hammer)
 const emberProgress=()=>forgePoints()%emberPrice+' / '+emberPrice+'점'
 function recordRepeat(n){
- if(!training.mastered||!n)return
+ if(training.tier!==2||!n)return
  training.repeat+=n
  run.earned+=n
  saveTraining()
 }
 function strengthenHammer(cost){
- if(state!=='ready'||!training.mastered||!collection.owned.includes(hammerId)||
+ if(state!=='ready'||!allTrained()||!collection.owned.includes(hammerId)||
     cost!==hammerRank()||embers()<cost)return false
  training.hammer++
  saveTraining()
@@ -40,33 +49,43 @@ function strengthenHammer(cost){
  return true
 }
 function loadTraining(){
+ training=newTraining()
  try{
   const data=JSON.parse(localStorage.getItem(traitKey))
-  training.mastered=false;training.repeat=training.hammer=0
   training.effort=waves.map(w=>w.wave).filter(n=>data?.effort?.includes(n))
   training.levels=traits.map((_,i)=>{
    const n=data?.levels?.[i]
-   return Number.isInteger(n)&&n>=0&&n<=5?n:0
+   return Number.isInteger(n)&&n>=0&&n<=finalRankCap?n:0
   })
-  if(freePoints()<0)training.levels.fill(0)
-  training.mastered=allTrained()||data?.mastered===true&&points()>=traitCap
-  if(training.mastered){
-   if(Number.isSafeInteger(data?.repeat)&&data.repeat>0)training.repeat=data.repeat
-   if(Number.isSafeInteger(data?.hammer)&&data.hammer>0&&spentEmbers(data.hammer)<=earnedEmbers())training.hammer=data.hammer
+  // In 1.35 "mastered" meant six ranks of 5. Preserve already issued
+  // embers (including those spent) without using their points twice.
+  const legacy=data?.tier===undefined&&data?.mastered===true
+  if(points()>=firstTraitCap&&(legacy||data?.tier===2||trainedThrough(firstRankCap))){
+   training.tier=2
+   if(Number.isSafeInteger(data.repeat)&&data.repeat>0)training.repeat=data.repeat
+   const issued=Math.floor((points()-firstTraitCap)/emberPrice)
+   if(legacy)training.legacyEmbers=issued
+   else if(Number.isSafeInteger(data.legacyEmbers)&&data.legacyEmbers>0&&data.legacyEmbers<=issued)training.legacyEmbers=data.legacyEmbers
   }
+  if(training.levels.some(n=>n>rankLimit())||freePoints()<0)training.levels.fill(0)
+  training.mastered=allTrained()||data?.tier===2&&data.mastered===true&&traitBudget()>=traitCap
+  if(Number.isSafeInteger(data?.hammer)&&data.hammer>0&&spentEmbers(data.hammer)<=earnedEmbers())training.hammer=data.hammer
+  // Freeze the old balance before more campaign stars change points().
+  if(legacy&&training.tier===2)saveTraining()
  }catch{}
 }
 function saveTraining(){
  try{localStorage.setItem(traitKey,JSON.stringify(training));saveIssue=false}
  catch{saveIssue=true}
 }
-function study(i){
+function study(i,count=1){
  if(state!=='ready')return false
  if(i===-1)training.levels.fill(0)
  else{
   const n=training.levels[i]
-  if(!traits[i]||n>=5||costAt(n)>freePoints())return false
-  training.levels[i]++
+  if(!traits[i]||!Number.isInteger(count)||count<1||n+count>rankLimit()||costAt(n,count)>freePoints())return false
+  training.levels[i]+=count
+  if(trainedThrough(firstRankCap))training.tier=2
   if(allTrained())training.mastered=true
  }
  saveTraining();sound.cue('up');hud()

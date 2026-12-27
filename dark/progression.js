@@ -15,8 +15,8 @@ const waveLabel=n=>chapterName(chapterOf(n))+' · WAVE '+waveOf(n)
 const chapterStars=j=>waves.slice((j-1)*5,j*5).reduce((s,w)=>s+(clears[w.wave]||0),0)
 const fullDeckMessage=()=>'빈 육각 칸이 없어요. 합체하거나 판매해 자리를 만드세요.'
 const heroRoster=()=>groupIds(0).filter(id=>available(id)).length
-// Unlocking a hero expands the roster, never the two places on the road.
-const heroLimit=2
+// The terrain, not the encounter number, determines the size of the party.
+const heroLimit=(map=battleMap)=>max(2,gateCount(map))
 const deployedHeroes=()=>allies.filter(u=>isHero(u.id))
 // Earlier saves allowed out-of-order victories and used total wave counts.
 // Freeze that entitlement once, before validating the current campaign units.
@@ -70,7 +70,7 @@ function recordVictory(stars){
  run.earned+=max(0,stars-previous)
  clears[stage.wave]=max(stars,previous)
  try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{run.unsaved=true}
- // New best stars already count in points(). Credit only the repeated part.
+ // New best stars already count in points(). Only add repeat credit in tier 2.
  recordRepeat(min(stars,previous))
  refreshChapter()
 }

@@ -83,7 +83,7 @@ function updateDeck(){
  const hint=$('placeHint')
  if(hint&&choice>0)labelText(hint,placementHint(choice))
  $('devicesTab').title=full?'장치를 합체하거나 판매하면 한 칸이 비어요.':(buildCells.length-count)+'칸 남음'
- $('party').textContent='영웅 '+heroes+' / '+heroLimit
+ $('party').textContent='영웅 '+heroes+' / '+heroLimit()
  $('gridMode').setAttribute('aria-pressed',String(showGrid))
  $('gridMode').textContent=showGrid?'격자 숨기기':'격자 보기'
  $('gridMode').disabled=complete()||!!fusion

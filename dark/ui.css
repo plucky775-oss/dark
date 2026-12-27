@@ -392,6 +392,13 @@ button:disabled{opacity:.53;cursor:default}
 #choices.training svg{width:34px;height:34px}
 #choices.training small,#choices.training em{font-size:12px}
 #choices.training strong{font-size:15px}
+#cTitle .traitBalance{display:inline-block;color:#ffda94;margin-left:5px;white-space:nowrap;font-size:.86em}
+#choices .traitSteps{grid-column:1/-1;display:flex;gap:6px}
+#choices .traitSteps button{justify-content:center;font-size:13px;padding:8px 16px}
+#choices .traitSteps .chosen{color:#ffda94}
+@media(max-width:650px){
+ #choices .traitSteps button{flex:1}
+}
 #choices .hammerPanel{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:radial-gradient(ellipse at 0 100%,#67321f,transparent 80%),#211e27;border:1px solid #bd834d;border-radius:10px;padding:13px}
 #choices .hammerPanel>svg{width:45px;height:45px}
 #choices .hammerPanel>div{flex:1 0 auto}
@@ -936,7 +943,8 @@ body:has(#archive[open]){overflow:hidden}
 #pocket .powerBank{width:62px;font-size:12px}
 #pocket #commandHelp,#pocket:not([data-pane=cast]) :is(#orders,#commands){display:none}
 #pocket #orders{order:-1;flex:none;flex-wrap:nowrap;flex-direction:column;background:none;padding:0;gap:5px}
-#pocket .casting{display:flex;gap:4px;flex:1 0 auto;min-width:0}
+#pocket[data-pane=cast] #orders:has(.casting:nth-child(3)){flex-shrink:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity}
+#pocket .casting{display:flex;gap:4px;flex:1 0 auto;min-width:0;scroll-snap-align:start}
 #pocket .casting button{min-width:0;min-height:var(--key);flex:1;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:12px}
 #pocket .casting button:nth-child(2){flex:0 0 46px}
 #pocket .casting strong{white-space:normal;line-height:1.15}
