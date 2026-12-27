@@ -454,6 +454,7 @@ function finishBattle(won){
  presentResult(won,stars)
  sound.outcome(won,run.unlocked,won&&run.lastStrike?.life>1)
 }
+const enemyScale=u=>u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68
 const heroScale=u=>.77+.042*u.rank
 const fieldArtScale=projection=>projection>1.01?min(1.14,Math.sqrt(projection)):1
 const heroStepDistance=u=>humanFieldStride(heroIndex(u.id))*heroScale(u)*fieldArtScale(mobile.projection)
@@ -466,7 +467,7 @@ function paintField(){
  if(focus&&!blastAim&&!handAim){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
  foundationArt();drawLinkPreview();drawPowerGround()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
- let enemy=u.id<73,s=enemy?u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68:isHero(u.id)?heroScale(u):turretSize(u)
+ let enemy=u.id<73,s=enemy?enemyScale(u):isHero(u.id)?heroScale(u):turretSize(u)
  // A phone in portrait has more space between lanes. Keep silhouettes
  // round at their feet, with a small size increase for readability.
  const projection=mobile.projection
@@ -476,7 +477,7 @@ function paintField(){
   begin(u.x,u.y,0,framing?.x??art,framing?.y??art/projection);c.translate(-u.x,-u.y)
  }
  let t=enemy?u.t+(u.id===7?0:u.seed):u.t
- let target=enemy?min(1,u.vel/26):u.dest?1:0
+ let target=enemy?min(1,u.vel/(u.id===72||marchSteps[u.id]?10:26)):u.dest?1:0
  if(u.dest&&humanHero(u.id)){
   // Blend at each end of a move without changing the route or arrival time.
   target=stepEase(min(u.step/PI,gap(u,u.dest)/heroStepDistance(u))/.46)

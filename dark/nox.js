@@ -8,11 +8,11 @@ const noxKit={
  blade:   ['noxRelics',17,0,388,1254,218,1050],
  skirt:   ['noxRelics',420,18,774,606,810,71],
  wing:    ['noxRelics',406,626,847,628,429,1181],
- thigh:   ['noxLimbs',185,0,281,622,322,48],
- boot:    ['noxLimbs',774,0,362,620,862,488],
- sleeve:  ['noxLimbs',196,636,255,617,324,690],
- bracer:  ['noxLimbs',807,632,248,622,923,763],
- fist:    ['noxLimbs',470,800,312,312,644,950]
+ thigh:   ['noxArmor',319,13,284,595,464,64],
+ boot:    ['noxArmor',606,0,322,606,704,492],
+ sleeve:  ['noxArmor',196,636,255,617,324,690],
+ bracer:  ['noxArmor',807,632,248,622,923,763],
+ fist:    ['noxArmor',470,800,312,312,644,950]
 }
 function noxPart(name,width,height){
  const [sheet,x,y,w,h,px,py]=noxKit[name]
@@ -75,39 +75,33 @@ function noxLink(name,x,y,xx,yy,width,span){
  noxPart(name,width,hypot(xx-x,yy-y)/span)
  end()
 }
+const noxStep={rate:1.32,step:38,reach:55.4,lane:4.5,sole:5.84,heel:-4.5,toe:12.3}
 function noxLeg(side,hipX,hipY,p,m,w,a){
- const q=(p/TAU+(side===1?0:.5))%1
- const swing=sat((q-.6)/.4)
- const lift=sin(PI*swing)**2
- const roll=m*(-.18*(1-stepEase(q/.12))+.49*stepEase((q-.38)/.22)
-            +.15*lift-.67*stepEase((swing-.16)/.66))
- const pivot=roll<0?-3.1:12.3,sole=6.46
- const track=68*(.3-q+stepEase(swing))+side*2.6
- const ax=side*(13+2.3*a)*(1-m)+track*m+pivot*(1-cos(roll))+sole*sin(roll)
- const ay=-sole*cos(roll)-pivot*sin(roll)-6.6*m*lift
- const dx=ax-hipX,dy=ay-hipY,d=hypot(dx,dy)
- const flex=(56.9**2-d*d)*.25
- const bend=2.6+w+(Math.sqrt(5+.5*(flex+hypot(flex,8)))-2.6)*m
- const kx=hipX+dx*.54+dy/d*bend,ky=hipY+dy*.54-dx/d*bend
- plantedShade(ax+3,0,8,lift*m)
- noxLink('thigh',hipX,hipY,kx,ky,15,.83)
- // The greave ends over the instep so a raised heel doesn't tilt the shin.
- begin(ax,ay,atan2(kx-ax,ay-ky)-.034)
- c.beginPath();c.rect(-10,-32,23,31.5);c.clip()
- noxPart('boot',22.8,33.6)
+ const restX=side*(14.5+2.3*a),restY=-noxStep.sole
+ const pose=plantedLeg(p,side,hipX,hipY,noxStep)
+ const mix=(from,to)=>from+(to-from)*m
+ const ax=mix(restX,pose.ax),ay=mix(restY,pose.ay)
+ const kx=mix((hipX+restX)*.5+1.8+w,pose.kx)
+ const ky=mix((hipY+restY)*.5,pose.ky)
+ const roll=pose.foot*m
+ const clearance=-ay-(roll<0?noxStep.heel:noxStep.toe)*sin(roll)-noxStep.sole*cos(roll)
+ plantedShade(ax+3,0,9,sat(clearance/4))
+ noxLink('thigh',hipX,hipY,kx,ky,17.6,.82)
+ // The massive greave overlaps the instep. The sole rolls independently.
+ begin(ax,ay,atan2(kx-ax,ay-ky)-.056)
+ c.beginPath();c.rect(-12,-32,27,32.4);c.clip()
+ noxPart('boot',21.4,34.4)
  end()
  begin(ax,ay,roll)
- c.beginPath();c.rect(-10,-3.6,27,11);c.clip()
- noxPart('boot',19.6,33.6)
+ c.beginPath();c.rect(-11,-4,29,12);c.clip()
+ noxPart('boot',19.2,34.4)
  end()
 }
 function nox({t,p,m,b,w,a,near,e}){
  const phase=e?.phase||0
- // Field phase uses 22-unit steps. Match the king's longer stride to travel.
- if(e?.boss)p*=22/34
- const swing=m*cos(p-.19)
- const x=.49*m*sin(p)-3.7*w+6*a
- const y=-6.5*noxHead+.72*b+1.31*cos(2*p-.85)*m+2.2*w+2.6*a
+ const swing=m*cos(p-.32)
+ const x=m*(1.1+.74*sin(2*p-.23))-.6*swing-3.7*w+6*a
+ const y=-6.5*noxHead+.72*b*(1-.75*m)+1.65*cos(2*p-.56)*m+2.2*w+2.6*a
  const lean=.015*b+.046*m+.013*swing-.066*w+.15*a
  const pulse=.5+.5*sin(4.7*t)
  const ember=phase===2?'#ff2639':'#ac48ff'
@@ -118,13 +112,13 @@ function nox({t,p,m,b,w,a,near,e}){
  noxPart('cloak',66,85)
  end()
  for(const side of [1,-1]){
-  noxLeg(side,x-32*sin(lean)+side*(5.8+1.6*swing),y+32,p,m,w,a)
+  noxLeg(side,x-32*sin(lean)+side*(7.2-2.3*m+1.6*swing),y+32,p,m,w,a)
  }
  begin(x,y,lean)
  function arm(side){
   const armed=side>0
   const sx=armed?11:-13,sy=1
-  const hx=armed?31+9*a-2*w-2.6*swing:-21+6*swing-6*w-4*a
+  const hx=armed?31+9*a-2*w-2.6*swing:-21+8*swing-6*w-4*a
   const hy=armed?24+.7*b-2.4*w-3*a:36+.9*b-8*w-2*a-1.7*swing*swing
   const ex=armed?12+6*a-3*w-2*swing:-21+3*swing-2*w
   const ey=armed?21-2*a:19.4-3*w
@@ -173,7 +167,7 @@ function nox({t,p,m,b,w,a,near,e}){
  halo(5.9,5.8,6.5,ember,.25+.24*pulse+.34*w)
  end()
  begin(-.6,28.6,-.32*lean+.049*m*sin(p))
- noxPart('skirt',35,25)
+ noxPart('skirt',38.8,25)
  end()
  arm(-1)
  begin(1.4,-.5*noxHead,-.44*lean+.015*sin(t*2.6)-.075*w+.069*a,noxHead/300)

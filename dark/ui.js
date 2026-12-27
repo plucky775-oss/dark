@@ -361,12 +361,13 @@ function drawScene(dt){
  let action=(mode===0?clock-3.6:time)%period
  let trigger=motion===3?action/.97:-1
  if(trigger>1)trigger=-1
- const human=humanHero(id)
+ const gait=humanHero(id)?humanSteps[heroIndex(id)]:id===72?noxStep:marchSteps[id]
  walk+=((motion===2?1:0)-walk)*(1-exp(-dt*9))
- if(human&&walk<.001)walk=0
- const tempo=human?PI*humanSteps[heroIndex(id)].rate:(id<73?cadence(id):7.3)*(1+id%5*.035)
+ if(gait&&walk<.001)walk=0
+ if(gait&&walk>.999)walk=1
+ const tempo=gait?PI*gait.rate:(id<73?cadence(id):7.3)*(1+id%5*.035)
  phase+=dt*tempo*walk
- let x=(id==75||id==78?448:492)+(human||id===72?0:walk*14*sin(time*1.75)),y=id===72?564:isHero(id)?518:513
+ let x=(id==75||id==78?448:492)+(gait?0:walk*14*sin(time*1.75)),y=id===72?564:isHero(id)?518:513
  let s=id>=73?(id===73?4.72:id===99?4.27:id>=100?5.1:4.31):monsterScale(id)
  for(let j=0;j<68;j++){
  let h=(j*239+time*(26+j%19))%639,px=(j*83+13*sin(time+j))%1000
@@ -406,7 +407,7 @@ function boot(){
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.
-const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy monsterLimbs noxRegalia noxRelics noxLimbs heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
+const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy monsterLimbs noxRegalia noxRelics noxArmor heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
 async function loadGame(){
  let next=0,done=0
  const retry=$('retry')

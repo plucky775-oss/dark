@@ -133,6 +133,21 @@ const walkerArt={
  61:[36,21,31,26,27,16,47, 8], // old roots
  66:[38,21,30,24,26,15,46, 8]  // furnace pistons
 }
+// Only the upright fighters share the heel-to-toe motion. The short
+// boots, paws and peg still come from their own monster limb tiles.
+const marchSteps={}
+// The last two numbers are the heel and toe contacts measured from each
+// ankle, including the claws and the curved soles on the armored feet.
+for(const [id,rate,step,heel,toe] of [
+ [3,1.86,18,-.2,8.8], [4,1.76,19,1.1,8.6], [19,1.6,21,-1.7,8.5],
+ [20,1.82,20,.9,11.7],[24,2.07,22,-.7,9.4],[28,1.65,21,-2.2,9.9],
+ [29,1.99,19,-.6,8.9],[40,1.74,21,-2.5,10.6],[48,1.55,20,3.3,9.3],
+ [50,1.69,21,.8,10.6],[55,1.54,18,2.6,13.6],[60,1.62,22,1.3,10.2]
+]){
+ const [,,,,height,stance,shoulder]=walkerArt[id]
+ const sole=.168*height
+ marchSteps[id]={rate,step,reach:shoulder-13-sole,lane:stance*.45,sole,heel,toe}
+}
 function monsterPart(tile,x,y,width,height,portion=1){
  // A two-pixel gutter keeps neighbouring tiles out of filtered draws.
  c.drawImage(sheets.monsterLimbs,tile%11*176+2,Math.floor(tile/11)*224+2,172,220*portion,x,y,width,height)
@@ -173,6 +188,35 @@ function tasset(i,k,h,sway){
  }
  end()
 }
+function marchLeg(i,side,hx,hy,p,m,restX,restY,wind){
+ const [tile,,,width,height]=walkerArt[i],spec=marchSteps[i]
+ const peg=i===19&&side<0,leg=i===19&&!peg?33:tile+1
+ const hip=hx+side*m*(cos(p-.16)-1.8)
+ const pose=plantedLeg(p,side,hip,hy,spec)
+ const mix=(from,to)=>from+m*(to-from)
+ const angle=peg?atan2(hx-restX,restY-hy):.35*atan2(.41*(hx-restX)+1.5+1.4*wind,.72*height)
+ const ax=mix(restX+spec.sole*sin(angle),pose.ax)
+ const clear=-pose.ay-(pose.foot<0?spec.heel:spec.toe)*sin(pose.foot)-spec.sole*cos(pose.foot)
+ plantedShade(ax+1,0,peg?4:width*.48,sat(clear*m/4))
+ begin()
+ if(side>0)c.globalAlpha*=.95
+ if(peg){
+  // The wooden peg pivots about its tip and never folds at the knee.
+  const y=mix(restY,-.65*clear),tilt=atan2(hip-ax,y-hy)
+  upperPart(leg,hip,hy-3,ax+height*.76*sin(tilt),y-height*.76*cos(tilt),width*.85)
+  begin(ax,y,tilt)
+  monsterPart(leg,-width*.37,-height,width,height)
+  end()
+ }else{
+  const ay=mix(restY-spec.sole*cos(angle),pose.ay)
+  const kx=mix(restX+height*.76*sin(angle),pose.kx)
+  const ky=mix(restY-height*.76*cos(angle),pose.ky)
+  upperPart(leg,hip,hy-3*(1-m),kx,ky,width*.85)
+  const shin=mix(angle,pose.shin),foot=mix(angle,pose.foot)
+  humanBoot({ax,ay,shin,foot},()=>monsterPart(leg,-width*.33,spec.sole-height,width,height))
+ }
+ end()
+}
 function marcher(i,x,y,lean,p,m,w,a,b){
  const [tile,,,width,height,stance,,step]=walkerArt[i]
  const noble=i===60,robe=i===48||i===4
@@ -188,6 +232,10 @@ function marcher(i,x,y,lean,p,m,w,a,b){
   const leg=i===19&&far?33:tile+1
   const q=p+(far?0:PI),lift=max(0,sin(q))**2*m
   const hipX=ox+k*stance*.64,hipY=top+sin(lean)*stance*k*.6-1
+  if(m&&marchSteps[i]){
+   marchLeg(i,k,hipX,hipY,p,m,k*(stance+a*2.3),far?-1.35:0,w)
+   continue
+  }
   const px=k*(stance*(1-m*.32)+a*2.3)+step*stride(q)*m
   const py=-lift*(peg?4:stance>=14||robe||i===8?5:7)-(far?1.35:0)
   const kneeX=hipX*.41+px*.59+1.5+3.1*lift+w*1.4
@@ -225,9 +273,12 @@ function marcher(i,x,y,lean,p,m,w,a,b){
 function sentinel({i,t,p,m,b,w,a,col,u,near,e,guardian}){
  const huge=ids(i,6,25,55,61,66),shield=ids(i,3,28,50),caster=ids(i,4,48,60)
  const span=huge?1.32:1,sz=huge?60:i===4?58:51
- const x=1.15*sin(p)*m-3*w+(huge?6:4)*a
- const y=-walkerArt[i][6]+.92*b-(huge?1.55:2.2)*abs(sin(p))*m+3*w+1.5*a
- const lean=.037*cos(p)*m+.033*b+.04*m+.115*a-.102*w
+ const marching=marchSteps[i]?m:0
+ const shift=marching?.75+.5*sin(2*p-.23)-.36*cos(p-.16):1.15*sin(p)
+ const bob=marching?.94*cos(2*p-.56):-(huge?1.55:2.2)*abs(sin(p))
+ const x=shift*m-3*w+(huge?6:4)*a
+ const y=-walkerArt[i][6]+.92*b*(1-.75*marching)+bob*m+3*w+1.5*a
+ const lean=(marching?.012:.037)*cos(p)*m+.033*b+.04*m+.115*a-.102*w
  if(i===60||i===48||i===40){
   if(i==48)sunDial(.16*t-1.6*a,x,y-4,25,col,18)
   begin(x-3,y+2,.12+sin(t*3)*.07+m*.19)
@@ -252,7 +303,7 @@ function sentinel({i,t,p,m,b,w,a,col,u,near,e,guardian}){
   const part=i===19&&right?32:tile
   const sx=k*span*14,sy=6
   const pick=armed&&i===8
-  const swing=-k*stride(p)*m*(pick?1.8:armed?3.2:5)
+  const swing=-k*(marching?cos(p-.34):stride(p))*m*(pick?1.8:armed?3.2:5)
   const reach=pick?29:huge?25:armed?(shield?25:27):hook?24:21
   const hx=k*reach+swing+(right?(shield?8:12):3)*a-5*w
   let hy=(huge||hook?22:armed?16:21)+b*1.2+cos(p)*m*k*2
