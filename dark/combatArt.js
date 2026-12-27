@@ -29,7 +29,7 @@ const combatArt=(()=>{
   banner={at:time,life:id?2.1:1.52}
   el.classList.toggle('nemesis',!!id)
   // For entrances near the top edge, use the clear flank of the battlefield.
-  el.dataset.flank=enemy&&enemy.y<330?(enemy.x<480?'right':'left'):''
+  el.dataset.flank=enemy&&enemy.y<(id===72?450:330)?(enemy.x<480?'right':'left'):''
   el.querySelector('small').textContent=note
   el.querySelector('b').textContent=title
   el.querySelector('.crest').replaceChildren(...(id?[pic(id)]:[]))
@@ -45,15 +45,31 @@ const combatArt=(()=>{
  // Group a rapid volley into one readout per target. Stagger nearby
  // captions, leaving space above health bars and away from the board edges.
  function caption(e,amount,special,tint){
-  const previous=labels.find(f=>f.unit===e&&time-f.at<.23&&!f.special)
-  if(previous&&!special){previous.amount+=amount;return}
+  const previous=labels.find(f=>f.unit===e&&f.special===special)
+  if(previous){
+   previous.amount+=amount
+   return
+  }
   if(!special&&labels.length>=6)return
-  const x=min(890,max(70,e.x)),height=e.boss?130*bossSize(e):75
-  let y=max(47,e.y-height)
-  for(let n=0;n<3&&labels.some(f=>abs(f.x-x)<68&&abs(f.y-y)<22);n++)y-=24
-  if(y<28&&!special)return
+  const top=e.y-(e.id===72?noxFrame(e).bar:e.boss?112*bossSize(e):59)
+  const side=e.x>480?-1:1
+  const step=mobile.enabled?41:34
+  const base=max(step,top-19)
+  const space=mobile.enabled?110:88
+  const x=min(960-space,max(space,e.x))
+  // Reserve the entire drift path of a label, not just its initial location.
+  // A tall boss can touch the top edge, so allow both flanks as alternatives.
+  const places=[[x,base],[x,base-step],[x+side*space,base],[x-side*space,base]]
+  const clear=([px,py])=>px>=space*.7&&px<=960-space*.7&&py>=step&&
+   !labels.some(f=>abs(f.x-px)<space&&abs(f.y-py)<step)
+  let slot=places.find(clear)
+  if(!slot&&special){
+   slot=places[0]
+   labels=labels.filter(f=>abs(f.x-x)>=space||abs(f.y-base)>=step)
+  }
+  if(!slot)return
   if(labels.length>=8)labels.shift()
-  labels.push({at:time,life:special?.75:.51,unit:e,x,y:max(34,y),special,tint,amount})
+  labels.push({at:time,life:special?.75:.51,unit:e,x:slot[0],y:slot[1],special,tint,amount})
  }
  function strike(e,id,from,amount,kind=''){
   const armor=kind==='block'||kind==='break',broken=kind==='break',crit=kind==='crit'
@@ -62,14 +78,14 @@ const combatArt=(()=>{
   const dir=from?atan2(e.y-aimHeight(e)-(from.y-26),e.x-from.x):e.face===1?PI:0
   const last=reactions.get(e)
   if(heavy)sound.accent(e.x,broken,crit)
+  if(broken||crit||amount>=1&&(heavy||e.boss||e.elite||e===mark))
+   caption(e,amount,broken?'방어 파괴':crit?'치명타':'',broken||crit?col:cream)
   if(last&&time-last.at<.075&&!crit&&!broken&&(!heavy||last.heavy))return
   const size=heavy?1.26:.8
   const f={at:time,life:heavy?.32:.22,x:e.x,y:e.y-aimHeight(e),dir,col,size,heavy,armor,broken,seed:e.seq}
   reactions.set(e,f)
   if(strikes.length>=20)strikes.shift()
   strikes.push(f)
-  if(broken||crit||amount>=1&&(heavy||e.boss||e.elite||e===mark))
-   caption(e,amount,broken?'방어 파괴':crit?'치명타':'',broken||crit?col:cream)
  }
  function react(e,hit){
   const f=reactions.get(e)
@@ -173,10 +189,10 @@ const combatArt=(()=>{
   if(!still)for(const f of strikes)sparks(f)
   for(const f of labels){
    const p=(time-f.at)/f.life
-   const pop=still?1:1+.18*sin(PI*sat(p*4))
+   const pop=still?1:1+.12*sin(PI*sat(p*4))
    const scale=pop*(mobile.enabled?1.26:1)
    const note=f.special==='방어 파괴'?f.special:(f.special?f.special+' ':'')+Math.round(f.amount)
-   begin(f.x,f.y-(still?0:20*(1-(1-p)**2)),0,scale,scale/mobile.projection)
+   begin(f.x,f.y-(still?0:10*(1-(1-p)**2)),0,scale,scale/mobile.projection)
    c.globalAlpha=sat((1-p)*3.5)
    c.font='900 '+(f.special?18:16)+'px sans-serif';c.textAlign='center';c.textBaseline='middle'
    c.strokeStyle='#140f20';c.lineWidth=4;c.strokeText(note,0,0)

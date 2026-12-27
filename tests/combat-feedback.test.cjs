@@ -35,7 +35,7 @@ test('Impact leans away from the shot without moving the target or persisting th
   const el = {}
   Object.assign(game, {
     $: () => el, reducedMotion: () => false, sound: { accent() {} },
-    mark: null, ctx: { translate() {}, rotate(a) { angles.push(a) } }
+    mark: null, mobile: { enabled: false }, ctx: { translate() {}, rotate(a) { angles.push(a) } }
   })
   const art = vm.runInContext('c=ctx;combatArt', game)
   const target = Object.freeze({ x: 250, y: 200, seq: 9, hp: 40, face: 1 })
@@ -66,4 +66,28 @@ test('A crossbow critical uses the real fourth shot, with the same damage and no
   const shot = { id: 79, origin: {}, to: { x: 10, y: 30, seq: 1, hp: 95 }, level: 1, power: 8 }
   for (let i = 0; i < 5; i++) game.contact(shot)
   assert.deepEqual(hits, [[8, false], [8, false], [8, false], [16, true], [8, false]])
+})
+
+test('A volley shares one number and leaves room for a critical above Nox', () => {
+  const game = load('rig', 'arsenals', 'monsters', 'combatArt')
+  const positions = [], text = []
+  Object.assign(game, {
+    mobile: { enabled: false, projection: 1 }, mark: null,
+    reducedMotion: () => true, sound: { accent() {} }, noxFrame: () => ({ bar: 225 }),
+    ctx: {
+      save() {}, restore() {}, rotate() {}, scale() {}, strokeText() {},
+      translate(x, y) { positions.push([x, y]) }, fillText(value) { text.push(value) }
+    }
+  })
+  const art = vm.runInContext('c=ctx;combatArt', game)
+  const target = { x: 380, y: 340, seq: 1, id: 72, boss: true }
+  for (const power of [45, 38, 20]) {
+    art.strike(target, 80, null, power)
+    art.advance(.04)
+  }
+  art.strike(target, 79, null, 49, 'crit')
+  art.overlay()
+  assert.deepEqual(text, ['103', '치명타 49'])
+  assert.ok(positions.every(([, y]) => y < 115))
+  assert.ok(Math.abs(positions[1][1] - positions[0][1]) >= 34)
 })
