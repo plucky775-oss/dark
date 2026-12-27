@@ -399,7 +399,7 @@ function boot(){
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.
-const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
+const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy monsterLimbs heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
 async function loadGame(){
  let next=0,done=0
  const retry=$('retry')

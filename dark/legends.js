@@ -135,6 +135,78 @@ function angelRing(idx,x,top,t,wind,cast){
  star(-radius*.81,-rise*.59,field?3:2.13+.42*sin(phase),cream,.12)
  end()
 }
+// The liberated guardians retain their original limbs. Only their enemy
+// forms equip the campaign monster atlas.
+function guardianRoots(x,y,lean,p,m,a){
+ const root=limbSkin(4,'')
+ for(const k of [1,-1]){
+  const q=p+(k>0?0:PI),lift=max(0,sin(q))**2*m
+  const hx=x-15*sin(lean)+k*17*.64,hy=y+15+sin(lean)*17*k*.6-1
+  const px=k*(17*(1-m*.24)+a*2.3)+9*stride(q)*m
+  const py=-lift*6-(k>0?1.35:0)
+  plantedShade(px+1,0,12,lift)
+  begin()
+  if(k>0)c.globalAlpha*=.96
+  pinnedLimb(root,[47,11],[47,95],hx,hy-5,px,py,38)
+  pinnedLimb(root,[48,10],[48,95],hx-k*2,hy-8,px+9*k,py+1,21*k)
+  end()
+ }
+}
+function guardianBranch(k,p,m,b,w,a){
+ const span=1.32,sx=k*span*14
+ const hx=k*19*span-k*stride(p)*m*6+(k>0?1:.3)*a*12-5*w-k*3
+ const hy=17+b*1.2+cos(p)*m*k*2-(k>0?8:4)*w-a*(k>0?11:3)+2-w*6
+ const ex=(sx+hx)/2+k*5-4*a,ey=(1+hy)/2+5
+ plate(0,sx,1,ex,ey,8*span,'#423046')
+ plate(0,ex,ey,hx,hy,6.6*span,'#433143')
+ begin(hx,hy,-k*.22+w*.36-a*.55)
+ bit('arsenal',8,0,0,36,39,.52,.64)
+ end()
+}
+const guardianLegs={
+ 70:[1,[42,12],[62,96],26,16,6],71:[3,[42,10],[63,96],18,16,7]
+}
+function guardianHaunch(i,x,y,kneeX,kneeY,width,back,paw){
+ const art=paintedPart('muscle'+i,112,156,()=>{
+  c.scale(1.12,1.56)
+  const ink=i===71?'#7996bc':'#715150'
+  const outline=new Path2D('M16 8Q68 -13 87 21Q96 36 79 63L73 91Q49 107 26 89L9 50Q4 25 16 8')
+  c.clip(outline)
+  c.fillStyle=grad(ink,'#281625',3,96)
+  c.fill(outline)
+  c.drawImage(paw,-32,-2,164,161)
+ })
+ const w=width*(back?.79:.66)
+ begin(x,y,atan2(x-kneeX,kneeY-y))
+ c.drawImage(art,-w/2,-w*.35,w,hypot(x-kneeX,y-kneeY)+w*.72)
+ end()
+}
+function guardianTalons(side,q,m,w,a){
+ const ink='#af7542',shell='#edbf72',x=side*9
+ const flex=sin(q-.68+side*.22)*1.1
+ const footX=x-2.6*m+flex+4*a
+ const footY=27+flex*.45+4*a-2.3*w-1.3*m
+ const thighX=x-1.5,thighY=footY-6
+ const r=2.1,d=hypot(x-thighX,10-thighY)
+ begin(x,10,atan2(x-thighX,thighY-10))
+ const g=c.createLinearGradient(-r,0,r,0)
+ g.addColorStop(0,shade(ink,-26));g.addColorStop(.37,shade(ink,23));g.addColorStop(1,shade(ink,-48))
+ ln('#130f24',r*1.86,0,0,0,d)
+ ln(g,r*1.66,0,0,0,d)
+ end()
+ begin(thighX,thighY,atan2(thighX-footX,footY-thighY))
+ path('M-2 -1 Q0 -2 2 0L1 6 -1 6Z',grad(shell,ink,0,6),'#251928',.55)
+ for(let j=1;j<5;j++)ln(shell,.36,-1.42+j*.12,j-.5,0,j,1.43-j*.11,j-.55)
+ end()
+ begin(footX,footY,-.23+.2*side-.32*a+flex*.07)
+ for(let j=-1;j<=1;j++){
+  begin(j*1.2,0,-j*(.36+.22*a))
+  path('M-1 -1 Q1.8 -1 1.5 1.6 L.6 2.9 -1 2Z',grad(shell,ink,-1,2),'#231323',.52)
+  path('M-.9 2L1.4 1.7Q2.5 3.7 .2 5.3Q1 3.6 -.9 2Z',grad(cream,'#796479',1,5),'#201526',.42)
+  end()
+ }
+ end()
+}
 // Guardian heroes keep their species' own wings, horns and body motion.
 // Additional ivory feathers are rooted behind the creature, never its boss.
 function guardianPose(i,t,p,m,w,a){
