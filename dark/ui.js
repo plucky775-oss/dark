@@ -177,46 +177,47 @@ function choose(id){
 // The first guardian is freed in the forest, but can only leave after
 // the last victory. Reveal each oath when the matching hero is available.
 const guardianStories={
- 61:'가시가 꺾인 뒤에도 오르목은 아이들을 위해 뿌리로 둑을 받쳤습니다. 녹스가 둑을 고치고 수문을 맡자 비로소 약속을 지키러 왔습니다.',
- 67:'볼타는 왕관을 열 흰 벼락을 렌의 두 검 사이에 걸었습니다. 벼락이 새어 나가 마을을 태우지 않도록 끝까지 호위하겠다고 나섰습니다.',
- 68:'멈춘 광장에서 빵을 나누지 못하던 아이들을 본 티크는 아이들의 내일을 지키려고 수비대에 들어왔습니다.',
- 69:'가시가 목소리를 막았던 실피르는 열다섯 해 전 리아가 외친 말을 이번에는 직접 녹스에게 전하려 합니다.',
- 70:'라온은 그날의 햇살을 지키기 위해 왕명을 어겼습니다. 그 이유를 직접 밝히려고 수비대의 길잡이가 됐습니다.',
- 71:'마지막 햇살은 니벨의 뿔에서 멀어지면 사라집니다. 니벨은 녹스에게 진실을 보여 주려고 금판을 짊어졌습니다.'
+ 61:'정화된 오르목은 숲의 아이들을 위해 둑을 받쳤습니다. 녹스가 수문을 맡은 뒤 빛의 서약을 맺고 헤일로와 날개를 얻었습니다.',
+ 67:'공허에서 해방된 볼타는 왕관을 깨뜨릴 흰 벼락을 지켰습니다. 빛의 서약을 맺어 헤일로와 신성한 날개를 얻었습니다.',
+ 68:'시간 신단을 되찾은 티크는 아이들의 내일을 지키려 빛에 서약했습니다.',
+ 69:'공허에 잠식됐던 실피르는 빛의 영웅으로 거듭나 리아의 마지막 말을 녹스에게 전하려 합니다.',
+ 70:'태양 수호자 라온은 어둠의 왕명을 거역해 진실의 금판을 지켰습니다. 정화된 뒤 빛에 서약하고 합류했습니다.',
+ 71:'정화된 니벨은 빛의 서약을 맺고 진실이 담긴 금판을 공허왕에게 전합니다.'
 }
 function bossHistory(id){
  const j=id-60
  if(id===72)return clears[60]?
-  '리아가 끊은 밧줄이 아이들을 살렸음을 안 녹스는 왕관을 벗었습니다. 자신이 불러온 홍수를 수습하려 둑을 고치고 수문을 지킵니다. 그 자리를 넘겨준 오르목이 수비대에 합류했습니다.':
-  '녹스는 누이 리아를 잃기 직전의 밤을 성채에 붙들어 두었습니다. 그 밤을 끝낼 수 있는 푸른 결정을 직접 부수러 옵니다.'
- if(!clears[j*5])return '녹스의 왕관에서 뻗은 붉은 가시에 조종당하고 있습니다. 가시가 깨지면 제 뜻대로 움직일 수 있습니다.'
- if(id===61&&!available(105))return '오르목은 자유를 되찾았지만 아직 뿌리로 둑을 받치고 있습니다. 숲의 아이들이 안전해지면 다시 만나자고 약속했습니다.'
+  '녹스는 리아가 지킨 세계를 깨닫고 공허의 왕관을 벗었습니다. 왕좌를 내놓고 숲의 둑과 수문을 지킵니다. 그 자리를 넘겨준 오르목이 빛의 영웅으로 합류했습니다.':
+  '열두 수호자 중 가장 강했던 녹스는 누이 리아를 잃고 금단의 왕관에 손을 댔습니다. 빛을 빼앗은 공허왕이 되어 마지막 푸른 결정을 부수려 합니다.'
+ if(!clears[j*5])return '공허왕의 왕관이 뻗은 붉은 가시에 잠식된 수호자입니다. 가시가 깨지면 본래의 빛과 의지를 되찾습니다.'
+ if(id===61&&!available(105))return '오르목은 정화되었지만 숲의 아이들을 보호하려 둑을 받치고 있습니다. 수문을 맡을 이가 생기면 빛의 수비대에 합류하기로 약속했습니다.'
  return guardianStories[id]||[
-  '토르가는 수문 일지를 렌에게 맡기고 광부들이 빠져나올 때까지 갱도를 받쳤습니다.',
-  '루벨은 리아의 뱃종을 돌려주고 뱃길을 보호하기 위해 산호초에 남았습니다.',
-  '모르카는 난파선이 다시 떠올라 부두를 덮치지 않도록 정박지를 지킵니다.',
-  '바르칸은 분화구에 남아 마을로 흐르는 용암을 막습니다.',
-  '왕관을 벼린 브론은 수비대에 이음매의 위치를 알려 주고 용광로에서 붉은 가시를 녹입니다.'
+  '토르가는 산의 신단에 빛을 되찾고 왕관의 기록을 렌에게 맡겼습니다.',
+  '루벨은 정화된 뒤 리아의 뱃종을 돌려주고 바다의 신단을 지킵니다.',
+  '모르카는 심연의 신단을 되찾고 난파선과 정박지를 지킵니다.',
+  '바르칸은 화염 신단에 빛을 되돌리고 마을로 흐르는 용암을 막습니다.',
+  '왕관을 벼린 브론은 정화된 뒤 공허의 왕관을 깨뜨릴 이음매의 위치를 알려 줍니다.'
  ][id-62]
 }
 function showUnitNotes(id){
  $('scene').setAttribute('aria-label',info(id)[0])
  let [name,tag,skill,desc,cd,color]=info(id)
  const ally=guardianOf(id)
- if(ally)tag+=' · 해방된 수호자'
+ if(ally)tag+=' · 정화된 수호자'
  $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
  $('notes').innerHTML='<b>'+skill+(cd?'<small>'+cd+'</small>':'')+'</b>'+desc
  if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'</b>'+ultimates[heroIndex(id)][1]+'<br>기본 공격 40 · 궁극기 충전 90초<br>최종 진화 후 반짝이는 영웅을 누르면 발동합니다.</div>'
+ if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>빛의 서약</b>금빛 헤일로와 날개는 마지막 빛을 지키겠다는 서약의 증표입니다.</div>'
  if(ally){
   const stage=chapterName(ally.boss-60),joined=chapterName(needs.get(id))
-  const when=stage===joined?'해방 후 합류':joined+' 클리어 후 합류'
+  const when=stage===joined?'정화 후 합류':joined+' 클리어 후 합류'
   $('notes').innerHTML+='<div class="ultNote"><b>'+stage+' 보스 · '+when+'</b>'+guardianStories[ally.boss]+'</div>'
  }
  if(id>=61&&id<=72){
   const guardian=guardians.findIndex(g=>g.boss===id)
   const hero=guardian<0?null:100+guardian
-  const historyTitle=id===72?'왕이 지키려던 밤':hero&&available(hero)?'수비대 합류 · '+info(hero)[0]:
-   clears[(id-60)*5]?'해방된 수호자':'가시에 묶인 수호자'
+  const historyTitle=id===72?'빛에서 공허로':hero&&available(hero)?'수비대 합류 · '+info(hero)[0]:
+   clears[(id-60)*5]?'정화된 수호자':'공허에 잠식된 수호자'
   $('notes').innerHTML+='<div class="ultNote"><b>'+historyTitle+'</b>'+bossHistory(id)+'</div>'
   if(id>=63){
    const [cast,threat]=omens[id-61]

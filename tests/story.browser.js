@@ -15,7 +15,7 @@ async function check() {
     await page.goto(new URL('#story', process.argv[2] || 'http://localhost:8000/').href)
     await page.waitForSelector('#story[open]', { timeout: 45000 })
     const read = () => page.textContent('#storyLines')
-    for (const part of ['수문', '누이 리아', '열한 수호자', '지휘관님']) {
+    for (const part of ['헤일로와 날개', '공허왕으로', '열한 수호자', '신의 손길']) {
       assert.ok((await read()).includes(part))
       await page.locator('#nextStory').tap()
     }
@@ -49,7 +49,7 @@ async function check() {
       }, j)
       assert.deepEqual(result.recruits, [hero])
       assert.equal(result.tree, j === 12)
-      assert.equal(result.label, j === 12 ? '성채를 나선 왕' : '가시에 묶인 수호자')
+      assert.equal(result.label, j === 12 ? '타락한 공허왕' : '공허에 잠식된 수호자')
       assert.ok(result.summary.includes(hero), 'Missing ' + hero + ' in result')
       assert.equal(result.scenes.length, j === 12 ? 6 : 3)
       assert.ok(result.scenes.at(-1).includes(hero), 'Missing ' + hero + ' in story')
@@ -60,7 +60,7 @@ async function check() {
       $('archive').close()
       for (const [i, g] of guardians.entries()) {
         showUnitNotes(100 + i)
-        if (!$('notes').textContent.includes(guardianStories[g.boss])) throw Error('Hero entry ' + i)
+        if (!$('notes').textContent.includes('빛의 서약') || !$('notes').textContent.includes(guardianStories[g.boss])) throw Error('Hero entry ' + i)
         showUnitNotes(g.boss)
         if (!$('notes').textContent.includes('수비대 합류')) throw Error('Boss entry ' + i)
       }
