@@ -5,7 +5,7 @@ const waves=DATA.waves, heroes=[
  ['이그나','불','불길','길 3칸을 5초간 태워 초당 64의 피해를 줍니다. 벗어난 뒤에도 2초간 화상이 지속됩니다.',24],
  ['렌','번개','낙뢰','대상과 주변 적을 최대 6명까지 번개로 공격합니다. 피해는 180이며 젖은 적은 1초간 기절합니다.',21],
  ['아린','바람','돌풍','반경 2.5칸의 일반 적을 약 세 칸 밀어내고 모든 방어장치의 정지·결빙·속박을 해제합니다.',30],
- ['설휘','냉기','빙창','반경 2칸 안에 120의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',27],
+ ['설휘','냉기','얼음창','반경 2칸 안에 120의 피해를 주고 2.5초간 얼립니다. 젖은 적은 1초 더 얼어붙습니다.',27],
  ['아우렐','빛','광휘의 창','반경 2칸 안에 있는 적의 보호막을 깨고 160의 빛 피해를 줍니다.',22.5],
  ['볼타','번개','뇌전 파동','주변 적 최대 8명에게 130의 피해를 주고 1초간 기절시킵니다.',23],
  ['티크','시간','느린 시계','주변 적에게 80의 피해를 주고 6초간 둔화시킵니다.',22],
@@ -52,20 +52,37 @@ function towerIcon(id){
  wrap.style.background='radial-gradient(ellipse at bottom,'+shade(tcols[id-79],-105)+',#11182b 89%)'
  wrap.append(icon);return wrap
 }
-function pic(id){
- if(guardianOf(id)){
-  const face=pic(guardianOf(id).boss)
-  face.classList.add('guardianPortrait')
-  return face
+// A cropped live portrait shows the same regalia as the unit on the field.
+// The separate concept-art tab deliberately preserves the original painting.
+const portraits=new Map()
+function portrait(id){
+ if(!portraits.has(id)){
+  const prev=c,icon=document.createElement('canvas')
+  icon.width=icon.height=200
+  try{
+   c=icon.getContext('2d');c.lineJoin=c.lineCap='round';c.imageSmoothingQuality='high'
+   const guardian=guardianOf(id)
+   const [x,y,size]=id===72?[85,234,2.59]:guardian?[94,196,2.55]:
+    id===99?[96,379,3.36]:id===73?[95,350,3.62]:[94,372,3.52]
+   unit(id,x,y,size,.3,0,0,-1,1,0,1)
+  }finally{c=prev}
+  portraits.set(id,icon.toDataURL())
  }
+ return portraits.get(id)
+}
+function pic(id){
  if(isTower(id))return towerIcon(id)
- let [k,n,m,j]=id===99?['aurel',1,1,0]:id>72?['heroes',3,2,id-73]:[parts[id][0],4,3,parts[id][1]]
- let el=document.createElement('i');el.className='pic'
- let im=document.createElement('img');im.alt='';im.src=sheets[k].src
- im.style.cssText='position:absolute;width:'+n*100+'%;height:'+m*100+'%;left:'+(-(j%n)*100)+'%;top:'+(-(j/n|0)*100)+'%'
- if(id<=72){
-  let [x,y,w,h]=cell(k,j)
-  el.style.background='radial-gradient(ellipse at center bottom,'+shade(cols[id-1],-54)+',#171833 78%)'
+ const el=document.createElement('i'),im=document.createElement('img')
+ el.className='pic'+(guardianOf(id)?' guardianPortrait':'')
+ const col=isHero(id)?hcols[heroIndex(id)]:cols[id-1]
+ el.style.background='radial-gradient(ellipse at center bottom,'+shade(col,-54)+',#171833 78%)'
+ im.alt=''
+ if(isHero(id)||id===72){
+  im.src=portrait(id)
+  im.style.cssText='position:absolute;inset:0;width:100%;height:100%'
+ }else{
+  const [k,j]=parts[id],[x,y,w,h]=cell(k,j)
+  im.src=sheets[k].src
   im.style.cssText='position:absolute;width:'+144800/w+'%;height:'+108600/h+'%;left:'+(-x*100/w)+'%;top:'+(-y*100/h)+'%'
  }
  el.append(im);return el
@@ -85,7 +102,7 @@ function silhouette(g,id){
   if(g===4){
    begin(250,422,0,4.12);fusionBook.outline(id);end()
   }else{
-   const size=isTower(id)?4.1:id<73?monsterScale(id)*.85:id>=100?4.88:id===99?3.94:4.18
+   const size=isTower(id)?4.1:id<73?monsterScale(id)*.85:id>=100?4.34:id===99?3.68:3.77
    unit(id,250,422,size,.24,0,0,-1,1,-.22,3)
   }
   const img=c.getImageData(0,0,500,500),d=img.data
@@ -156,13 +173,34 @@ function choose(id){
  if(tile){const t=tile.getBoundingClientRect(),r=grid.getBoundingClientRect();grid.scrollTop+=min(0,t.top-r.top)+max(0,t.bottom-r.bottom)}
  if(!galleryLocked)controls()
 }
+// Only unlocked entries tell the rest of a guardian's story.
+const guardianStories={
+ 61:'아이들을 품고 버티던 오르목은 녹스의 왕관이 깨진 뒤 새 가지를 뻗어 다시 숲을 지킵니다.',
+ 67:'붉은 가시가 타 버리자 볼타는 일행을 등에 태우고 시계탑으로 향했습니다.',
+ 68:'시계탑의 톱니가 멎자 티크는 남은 태엽을 감고 실피르에게 가는 길을 안내했습니다.',
+ 69:'실피르는 바람에 갇힌 리아의 목소리를 풀어 주고 일행을 라온에게 데려갔습니다.',
+ 70:'라온은 갈기에서 빈 금테를 꺼내 들고 니벨을 찾아 눈길에 첫발을 내디뎠습니다.',
+ 71:'니벨은 리아의 마지막 신호가 담긴 금판을 등에 싣고 일행과 함께 성채로 향했습니다.'
+}
 function showUnitNotes(id){
  $('scene').setAttribute('aria-label',info(id)[0])
  let [name,tag,skill,desc,cd,color]=info(id)
+ const ally=guardianOf(id)
+ if(ally)tag+=' · 해방된 수호자'
  $('who').textContent=name;$('tag').textContent=tag;$('tag').style.color=color
  $('notes').innerHTML='<b>'+skill+(cd?'<small>'+cd+'</small>':'')+'</b>'+desc
  if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'</b>'+ultimates[heroIndex(id)][1]+'<br>기본 공격 40 · 궁극기 충전 90초<br>최종 진화 후 반짝이는 영웅을 누르면 발동합니다.</div>'
+ if(ally){
+  const stage=chapterName(ally.boss-60),joined=chapterName(needs.get(id))
+  const when=stage===joined?'처치 후 합류':joined+' 클리어 후 합류'
+  $('notes').innerHTML+='<div class="ultNote"><b>'+stage+' 보스 · '+when+'</b>'+guardianStories[ally.boss]+'</div>'
+ }
  if(id>=61&&id<=72){
+  const guardian=guardians.findIndex(g=>g.boss===id)
+  if(guardian!==-1&&available(100+guardian)){
+   const hero=100+guardian
+   $('notes').innerHTML+='<div class="ultNote"><b>해방된 수호자 · '+info(hero)[0]+'</b>스테이지 '+needs.get(hero)+' 클리어 보상으로 합류했습니다. 영웅 도감에서 날개와 헤일로를 단 모습을 볼 수 있습니다.</div>'
+  }
   if(id>=63){
    const [cast,threat]=omens[id-61]
    $('notes').innerHTML+='<div class="ultNote"><b>강공 · '+cast+'</b>'+threat+' · 금빛 약점을 누르거나 지휘 낙뢰로 차단하세요. 5초 동안 피해가 25% 늘어납니다.</div>'
@@ -302,7 +340,7 @@ function drawScene(dt){
    begin(x,508,0,3.73)
    ascendedArt({id,x:0,y:0},time,p);end()
   }
-  unit(id,x,516,(boss?monsterScale(id)*.93:id===99?3.97:4.45)*(1+zoom),time,phase,0,trigger,1,-.35,3)
+  unit(id,x,516,(boss?monsterScale(id)*.93:id===99?3.97:id>=100?4.91:4.23)*(1+zoom),time,phase,0,trigger,1,-.35,3)
   if(p>.64&&p<2.56){
    const q=(p-.64)/1.92
    spellArt({id,scale:boss?2.15:3.35,x:boss?x:706,y:463,sx:x,sy:320,life:1-q,span:1,type:''},true)
@@ -322,7 +360,7 @@ function drawScene(dt){
  walk+=((motion===2?1:0)-walk)*(1-exp(-dt*9))
  phase+=dt*(id<73?cadence(id):7.3)*(1+id%5*.035)*walk
  let x=(id==75||id==78?448:492)+walk*14*sin(time*1.75),y=isHero(id)?518:513
- let s=id>=73?(id==73?5.04:id===99?4.31:4.54):monsterScale(id)
+ let s=id>=73?(id===73?4.72:id===99?4.27:id>=100?5.1:4.31):monsterScale(id)
  for(let j=0;j<68;j++){
  let h=(j*239+time*(26+j%19))%639,px=(j*83+13*sin(time+j))%1000
  c.globalAlpha=.4+.37*sin(time*1.7+j);el(px,639-h,1.5,2.4,'#ffda8c',null)

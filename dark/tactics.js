@@ -249,27 +249,10 @@ function moveHeroButton(){
   message('이동할 길 위의 푸른 칸을 누르세요.')
  })
 }
-let heroPage=0
 function refreshOrders(){
  refreshPlacement()
- let heroesInPlay=allies.filter(a=>isHero(a.id)&&(mobile.enabled||a===focus))
+ const heroesInPlay=deployedHeroes().filter(a=>mobile.enabled||a===focus)
  $('orders').replaceChildren()
- if(mobile.enabled&&heroesInPlay.length>2){
-  if(isHero(focus?.id))heroPage=heroesInPlay.indexOf(focus)
-  if(heroPage<0||heroPage>=heroesInPlay.length)heroPage=0
-  const total=heroesInPlay.length,g=document.createElement('div')
-  g.className='heroPager'
-  const turn=step=>{
-   clearMode();focus=null;choice=0
-   heroPage=(heroPage+step+total)%total
-   shop()
-  }
-  const prev=button('‹',()=>turn(-1)),next=button('›',()=>turn(1))
-  prev.setAttribute('aria-label','이전 영웅');next.setAttribute('aria-label','다음 영웅')
-  g.append(prev,info(heroesInPlay[heroPage].id)[0]+'　'+(heroPage+1)+' / '+heroesInPlay.length,next)
-  $('orders').append(g)
-  heroesInPlay=[heroesInPlay[heroPage]]
- }
  for(let u of heroesInPlay){
   let i=heroIndex(u.id),[name,,spell]=heroes[i],row=document.createElement('div')
   row.className='casting';row.style.setProperty('--tone',hcols[i])

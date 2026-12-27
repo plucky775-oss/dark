@@ -80,7 +80,7 @@ function updateDeck(){
  $('capacity').textContent='장치 '+count+'대 · 빈칸 '+(buildCells.length-count)
  $('limits').classList.toggle('full',full)
  $('capacity').title=full?'장치를 합체하거나 판매하면 한 칸이 비어요.':(buildCells.length-count)+'칸 남음'
- $('party').textContent='영웅 '+heroes+' / '+heroRoster()
+ $('party').textContent='영웅 '+heroes+' / '+heroLimit
  $('gridMode').setAttribute('aria-pressed',String(showGrid))
  $('gridMode').textContent=showGrid?'격자 숨기기':'격자 보기'
  $('gridMode').disabled=complete()||!!fusion
@@ -220,7 +220,7 @@ function drawFusion(){
  end()
 }
 function resetBoardUI(){
- mobile.reset();heroPage=0
+ mobile.reset()
  showGrid=true;mergeTrail=null;$('discovery').hidden=true
 }
 

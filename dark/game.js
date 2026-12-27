@@ -48,7 +48,8 @@ function resumeCampaign(){
   if(setup(saved.wave,false,saved.map,saved)){
    run.continuing=true
    hud()
-   message(waveLabel(stage.wave)+' · 진행 기록을 불러왔어요')
+   if(run.heroRefund)message('영웅 '+heroLimit+'명 유지 · 초과 출격비 '+run.heroRefund+' G 반환',false,5000)
+   else message(waveLabel(stage.wave)+' · 진행 기록을 불러왔어요')
    return true
   }
  }
@@ -90,6 +91,14 @@ function restoreStage(s){
    u.design=forgeType(u,u.core)
   }
   if(hero&&!s.longCooldowns){u.ult*=2;u.skill*=2}
+ }
+ // Earlier saves kept heroes in deployment order. Preserve both veterans,
+ // every tower and the full cost of any heroes returned to the roster.
+ const reserve=s.units.filter(u=>isHero(u.id)).slice(heroLimit)
+ if(reserve.length){
+  run.heroRefund=reserve.reduce((sum,u)=>sum+priceOf(u.id),0)
+  s.coins+=run.heroRefund
+  s.units=s.units.filter(u=>!reserve.includes(u))
  }
  s.longCooldowns=true
  checkpoint=s.preparing?null:JSON.stringify(s)
@@ -188,7 +197,7 @@ function rememberPreparation(){
 window.addEventListener('pagehide',rememberPreparation)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberPreparation()})
 function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
-function message(s,stay=false){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',2200)}
+function message(s,stay=false,ms=2200){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',ms)}
 function hud(){
  if(state==='ready'&&run.canRemember)rememberPreparation()
  if(anchor||quickUnit)refreshPlacement()
@@ -215,10 +224,12 @@ function shop(){
  const recent=id=>recentPrizes.includes(id)
  // Preserve the default selected crossbow in the first mobile slot.
  devices.sort((a,b)=>(b===79?2:+recent(b))-(a===79?2:+recent(a)))
- heroesOpen.sort((a,b)=>+recent(b)-+recent(a))
+ const party=deployedHeroes(),full=party.length>=heroLimit
+ const serving=id=>party.some(u=>u.id===id)
+ heroesOpen.sort((a,b)=>full?+serving(b)-+serving(a):+recent(b)-+recent(a))
  const tabs=[devices.filter(id=>id<89),devices.filter(id=>id>=89)]
  let el=$('shop')
- el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+allies.filter(u=>isHero(u.id)).length+' / '+heroesOpen.length+'</h3><div class="grid team"></div><div class="unlockGoal"><b>보스 처치　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
+ el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+party.length+' / '+heroLimit+'</h3><div class="grid team"></div><div class="unlockGoal"><b>보스 처치　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
  if(lanes.length>1){
   const plan=document.createElement('div')
   plan.className='routeInfo'
@@ -240,10 +251,11 @@ function shop(){
    if(!hero&&towerList().length>=buildCells.length)message(fullDeckMessage())
   },choice==id||focus?.id==id?'sel':'')
   b.dataset.id=id
-  if(recent(id)&&!ally)b.classList.add('newRecruit')
+  b.disabled=hero&&full&&!ally
+  if(recent(id)&&!ally&&!b.disabled)b.classList.add('newRecruit')
   let label=document.createElement('span')
-  b.title=info(id)[0]+' · '+info(id)[3]
-  label.innerHTML=info(id)[0]+'<small>'+(hero?(ally?'출격 중':'200 G'):towers[id-79][1]+' G')+'</small>'
+  b.title=info(id)[0]+' · '+(b.disabled?'영웅 '+heroLimit+'명이 모두 출격 중입니다.':info(id)[3])
+  label.innerHTML=info(id)[0]+'<small>'+(hero&&ally?'출격 중':b.disabled?'대기':priceOf(id)+' G')+'</small>'
   b.append(pic(id),label);el.querySelector(hero?'.team':'.catalog').append(b)
  }
  let item=focus?.id??choice

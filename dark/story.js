@@ -6,7 +6,7 @@ const chronicle=(()=>{
    '그 빛은 열두 땅을 돌며 흙을 덥히고 물을 깨웠다. 불과 번개, 바람과 서리도 거기서 힘을 얻었다.'],
   [60,'열두 번에서 멎은 밤',
    '열다섯 해 만에 다시 해가 가려졌다. 공허왕 녹스가 황금 결정의 여섯 빛을 왕관에 가두자 온 대륙의 시계가 거꾸로 돌았다.',
-   '“한 번만 더 울리면 돼. 이번엔 내가 문을 열어 둘게, 리아.” 빈 옥좌 곁에는 젖은 구명조끼가 걸려 있었다.'],
+   '“한 번만 더 울리면 돼, 리아. 이번엔 문을 열어 둘게.” 바람 한 점 없는 옥좌 곁에서 불 꺼진 은등이 흔들렸다.'],
   [2,'돌아선 수호자들',
    '빛을 잃은 결정 속에서 푸른 심장이 뛰었다. 뛸 때마다 왕관에 금이 갔다. 녹스는 빼앗은 빛으로 붉은 가시를 빚어 수호자들을 옭아맸다.',
    '“저 심장을 부숴라. 아침이 오기 전에.” 붉은 문이 열렸다. 아이들을 그네에 태워 주던 오르목이 숲을 짓밟았다.'],
@@ -73,7 +73,7 @@ const chronicle=(()=>{
   [
    [27,'왕관의 주문서',
     '검댕 골목에서 설휘가 찾아낸 주문서에는 녹스의 서명이 있었다. ‘물건이 마지막으로 기억하는 밤을 되살려 주시오.’',
-    '뒷장에는 왕관을 만드는 데 든 재료가 적혀 있었다. 수문 사슬, 선장의 단추 한 쌍, 그리고 열두 땅을 깨울 빛 전부.',78],
+    '뒷장에는 왕관을 만드는 데 든 재료가 적혀 있었다. 수문 사슬, 선장의 은등에서 긁어낸 은가루, 그리고 열두 땅을 깨울 빛 전부.',78],
    [30,'식지 않는 망치',
     '브론이 망치로 제 가슴을 두드릴 때마다 갈라진 쇠가 달아붙었다. 세라의 물이 닿자 시뻘건 불꽃이 잦아들었다.',
     '“왕께 말씀드렸어. 쇠에 남은 건 그날의 메아리뿐이라고. 그랬더니 그분이 그러시더군. 그 안에서 살겠다고.”',66],
@@ -137,8 +137,8 @@ const chronicle=(()=>{
     '수문에서 쓰던 맨손 신호. 당신이 떨리는 목소리로 읽었다. “전원 하선. 문을 닫아라.” 니벨이 금판을 등에 실었다.',104]
   ],
   [
-   [58,'열세 번째 구명조끼',
-    '보물고에 작은 구명조끼 열두 벌이 걸려 있었다. 녹스는 무릎에 올린 커다란 한 벌에 단추를 달고 있었다.',
+   [58,'불이 붙지 않는 은등',
+    '열두 아이의 등불이 보물고를 밝혔다. 녹스가 다시 불씨를 옮겼다. ‘리아’라는 이름을 새긴 은등에서만 불꽃이 사그라졌다.',
     '“나도 그 신호를 봤다, 지휘관. 전원 하선이라니. 아이들은 다 세어 놓고 왜 자기는 빼놓은 거지?”',72],
    [60,'한 사람을 더 기다리는 밤',
     '장갑이 깨지고 마지막 호위병까지 사라지자 녹스가 심장을 향해 달렸다. “내가 이 밤을 놓으면 누이는 두 번 죽는다!”',
@@ -148,7 +148,7 @@ const chronicle=(()=>{
     '리아가 빈 종을 입가에 대고 우스꽝스럽게 볼을 부풀렸다. “땡!” 녹스가 울다 웃었다. “어릴 때도 꼭 저렇게 했어.”',104],
    [59,'열세 번째 종소리',
     '당신은 부러진 추를 그네 줄로 매달아 뱃종을 녹스에게 건넸다. “이번엔 선장님까지 세어 주십시오.”',
-    '“열셋. 내 누이, 리아.” 녹스가 왕관을 놓고 종을 울렸다. 왕관이 산산이 부서지고 여섯 빛이 푸른 심장에 스며들었다.',0],
+    '“열셋. 내 누이, 리아.” 녹스가 종을 울리자 왕관이 깨졌다. 여섯 빛이 심장에 돌아오고 리아의 은등에 불이 켜졌다.',0],
    [5,'한 번 더',
     '녹스는 무너진 수문을 고치러 떠났다. 숲에선 오르목이 새 가지를 내밀었다. 그네가 열두 번 흔들리자 아침이 왔다.',
     '아이 하나가 그네에서 내리지 않고 당신을 돌아봤다. “한 번만 더 타도 돼요?” 당신은 소매를 걷고 그네를 힘껏 밀었다.',105]
@@ -219,7 +219,7 @@ const chronicle=(()=>{
   $('storyBrand').hidden=again
   picker.hidden=!again
   if(again)picker.replaceChildren(...books.map((_,i)=>{
-   const title=i?String(i).padStart(2,'0')+' · '+waves[i*5-1].region:'서막 · 열세 번째 종소리'
+   const title=i?String(i).padStart(2,'0')+' · '+waves[i*5-1].region:'서막 · 녹스의 부활'
    const locked=!accessible(i)
    const option=new Option(title+(locked?' (잠김)':''),String(i))
    option.disabled=locked
@@ -242,7 +242,7 @@ const chronicle=(()=>{
   if(!stage||shelf.open||dialog.open)return
   sound.stop()
   const count=books.reduce((sum,_,j)=>sum+accessible(j),0)
-  $('archiveCount').textContent='열세 번째 종소리　·　'+count+' / '+books.flat().length+' 장면'
+  $('archiveCount').textContent='녹스의 부활　·　'+count+' / '+books.flat().length+' 장면'
   list.replaceChildren()
   for(const [j,scenes] of books.entries()){
    const total=accessible(j)
@@ -380,6 +380,38 @@ const chronicle=(()=>{
   }else el(0,67,5,7,null,'#bf8e53',3)
   star(-19,13,5+2*sin(3*t),cream,t);end()
  }
+ // The same ship's lantern hangs dark by the throne and lights at the last toll.
+ function lantern(x,y,s,t,lit){
+  begin(x,y,.062*sin(t*1.56+x),s)
+  const silver=c.createLinearGradient(-32,0,32,0)
+  for(const [pos,color] of [[0,'#44567e'],[.2,'#ebfcff'],[.48,'#798fb1'],[.62,'#384369'],[.84,'#cfebff'],[1,'#64769a']])silver.addColorStop(pos,color)
+  const rim='#14132c',shine='#c1eeff'
+  ln(rim,4,0,-y/s-40,0,0);ln('#9bacc8',1.5,0,-y/s-40,0,0)
+  for(let i=1;i<=6;i++)el(0,-i*11,i%2?4:1.6,7,'#252745','#b5c9ed',1.5)
+  el(0,0,9,10,'#17273e',shine,3)
+  const flicker=.88+.07*sin(6*t)+.04*cos(t*11)
+  halo(0,62,109,lit?'#ffa92c':'#93beff',lit?flicker:.35)
+  path('M-30 35H30L20 95H-20Z',grad('#1b1b37',lit?'#d96a26':'#486897',35,95),rim,5)
+  for(const side of [-1,1]){
+   begin(0,0,0,side,1)
+   poly('#d7faff42',12,37,27,37,18,89,9,89)
+   ln(silver,4,30,35,20,95)
+   ln(shine,1.6,12,35,8,93)
+   path('M31 39Q45 62 25 83L22 76Q37 57 31 39Z',silver,rim,1.2)
+   end()
+  }
+  path('M-36 35Q-15 24 -7 10L0 6L7 10Q15 24 36 35L31 41Q0 32 -31 41Z',silver,rim,2)
+  path('M-25 91Q0 85 25 91L22 99L0 113L-22 99Z',silver,rim,2)
+  gem(0,26,8,'#3dd8fa',1.42);gem(0,113,5,'#87deff',1.85)
+  el(0,83,7,4,'#392838','#eac67e',1)
+  if(lit){
+   halo(0,68,52,'#ffbe42',flicker)
+   flame(0,79,t,1.16,'#ffba35')
+   star(0,66,10*flicker,cream,t*.33)
+  }else ln('#252031',2,0,83,1,75)
+  star(-25,36,3+sin(t),shine,t*.1)
+  end()
+ }
  function swing(x,y,t){
   begin(x,y,.18*sin(t*1.7))
   for(const side of [-1,1]){
@@ -406,6 +438,7 @@ const chronicle=(()=>{
    begin(170,0,0,.93)
    dawn(t);end()
    bell(282,175,2.08,t,true)
+   lantern(824,160,1.26,t,true)
    return
   }
   if(clash){
@@ -426,7 +459,11 @@ const chronicle=(()=>{
   }
   const home=last&&page===4,arrival=page===0
   const actorX=arrival?350:602
-  if(home||book===1&&page===2)swing(320,14,t)
+  if(last&&arrival){
+   for(let i=0;i<12;i++)lantern(62+i*76,73+44*sin(i*PI/11),.49,t,true)
+   lantern(708,194,1.83,t,false)
+  }
+  else if(home||book===1&&page===2)swing(320,14,t)
   else if(ids(book,3,4,8,9))bell(arrival?643:301,202,1.7,t,false)
   else if(!arrival&&book>=7){
    const col=book===7?'#7df2ff':cream
@@ -444,7 +481,7 @@ const chronicle=(()=>{
   }else heart(arrival?642:310,411,3.15,t)
   halo(actorX,277,226,light,.53)
   begin(actorX,422);sigil(161,t*.23,light);end()
-  unit(id,actorX,449,id>=100?5.14:id===72?4.2:4.24,t,t*2,0,-1,arrival?1:-1)
+  unit(id,actorX,449,id>=100?4.8:id===72?4.2:3.77,t,t*2,0,-1,arrival?1:-1)
  }
  function paintOpening(t){
   c.fillStyle=['#1a0d1660','#1c082a65','#210d23a0','#09173361'][page]
@@ -459,6 +496,7 @@ const chronicle=(()=>{
    }
    end()
    unit(72,480,468,4.98,t,t*3,0,-1,-1)
+   lantern(786,176,1.41,t,false)
   }
   if(page===2){
    fieldPiece('garrison',2,657,269,336,425)
@@ -469,7 +507,7 @@ const chronicle=(()=>{
   if(page===3){
    halo(361,319,223,'#ff9c41',.44)
    heart(617,416,3.56,t)
-   unit(75,350,459,4.22,t,t*2,0,-1,-1)
+   unit(75,350,459,3.93,t,t*2,0,-1,-1)
   }
  }
  function frame(dt){

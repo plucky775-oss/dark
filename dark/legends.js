@@ -72,6 +72,92 @@ function plate(i,x,y,xx,yy,w,tone){
  ln(i==5?steel:'#c68f5a',.52,-w*.46,d-w*.36,0,d-w*.2,w*.44,d-w*.37)
  end()
 }
+// The scapula is the origin for the upper wing. The smaller flight feathers
+// follow the leading edge after a delay, like a folding fan. Each row specifies
+// the primary feather atlas, span, resting elevation and shoulder cadence.
+const angelPlumes=[
+ [6,56,.10,1.94],[10,52,.085,2.36],[6,55,.04,2.72],
+ [10,54,.02,2.61],[6,53,.08,2.47],[10,55,.035,2.12],
+ [6,61,.13,1.86],[10,43,.37,2.70],[6,46,.36,2.29],
+ [10,49,.06,2.33],[6,51,.09,1.95],[10,48,.08,2.20],[6,54,.05,1.89]
+]
+function angelWings(idx,x,y,t,m,wind,cast){
+ if(!sheets.plumes?.naturalWidth)return
+ const [tile,span,rest,hz]=angelPlumes[idx]
+ const field=abs(c.getTransform().a)<2
+ const phase=t*hz+idx*.74
+ const col=hcols[idx]
+ const base=sin(phase)*.084+.052*m*cos(t*5.1)-.17*wind+.145*cast
+ const s=(field?.84:1)*(1+cast*.085-wind*.06)
+ begin(x,y,0,s)
+ for(let side of [1,-1]){
+  const far=side>0
+  const scale=span*(far?.87:1)
+  const angle=rest+base+(far?.045:-.09)
+  begin(0,0)
+  if(far)c.globalAlpha*=.91
+  const root=side*(idx>=7?5:7)
+  if(!field)halo(root+side*scale*.62,3-scale*.27,scale*.66,col,.2+cast*.17)
+  // The lower fan and the primaries share the same shoulder pivot.
+  pinion(tile,side,root,6,angle-.69+.09*sin(phase-.86)-.15*wind,scale*.79)
+  pinion(tile,side,root,3,angle,scale)
+  if(!field||cast>.15){
+   const theta=angle+.53
+   const tx=root+side*scale*.92*cos(theta),ty=3-scale*.91*sin(theta)
+   const shine=max(0,sin(phase*1.1+side*.7))**6
+   halo(tx,ty,12,col,.29+cast*.44)
+   if(shine>.15||cast>.15)star(tx,ty,(1.9*shine+2.6*cast),cream,t*.3)
+  }
+  end()
+ }
+ end()
+}
+// Always a horizontal ring above the head. It stays separate from the gold
+// diamond used to signal a charged ultimate. The tilted rim catches starlight.
+function angelRing(idx,x,top,t,wind,cast){
+ const col=hcols[idx],field=abs(c.getTransform().a)<2
+ const phase=t*2.33+.71*idx
+ const radius=(idx>=7?13.4:idx===6?14:11.5)*(1+.13*cast)
+ begin(x,top+.8*sin(phase)-.6*wind-1.2*cast,.03*sin(phase*.58))
+ begin(0,0,0,1,.57);halo(0,0,radius*1.88,col,.44+cast*.19);end()
+ const rise=radius*(.197+.03*sin(phase*.67))
+ el(0,.25,radius,rise,null,'#653512',field?3.65:2.56)
+ el(0,0,radius,rise,null,'#ffbf45',field?2.87:2.02)
+ el(0,-.25,radius-.18,rise-.22,null,'#fffece',field?1.56:1.1)
+ if(!field){
+  el(0,.2,radius+1.65,rise+.92,null,'#ffe292bd',.27)
+  for(let k of [-1,1]){
+   const q=phase*.66+(k<0?PI:0)
+   const px=(radius+1.3)*cos(q),py=(rise+.85)*sin(q)
+   star(px,py,k===1?2.32:1.27,'#ffda79',.17)
+  }
+ }
+ star(-radius*.81,-rise*.59,field?3:2.13+.42*sin(phase),cream,.12)
+ end()
+}
+// Guardian heroes keep their species' own wings, horns and body motion.
+// Additional ivory feathers are rooted behind the creature, never its boss.
+function guardianPose(i,t,p,m,w,a){
+ const b=sin(t*(2.1+i%6*.22)+i*.61)
+ if(i===67||i===68){
+  const ray=i===67,q=t*(ray?4.2:4.5)+.45*m
+  const y=-46+(ray?5:4)*sin(q-.9)+2.8*b-8*w+11*a
+  const x=sin(t*2.4)*1.5+12*a-4*w
+  return [x,y-4,x+(ray?6:3),y-(ray?39:47)]
+ }
+ if(i===69){
+  const x=9+10*a-5*w,y=-53+4*b-9*w+2*a
+  return [x-7,y+4,x+3,y-36]
+ }
+ if(i===61){
+  const x=1.15*sin(p)*m-3*w+6*a,y=-47+.92*b-1.55*abs(sin(p))*m+3*w+1.5*a
+  return [x,y,x+6,y-39]
+ }
+ const lion=i===70
+ const y=(lion?-31:-34)-m*(lion?1.55:2.7)*abs(sin(p-.52))+.86*b+w*3-a*3
+ const x=-8-w*3+a*6
+ return [x+8,y-5,x+(lion?22:24)+6*a,y-(lion?58:47)+2*b+4*w-3*a]
+}
 function hero(id,t,p,move,wind,a,blink){
  const i=id-73,col=hcols[heroIndex(id)],heavy=i==0,knight=i==5
  const near=c.getTransform().a**2>3.5
@@ -83,6 +169,7 @@ function hero(id,t,p,move,wind,a,blink){
  const dx=(a*6-wind*2)+1.4*move*sin(p)
  rune(i,t,a,near)
  halo(0,-48,52,col,.19+.04*breath)
+ angelWings(i,dx-3,shoulder+bob+7,t,move,wind,a)
  // Cape suspension point and independent flowing streamers.
  begin(dx-3,shoulder+bob,-.19+move*.29+.052*sin(3.1*t-.54)+.17*a)
  let capeWidth=heavy?58:i==3?66:68
@@ -225,4 +312,5 @@ function hero(id,t,p,move,wind,a,blink){
  }
  end()
  motes(i,t,a,near)
+ angelRing(i,dx-tilt*headY,shoulder+bob+headY-(heavy?17.2:15),t,wind,a)
 }

@@ -132,8 +132,9 @@ function placementAt(id,p){
  }
  const h=heroCellAt(p)
  if(!h)return {id,x:p.x,y:p.y,problem:'길 위의 푸른 칸을 선택하세요.'}
- const heroes=allies.filter(a=>isHero(a.id))
+ const heroes=deployedHeroes()
  const problem=heroes.some(a=>a.id===id)?'이미 출격한 영웅입니다.':
+  heroes.length>=heroLimit?'영웅은 최대 '+heroLimit+'명까지 출격할 수 있어요.':
   heroOn(h)?'다른 영웅이 있는 칸입니다.':''
  return {id,...h,cell:h.key,problem}
 }

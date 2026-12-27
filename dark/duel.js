@@ -154,7 +154,7 @@ function settleHunt(e,kill){
 // Exact pairs, independent of placement order. No random drop and no
 // permanent damage bonus. A relic's extra effect needs a manual discharge.
 const masterworks=[
- {pair:[82,90],name:'빙성창',detail:'보호막을 최대 360 깎고 3초간 냉각',color:'#87eaff',cue:'k78'},
+ {pair:[82,90],name:'얼음창',detail:'보호막을 최대 360 깎고 3초간 냉각',color:'#87eaff',cue:'k78'},
  {pair:[84,92],name:'분화의 심장',detail:'장갑을 벗기고 5초간 받는 피해 +18%',color:'#ff9453',cue:'k75'},
  {pair:[85,93],name:'혜성비',detail:'주변 적에게 추가 폭발 피해 160',color:'#8bffd1',cue:'k77'},
  {pair:[88,97],name:'별을 삼킨 눈',detail:'남은 체력이 35% 이하면 추가 피해 600',color:'#f1a2ff',cue:'h88'},

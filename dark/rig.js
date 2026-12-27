@@ -70,17 +70,14 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
   c.scale(face,1)
   const g=guardianOf(id)
   if(g){
-   const bob=sin(t*3+id)*1.8
+   const idx=heroIndex(id),[wx,wy,hx,hy]=guardianPose(g.boss,t,p,m,wind,a)
    halo(0,-33,48,g.color,.38)
    el(0,-2,23,6,null,g.color,1.8)
    begin(0,0,0,.78)
+   angelWings(idx,wx,wy,t,m,wind,a)
    monster(g.boss,t,p,m,wind,a,u,null)
+   angelRing(idx,hx,hy,t,wind,a)
    end()
-   for(const side of [-1,1]){
-    begin(0,-11+bob,0,side,1)
-    path('M11 3 Q24 1 29 -9 L25 1 30 -1 Q23 6 11 3',cream,gold,.85)
-    end()
-   }
    gem(0,-4,5,g.color,1.35)
   }
   else if(id===99)drawAurel(t,p,m,wind,a)

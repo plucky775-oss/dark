@@ -73,6 +73,7 @@ function drawAurel(t,p,move,wind,thrust){
  const headY=-10.24+.14*breath
  if(near)rune(6,t,thrust,true)
  halo(x,-49,54,'#ffbd55',.21+.028*breath)
+ angelWings(6,x-3,y+8,t,move,wind,thrust)
  // The lining shelters the back leg and follows the heavier outer fold.
  begin(x+6,y+1,-.54+.042*sin(2.55*t-1.55)+.24*move+.11*thrust,.72,1)
  solarPart('cloak',0,0,55,60)
@@ -152,4 +153,5 @@ function drawAurel(t,p,move,wind,thrust){
  forearm(ex,ey,handX,handY)
  end()
  motes(6,t,thrust,near)
+ angelRing(6,x-lean*headY,y+headY-22.5,t,wind,thrust)
 }

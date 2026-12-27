@@ -1142,12 +1142,9 @@ body:has(#archive[open]){overflow:hidden}
  #outcome #rewards h3{font-size:12px}
  #outcome #report,#outcome #growth,#outcome #pathAhead{font-size:11px;margin:3px 0}
 }
-#pocket .heroPager{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#ffdfaa;font-size:13px;font-weight:bold}
-#pocket .heroPager button{flex:0 0 24%;height:40px;border-color:var(--edge);background:#19263a;font:22px/1 Georgia;padding:2px;color:#ffda8a}
 #pocket #pModes button[data-pane=party]{white-space:nowrap}
 #pocket #pStage small{font-variant-numeric:tabular-nums}
 #pocket #pStage b{font-family:inherit;font-size:14px}
-@container (max-height:255px){#pocket .heroPager button{height:34px}}
 #pocket #livePicks button{min-width:0;white-space:normal;overflow-wrap:anywhere;padding-inline:2px;gap:2px}
 #pocket #livePicks button small{white-space:normal;overflow-wrap:anywhere}
 @container (max-width:460px){#pocket #livePicks svg{display:none}#pocket #livePicks button{text-align:center;justify-content:center}}
@@ -1376,8 +1373,19 @@ body:has(#archive[open]){overflow:hidden}
  #battle #waveTicks{display:none}
 }
 
+/* Battle controls keep a fixed screen scale. Menus still scroll with one finger. */
+html.inBattle,html.inBattle body,.inBattle :is(header,#battle,#pocket,#pBook,#council,#outcome){
+ touch-action:pan-y;overscroll-behavior-x:none;-webkit-text-size-adjust:100%;text-size-adjust:100%
+}
+.inBattle :is(header,#battle,#pocket,#pBook,#council,#outcome) button{touch-action:pan-y}
+.inBattle #battle .field button,.inBattle #pocket #pWindow button,.inBattle #pocket #pCards button{touch-action:none}
+.inBattle :is(header,#battle,#pocket){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pBook .menuBrand{font-size:12px;color:#edc585;letter-spacing:2px}
+.bar .title small{font:700 .58em/1.2 "Noto Serif CJK KR","Batang",serif;letter-spacing:.16em;white-space:nowrap;margin-top:.45em}
+
 #loading{margin:5vh auto;width:min(100%,900px);min-height:clamp(240px,45vw,540px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:28px 16px;border-radius:14px;border:1px solid #8b7043;background:linear-gradient(transparent 20%,#080e1c3b 48%,#060a14f5 96%),url('../assets/court.webp') center/cover}
 #loading h1{font-size:clamp(28px,4.8vw,56px);text-shadow:0 3px 12px #04040c}
+#loading .subtitle{font:700 clamp(17px,2.2vw,26px)/1.3 "Noto Serif CJK KR",serif;color:#ffd787;letter-spacing:.22em;text-shadow:0 2px 9px #080917;margin-bottom:10px}
 #loading .meter{height:5px;width:min(400px,78%);background:#303348;overflow:hidden;border-radius:4px}
 #barFill{width:0;height:100%;background:linear-gradient(90deg,#c98e47,#ffe8b1);transition:width .18s}
 #loadNote,#loaded{font-size:14px;color:#e7e2d4}#loaded{color:#ebc377;font-variant-numeric:tabular-nums}

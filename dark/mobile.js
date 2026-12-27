@@ -11,6 +11,7 @@ const mobile=(()=>{
   node.before(slot);saved.push([node,slot]);parent.append(node)
  }
  function view(){
+  syncZoom()
   const next=active&&phone.matches
   if(next===enabled)return
   menu.close();closeSupport()
@@ -50,14 +51,13 @@ const mobile=(()=>{
  }
  const write=(el,text)=>{if(el.textContent!==text)el.textContent=text}
  function switchPane(name){
-  if(name==='cast'&&isHero(focus?.id))heroPage=allies.filter(u=>isHero(u.id)).indexOf(focus)
   if(name==='cast'&&pane==='cast'&&(castHero||run.ops.armed>=0)){stopBuilding();return}
   clearMode();focus=null;choice=0;message('')
   pane=name
   if(name!=='cast'){
    const items=[...$('shop').querySelectorAll(name==='party'?'.team button':'.catalog button')]
-   const current=items[pages[name]*shelfSize]||items[0]
-   if(current){current.click();return}
+   const current=items.slice(pages[name]*shelfSize,(pages[name]+1)*shelfSize).find(b=>!b.disabled)||items.find(b=>!b.disabled)
+   if(current){unit=null;current.click();return}
   }
   shop()
  }
@@ -83,7 +83,7 @@ const mobile=(()=>{
  $('pPrev').onclick=()=>paginate(-1)
  $('pNext').onclick=()=>paginate(1)
  let swipe=null
- $('pCards').addEventListener('touchstart',e=>{swipe=e.touches[0].clientX},{passive:true})
+ $('pCards').addEventListener('touchstart',e=>{swipe=e.touches.length===1?e.touches[0].clientX:null},{passive:true})
  $('pCards').addEventListener('touchend',e=>{
   if(swipe===null)return
   const dx=e.changedTouches[0].clientX-swipe
@@ -100,7 +100,7 @@ const mobile=(()=>{
   else if(pane==='unit'||!focus&&isTower(choice))pane='build'
   const n=towerList().length
   write(modes[0],'장치 '+n+'대')
-  write(modes[1],'영웅 '+(allies.length-n)+'/'+heroRoster())
+  write(modes[1],'영웅 '+(allies.length-n)+'/'+heroLimit)
   for(const b of modes)b.setAttribute('aria-pressed',String(!fusion&&(pane===b.dataset.pane||pane==='unit'&&b===modes[0])))
   shell.dataset.pane=pane
   $('pShelf').hidden=pane!=='party'&&pane!=='build'
@@ -197,18 +197,64 @@ const mobile=(()=>{
   projection=r.width?r.height*16/(9*r.width):1
   paginate();positionPlacement()
  }
- // Scope gesture handling to battle. Leave stories, the atlas and the
- // browser's accessibility zoom outside play alone, including on iPad.
- for(const host of [shell,$('battle')]){
-  const block=e=>{if(e.cancelable)e.preventDefault()}
-  for(const event of ['gesturestart','gesturechange','dblclick'])host.addEventListener(event,block,{passive:false})
-  host.addEventListener('touchstart',e=>{
-   if(e.touches.length>1){
-    block(e)
-    if(handAim)stopBuilding()
-   }
-  },{passive:false})
+ // Include the header, dialog layer and gutters. Two contacts do not have
+ // to start on the same element. Restore browser zoom for reading and galleries.
+ const viewport=document.querySelector('meta[name=viewport]'),normalScale=viewport.content
+ const inBattle=()=>active&&!$('story').open&&!$('archive').open
+ let multi=false,start=null,lastTap=null
+ function resetTouches(){multi=false;start=lastTap=swipe=null}
+ function syncZoom(){
+  const fixed=inBattle(),root=document.documentElement
+  if(root.classList.contains('inBattle')===fixed)return
+  resetTouches()
+  root.classList.toggle('inBattle',fixed)
+  viewport.content=fixed?normalScale+', maximum-scale=1, user-scalable=no':normalScale
  }
+ const reading=new MutationObserver(syncZoom)
+ for(const node of [$('story'),$('archive')])reading.observe(node,{attributes:true,attributeFilter:['open']})
+ const capture={capture:true,passive:false}
+ const block=e=>{if(e.cancelable)e.preventDefault()}
+ for(const type of ['gesturestart','gesturechange','gestureend','dblclick','wheel']){
+  document.addEventListener(type,e=>{
+   if(inBattle()&&(type!=='wheel'||e.ctrlKey))block(e)
+  },capture)
+ }
+ // Safari may ignore the viewport limit. Intercept a pinch before it can
+ // fire a skill on release, or turn a sliding finger into a shop page change.
+ function pinch(e){
+  if(!multi&&e.touches.length<2)return false
+  if(!multi&&handAim)stopBuilding()
+  start=lastTap=swipe=null
+  multi=e.touches.length>0
+  block(e)
+  return true
+ }
+ document.addEventListener('touchstart',e=>{
+  if(!inBattle()||pinch(e))return
+  start=e.touches[0]
+ },capture)
+ document.addEventListener('touchmove',e=>{
+  if(!inBattle()||pinch(e))return
+  const p=e.touches[0]
+  if(start&&hypot(p.clientX-start.clientX,p.clientY-start.clientY)>12)start=lastTap=null
+ },capture)
+ document.addEventListener('touchend',e=>{
+  if(!inBattle()||pinch(e)||!start)return
+  const {clientX:x,clientY:y}=e.changedTouches[0],now=performance.now()
+  const tap=hypot(x-start.clientX,y-start.clientY)<=12
+  const repeat=tap&&lastTap&&now-lastTap.time<360&&hypot(x-lastTap.x,y-lastTap.y)<38
+  start=null
+  lastTap=tap?{x,y,time:now}:null
+  if(!repeat||!e.cancelable||e.defaultPrevented||e.target.closest('input,select,label'))return
+  // Prevent smart zoom without dropping the second tap used to buy a unit.
+  block(e)
+  const target=e.target.closest('button,canvas')
+  if(!target||target.disabled||!target.contains(document.elementFromPoint(x,y)))return
+  if(target===board)target.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true,cancelable:true}))
+  else target.click()
+ },capture)
+ document.addEventListener('touchcancel',resetTouches,true)
+ window.addEventListener('blur',resetTouches)
  phone.addEventListener('change',view)
  if(typeof ResizeObserver!=='undefined'){
   const observer=new ResizeObserver(resize);observer.observe(frame);observer.observe(board);observer.observe($('pPad'))
