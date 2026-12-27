@@ -1,0 +1,188 @@
+// Presentation time is independent of spawn, path, damage and cooldown clocks.
+// At 3× a hit still has a readable recoil and a full recovery.
+const combatArt=(()=>{
+ let time=0,reactions=new WeakMap(),strikes=[],falls=[],labels=[],banner=null
+ function reset(){
+  time=0;reactions=new WeakMap();strikes=[];falls=[];labels=[];banner=null
+  $('battleCue').hidden=true
+ }
+ function advance(dt){
+  time+=dt
+  for(const pool of [strikes,falls,labels]){
+   let count=0
+   for(const f of pool)if(time-f.at<f.life)pool[count++]=f
+   pool.length=count
+  }
+  if(banner){
+   const p=time-banner.at
+   if(p>=banner.life){$('battleCue').hidden=true;banner=null}
+   else{
+    const k=sat(p/.18),fade=sat((banner.life-p)/.35)
+    $('battleCue').style.opacity=min(k,fade)
+    $('battleCue').style.setProperty('--rise',(reducedMotion()?0:-12*(1-k)**2-5*(1-fade))+'px')
+   }
+  }
+ }
+ function announce(note,title,enemy){
+  const id=enemy?.id
+  const el=$('battleCue')
+  banner={at:time,life:id?2.1:1.52}
+  el.classList.toggle('nemesis',!!id)
+  // For entrances near the top edge, use the clear flank of the battlefield.
+  el.dataset.flank=enemy&&enemy.y<330?(enemy.x<480?'right':'left'):''
+  el.querySelector('small').textContent=note
+  el.querySelector('b').textContent=title
+  el.querySelector('.crest').replaceChildren(...(id?[pic(id)]:[]))
+  el.hidden=false;el.style.opacity=0
+ }
+ function startWave(){
+  announce(run.endless?'무한 모드':chapterName(chapterOf(stage.wave))+'  /  '+battleMap.map,
+   run.endless?'공세 '+run.round:'WAVE '+waveOf(stage.wave)+'  /  5')
+ }
+ function boss(e){
+  announce(e.ascended?'보스 각성  ·  2단계':'보스 출현',e.ascended?forms[e.id-61][0]:info(e.id)[0],e)
+ }
+ // Group a rapid volley into one readout per target. Stagger nearby
+ // captions, leaving space above health bars and away from the board edges.
+ function caption(e,amount,special,tint){
+  const previous=labels.find(f=>f.unit===e&&time-f.at<.23&&!f.special)
+  if(previous&&!special){previous.amount+=amount;return}
+  if(!special&&labels.length>=6)return
+  const x=min(890,max(70,e.x)),height=e.boss?130*bossSize(e):75
+  let y=max(47,e.y-height)
+  for(let n=0;n<3&&labels.some(f=>abs(f.x-x)<68&&abs(f.y-y)<22);n++)y-=24
+  if(y<28&&!special)return
+  if(labels.length>=8)labels.shift()
+  labels.push({at:time,life:special?.75:.51,unit:e,x,y:max(34,y),special,tint,amount})
+ }
+ function strike(e,id,from,amount,kind=''){
+  const armor=kind==='block'||kind==='break',broken=kind==='break',crit=kind==='crit'
+  const heavy=crit||broken||amount>=40||isHero(id)
+  const col=armor?'#8deaff':crit?'#ffbc4a':isHero(id)?hcols[heroIndex(id)]:isTower(id)?tcols[id-79]:gold
+  const dir=from?atan2(e.y-aimHeight(e)-(from.y-26),e.x-from.x):e.face===1?PI:0
+  const last=reactions.get(e)
+  if(heavy)sound.accent(e.x,broken,crit)
+  if(last&&time-last.at<.075&&!crit&&!broken&&(!heavy||last.heavy))return
+  const size=heavy?1.26:.8
+  const f={at:time,life:heavy?.32:.22,x:e.x,y:e.y-aimHeight(e),dir,col,size,heavy,armor,broken,seed:e.seq}
+  reactions.set(e,f)
+  if(strikes.length>=20)strikes.shift()
+  strikes.push(f)
+  if(broken||crit||amount>=1&&(heavy||e.boss||e.elite||e===mark))
+   caption(e,amount,broken?'방어 파괴':crit?'치명타':'',broken||crit?col:cream)
+ }
+ function react(e,hit){
+  const f=reactions.get(e)
+  if(!f||time-f.at>f.life){
+   if(!reducedMotion())c.translate(-hit*1.6*e.face,0)
+   return
+  }
+  if(reducedMotion())return
+  // Pressure arrives along the projectile's path. Plant the feet, lean
+  // away, then settle once through neutral. Bosses carry more inertia.
+  const p=(time-f.at)/f.life
+  const pulse=(p<.18?1-(1-p/.18)**3:cos((p-.18)*5)*(1-p)**2/.82**2)
+  const force=pulse*f.size*(e.boss?.29:f.armor?.45:1)
+  c.rotate(cos(f.dir)*force*.145)
+  c.translate(0,sin(f.dir)*force*3)
+ }
+ function fall(e){
+  if(e.boss){banner=null;$('battleCue').hidden=true}
+  if(e.treasure||e.egg||reducedMotion())return
+  const f=reactions.get(e)
+  if(falls.length>=7)falls.shift()
+  falls.push({e,at:time,life:e.boss?.78:.39,dir:f?cos(f.dir):-e.face,col:f?.col||gold})
+ }
+ function remnants(){
+  if(reducedMotion())return
+  for(const {e,at,life,dir,col} of falls){
+   const p=(time-at)/life,r=e.boss?2:1,z=mobile.projection
+   const frame=e.id===72?noxFrame(e):null
+   const art=fieldArtScale(z)
+   begin(e.x,e.y,0,frame?.x??art,frame?.y??art/z)
+   // The defeated rig tips from the feet, disappearing behind a rising
+   // curtain of embers. It has already left the targeting list.
+   if(e.boss){
+    begin(0,-36,0,1,.36)
+    c.globalAlpha=1-p
+    const r=110*(1-(1-p)**3)
+    el(0,0,r,r,null,gold,5*(1-p))
+    el(0,0,r*.86,r*.86,null,cream,2)
+    for(let k=0;k<14;k++){
+     begin(0,0,k*TAU/14)
+     poly('#ffdf8499',r*.45,-3,r*(1.1+.2*sin(k*3)),0,r*.45,3)
+     end()
+    }
+    end()
+   }
+   if(p<.68){
+    begin(0,0,dir*.52*p)
+    const y=-(p**2)*185*r
+    c.beginPath();c.rect(-240,-360,480,360+y);c.clip()
+    c.globalAlpha=(1-p/.68)**.72
+    unit(e.id,0,0,enemyScale(e),e.t+(e.id===7?0:e.seed),e.step,0,e.anim,e.face,0,1,0,e)
+    end()
+   }
+   begin(0,-22*r,0,r)
+   c.globalAlpha=1-p*p
+   halo(0,0,27+9*p,col,.38*(1-p))
+   for(let k=0;k<8;k++){
+    const a=k*2.4+e.seed,v=13+4*(k%4)
+    const x=cos(a)*v*(.48+p)+dir*12*p,y=sin(a)*12-64*p+31*p*p
+    begin(x,y,a+p*4)
+    const h=(k%3+2)*(1-p*.7)
+    poly(k%2?cream:col,-h*.52,0,0,-h*1.7,h*.52,0,0,h)
+    end()
+   }
+   end();end()
+  }
+ }
+ function sparks(f){
+  const p=(time-f.at)/f.life,reach=1-(1-p)**3
+  begin(f.x,f.y,f.dir,f.size,f.size/mobile.projection)
+  c.globalAlpha*=1-p
+  if(f.armor){
+   begin(0,0,PI/6)
+   for(let k=0;k<6;k++){
+    begin(0,0,k*PI/3)
+    const x=18+(f.broken?28:6)*reach
+    poly('#80dfff77',x,-9,x-6,0,x,9)
+    ln(white,1.6,x,-9,x,9)
+    end()
+   }
+   end()
+  }
+  halo(0,0,19*(1-p)+4,f.col,.4)
+  c.globalCompositeOperation='lighter'
+  if(p<.38)star(0,0,9*(1-p/.38),f.col,.43)
+  // A narrow exit fan and a shorter reverse spray follow the strike.
+  for(let k=0;k<(f.heavy?10:5);k++){
+   const a=sin(k*7+f.seed)*.93+(k%3===1?PI:0)
+   const d=(k%3===1?15:26)+9*sin(k*11)
+   const x=reach*d,y=sin(a)*9*p*p
+   begin(0,y,a)
+   const length=1+(1-p)*12
+   poly(f.col,x-length,0,x,-1.6,x+length*.6,0,x,1.6)
+   ln(cream,1.1,x-length*.43,0,x+length*.32,0)
+   end()
+  }
+  end()
+ }
+ function overlay(){
+  const still=reducedMotion()
+  if(!still)for(const f of strikes)sparks(f)
+  for(const f of labels){
+   const p=(time-f.at)/f.life
+   const pop=still?1:1+.18*sin(PI*sat(p*4))
+   const scale=pop*(mobile.enabled?1.26:1)
+   const note=f.special==='방어 파괴'?f.special:(f.special?f.special+' ':'')+Math.round(f.amount)
+   begin(f.x,f.y-(still?0:20*(1-(1-p)**2)),0,scale,scale/mobile.projection)
+   c.globalAlpha=sat((1-p)*3.5)
+   c.font='900 '+(f.special?18:16)+'px sans-serif';c.textAlign='center';c.textBaseline='middle'
+   c.strokeStyle='#140f20';c.lineWidth=4;c.strokeText(note,0,0)
+   c.fillStyle=f.tint;c.fillText(note,0,0)
+   end()
+  }
+ }
+ return {reset,advance,startWave,boss,strike,react,fall,remnants,overlay}
+})()

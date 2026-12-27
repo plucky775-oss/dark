@@ -373,10 +373,11 @@ function hero(id,t,p,move,wind,a,fast){
  const cloth=['#572415','#3c52a3','#561027','#461477','#0a5942','#233774'][i]
  const gait=humanGait(i,p,move,fast)
  const breath=sin(t*3+i*.62),bob=.78*breath*(1-.72*move)+gait.bob+wind*2.1+a*1.5
- const tilt=gait.lean+.11*a-.07*wind
+ const tilt=gait.lean+(heavy?.14:knight?.125:.11)*a-.092*wind
  const wide=heavy?1.3:knight?1.1:1
  const shoulder=heavy?-64:-73,hip=heavy?-39:-46
- const dx=(a*6-wind*2)+gait.shift
+ // Transfer weight over the front leg. The planted feet keep their anchors.
+ const dx=(a*(heavy?7:i===2||knight?8:5.5)-wind*(knight?4:3))+gait.shift
  rune(i,t,a,near)
  halo(0,-48,52,col,.19+.04*breath)
  angelWings(i,dx-3,shoulder+bob+7,t,move,wind,a)
@@ -442,7 +443,7 @@ function hero(id,t,p,move,wind,a,fast){
  function blade(x,y,angle,size,key){
   begin(x,y,angle)
   let tip=size*.69
-  if(a>.06){
+  if(a>.06&&!reducedMotion()){
    c.save()
    c.globalAlpha*=a*.75
    c.globalCompositeOperation='lighter'

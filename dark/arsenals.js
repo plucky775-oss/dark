@@ -70,7 +70,9 @@ function tower(id,t,ang,level,u){
  const i=id-79,l=level,col=tcols[i],side=towers[i][7],magic=i>=10||i===2,near=abs(c.getTransform().a)>1.9
  const lift=pivot(i,l),b=sin(t*2.47+i)
  const wind=u>=0&&u<.3?sin(PI*u/.3):0
- const f=sat((u-.3)/.7),kick=f>0?sin(PI*f**.55)*(1-f)**1.8:0
+ const f=sat((u-.3)/.7)
+ // Recoil peaks just after the shot, then the breech eases into battery.
+ const kick=reducedMotion()?0:(f<.105?stepEase(f/.105):(1-f)**3/.895**3)*(i===1||i===3||i===9?.92:.69)
  const count=burstCount(i,l),pulse=f>0?sin(PI*f)*(.65+.35*cos(f*count*TAU)):0
  const charge=wind+.68*pulse
  const s=(.84+.04*l),base=48+2.8*l,rot=atan2(sin(ang),abs(cos(ang))),facing=cos(ang)<0?-1:1
@@ -260,8 +262,16 @@ function flight(i,x,y,tx,ty,h,t,l,lane=0){
    for(let q=0;q<d*h;q+=4.5)el(q,0,2.7,(q%9===0?1.3:.69),null,steel,.76)
    end()
   }
+  if(arc&&!reducedMotion()){
+   // Trace the shell's actual parabola instead of extending the tangent.
+   for(let k=1;k<=6;k++){
+    const p=max(0,h-.045*k),q=min(h,p+.045)
+    ln(col+'88',power*(7-k)*.75,x+dx*p,y+dy*p-arc*sin(p*PI),x+dx*q,y+dy*q-arc*sin(q*PI))
+    if(!p)break
+   }
+  }
   begin(px,py,tangent,power)
-  if(i!==8)trail(-min(d*h+6,ids(i,4,5)?15:32),0,0,0,ids(i,4,5)?2:6,col)
+  if(i!==8&&!arc)trail(-min(d*h+6,ids(i,4,5)?15:32),0,0,0,ids(i,4,5)?2:6,col)
   halo(0,0,ids(i,4,5)?6:11,col,.77)
   if(i===0||i===8||i===11){
    if(i===11){

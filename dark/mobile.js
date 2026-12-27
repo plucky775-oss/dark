@@ -20,7 +20,7 @@ const mobile=(()=>{
   shell.hidden=!enabled
   if(enabled){
    const place=(name,...ids)=>ids.forEach(id=>move($(id),$(name)))
-   place('pTop','cash','hp','soundBox','pMenu')
+   place('pTop','cash','hp','guideKey','soundBox','pMenu')
    $('pTop').prepend($('pMenu'))
    move(field,frame);move($('msg'),frame)
    place('pStatus','king','incident','marked','huntPanel','signalPanel')
@@ -174,9 +174,9 @@ const mobile=(()=>{
   if(shell.classList.contains('drafting')!==!!run.draft)shell.classList.toggle('drafting',!!run.draft)
  }
  const readable=node=>Array.from(node.childNodes,n=>n.textContent.trim()).filter(Boolean).join('  ')
- function showMenu(){
+ function showMenu(browsing=false){
   closeSupport()
-  if(blastAim||handAim)stopBuilding()
+  if(!browsing&&(blastAim||handAim))stopBuilding()
   const intel=$('pIntel')
   intel.replaceChildren()
   const notes=enabled?$('shop').querySelectorAll('.pairGuide,.unlockGoal,.routeInfo,h3:not(:first-child),p'):[]
@@ -187,7 +187,7 @@ const mobile=(()=>{
   showAutoSetting();updateOrders()
   sound.stop();menu.showModal();menu.scrollTop=0
  }
- $('pMenu').onclick=showMenu
+ $('pMenu').onclick=()=>showMenu()
  $('pClose').onclick=()=>menu.close()
  $('pAtlas').onclick=()=>{menu.close();openAtlas(battleMap.wave)}
  $('pGallery').onclick=()=>{menu.close();switchView(false)}
@@ -268,5 +268,5 @@ const mobile=(()=>{
   const observer=new ResizeObserver(resize);observer.observe(frame);observer.observe(board);observer.observe($('pPad'))
  }
  window.addEventListener('resize',resize)
- return {reset,view,sync,status,get projection(){return projection},get enabled(){return enabled},get menuOpen(){return menu.open}}
+ return {reset,view,sync,status,showMenu,get projection(){return projection},get enabled(){return enabled},get menuOpen(){return menu.open}}
 })()

@@ -64,7 +64,7 @@ function spawn(id,d=0,extra=false,entry=null,lane=entry?.lane??0){
  if(id===59)e.ahead=new Set(foes.filter(f=>alongRoad(e,f)&&roadDelta(f,e)>0).map(f=>f.seq))
  e.flying=airborne(e);foes.push(e)
  discoveries.add('enemies',id)
- if(boss)sound.cue('roar',x,.8,.84+(id%5)*.07)
+ if(boss){sound.cue('roar',x,.8,.84+(id%5)*.07);combatArt.boss(e)}
  if(id===72)phaseChange(e)
  if(ids(id,1,3,7,9,15,16,28,33,42,43,44,46,54,56,58,62,67,70,72))emit(id,e)
  return e
@@ -93,6 +93,7 @@ function perish(e,suicide=false,blast=null){
   return
  }
  e.gone=true;e.hp=0;refund(e)
+ if(!suicide)combatArt.fall(e)
  if(e.hunt)settleHunt(e,!suicide)
  if(e.banner&&!suicide)breakBanner(e)
  if(blast)noteBlastKill(blast)
@@ -185,7 +186,7 @@ function damage(e,amount,id,origin=null,flags={}){
   }
   if(i===3&&e.first){e.first=false;proc(e);return false}
   if(e.armor>0){
-   if(hit){sound.cue('shield',e.x);e.armor--;emit(63,e,e,.61,'block')}
+   if(hit){sound.cue('shield',e.x);e.armor--;combatArt.strike(e,id,origin,0,e.armor?'block':'break');emit(63,e,e,.61,'block')}
    return false
   }
   if(flags.burn){
@@ -226,7 +227,8 @@ function damage(e,amount,id,origin=null,flags={}){
    if(!e.shield||amount>e.shield)sound.hit(id,e.x,origin?.lvl)
   }
  }
- if(e.shield>0){let block=min(amount,e.shield);e.shield-=block;amount-=block}
+ const shielded=e.shield>0
+ if(shielded){let block=min(amount,e.shield);e.shield-=block;amount-=block}
  if(i===26&&e.first&&!e.extra){
   e.first=false;let copy=spawn(26,max(0,e.d-22),true,null,e.lane)
   copy.max=copy.hp=max(1,Math.round(e.max*.2));proc(e,copy)
@@ -238,6 +240,10 @@ function damage(e,amount,id,origin=null,flags={}){
   e.tickHP=e.hp;e.tickAt=clock;e.tickTint=flags.burn?'#ffab43':'#c7ff6c'
  }
  if(e.grove)amount=min(amount*.10,max(0,e.hp-e.grove.floor))
+ if(!flags.dot){
+  const kind=shielded?(e.shield>0?'block':'break'):flags.critical?'crit':''
+  if(kind||amount>0)combatArt.strike(e,id,origin,amount,kind)
+ }
  e.hp-=amount;e.hit=.16
  if(e.boss&&!e.ascended&&e.hp<=e.max*.5){
   e.hp=max(1,e.hp)

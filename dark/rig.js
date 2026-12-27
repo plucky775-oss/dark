@@ -64,11 +64,22 @@ function stride(q){
 }
 const cols=('77cf16 f56a23 c37a3c 9e43cb 885526 8391b8 f7a334 8b573b e31552 b39d94 ff642b ffa30a 22beff fa64bf 18b7aa 16d6ac 9b32c9 147593 ebd8ab 4185c7 f24717 6c466a f98a18 c44b22 7c3840 b67538 423b53 81849a 73a82c 6f647c 9e38ff 2287ff 7944ad 585088 922cde f5b72d bf4332 ad763b db8e27 aa7337 25bb74 0fba88 34d693 06a370 80c325 f8bc39 f6b836 fff1b4 fffbdf e99232 e9faff 4ac6fb 5a95e1 569ffa cceaff 49417a 592886 733673 593478 42385e 915632 917968 ea375f 166079 b32627 c1471e 5c2899 c28835 19ad87 f2b532 a9e7fc 43345f').split(' ').map(x=>'#'+x)
 const ids=(i,...a)=>a.includes(i)
+// Arms accelerate through release and settle more slowly than the wind-up.
+// The release apex (~.42) tracks the hero projectile's .31s delay at 1.3×.
+function attackPose(id,u){
+ if(u<0||u>=1)return [0,0]
+ const apex=id===73?.45:id===76?.395:.42
+ const draw=id===76?.2:id===78?.265:.24
+ const wind=u<draw?stepEase(u/draw):1-stepEase((u-draw)/(apex-draw))
+ const strike=u<apex?stepEase((u-draw)/(apex-draw)):1-stepEase((u-apex)/(1-apex))
+ return [wind,strike]
+}
 function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=null){
  let u=attack,wind=u>=0&&u<.4?sin(PI*u/.4):0,a=u>=.28&&u<=1?pow(sin(PI*pow((u-.28)/.72,.58)),2):0
+ if(humanHero(id)&&!reducedMotion())[wind,a]=attackPose(id,u)
  begin(x,y,0,size)
  shadow(0,1,id>=73?24:30,.58)
- c.translate(-hit*4*face,0)
+ if(stateData&&id<=72)combatArt.react(stateData,hit)
  if(isTower(id))tower(id,t,ang,level,u)
  else {
   c.scale(face,1)
@@ -95,6 +106,6 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
    end()
   }
  }
- if(hit>0)halo(0,-31,39,'#ff5341',hit*.8)
+ if(hit>0)halo(0,-31,39,'#ff7642',hit*(reducedMotion()?.22:.56))
  end()
 }

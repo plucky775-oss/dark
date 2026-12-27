@@ -1444,3 +1444,32 @@ body:has(#confirmAction[open]){overflow:hidden}
  #pSummary .deviceStats{display:inline;font-size:11px}
  #pSummary .gunStats{font-size:11px}
 }
+
+/* Keep the title inside the battlefield and leave taps on the road available. */
+#battleCue{--accent:#ffdb89;--wash:#433423f2;position:absolute;top:5%;left:50%;transform:translate(-50%,var(--rise,0));display:flex;align-items:center;justify-content:center;gap:11px;min-width:min(315px,80%);width:max-content;max-width:95%;padding:7px 38px;pointer-events:none;z-index:3;color:#fff4d7;background:linear-gradient(90deg,transparent,#11172bf5 14%,var(--wash),#11172bf5 86%,transparent);text-shadow:0 2px 4px #050713;line-height:1.28;text-align:center}
+#battleCue.nemesis{--accent:#ffbd92;--wash:#611924f5}
+#battleCue::before,#battleCue::after{content:'';position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent 1%,var(--accent) 36%,white,var(--accent) 64%,transparent 99%)}
+#battleCue::after{top:auto;bottom:0}
+#battleCue small,#battleCue b{display:block}
+#battleCue small{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:1px}
+#battleCue b{margin-top:2px;font:900 21px/1.32 "Noto Serif CJK KR",serif;letter-spacing:1px}
+#battleCue .crest:empty{display:none}
+#battleCue .crest .pic{display:block;border:1px solid var(--accent);border-radius:50%;width:50px;height:50px;box-shadow:0 0 18px #ff523666}
+#pocket #battleCue{min-width:min(245px,80%);padding:4px 22px;gap:7px;top:3%}
+#pocket #battleCue small{font-size:10px}
+#pocket #battleCue b{font-size:15px}
+#pocket #battleCue .crest .pic{width:38px;height:38px}
+@media(prefers-reduced-motion:no-preference){
+ #outcome.victory[open]{animation:arrival .35s .42s both}
+ #outcome.victory[open]::backdrop{animation:victoryFade .55s .22s both}
+ #outcome.victory[open] #seal i{animation-delay:calc(.42s + var(--d))}
+ #outcome.victory[open] #rewards>div{animation-delay:.62s}
+}
+@keyframes victoryFade{from{opacity:0}to{opacity:1}}
+#battleCue[data-flank=left]{left:2%;transform:translateY(var(--rise,0))}
+#battleCue[data-flank=right]{left:auto;right:2%;transform:translateY(var(--rise,0))}
+@media(max-width:520px){
+ #pocket #battleCue.nemesis{min-width:0;padding:4px 15px;gap:5px}
+ #pocket #battleCue.nemesis b{font-size:13px;letter-spacing:0}
+ #pocket #battleCue .crest .pic{width:30px;height:30px}
+}

@@ -55,17 +55,17 @@ function contact(s){
  let targets=radius?foes.filter(v=>v.hp>0&&gap({x,y},v)<=radius):[e]
  for(let v of targets){
   if(v.hp<=0)continue
-  let amount=s.power
-  if(i===9&&v.hp<=.3*v.max||i===4&&s.lane===burstCount(i,l)-1&&v.shield>0)amount*=2
+  let amount=s.power,critical=i===9&&v.hp<=.3*v.max
+  if(critical||i===4&&s.lane===burstCount(i,l)-1&&v.shield>0)amount*=2
   if(i===5&&(v.fire>0||v.ailments?.[10]))amount*=1.5
   if(i===0&&s.origin){
    const gun=s.origin
    gun.streak=gun.lastVictim===v.seq?(gun.streak+1)%4:1
    gun.lastVictim=v.seq
-   if(!gun.streak){amount*=2;emit(99,v,v,.52,'strike')}
+   if(!gun.streak){critical=true;amount*=2;emit(99,v,v,.52,'strike')}
   }
   if(!damage(v,amount,s.id,s.origin,{
-    direct:!radius&&!(s.from||ids(i,3,14)&&s.lane),chain:i===2&&!!s.from
+    critical,direct:!radius&&!(s.from||ids(i,3,14)&&s.lane),chain:i===2&&!!s.from
   }))continue
   if(i===0&&l>=3)debuff(v,'slow',2)
   if(i===1&&nearBy({x,y},v,36)||i===19)v.cracked=i===1?3:4

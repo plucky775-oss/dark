@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스 · The Last Light</title>
-<meta name="version" content="1.31.2">
+<meta name="version" content="1.32.0">
 <meta name="theme-color" content="#0b101d">
 <meta name="apple-mobile-web-app-title" content="다크 디펜스">
 <link rel="icon" type="image/png" sizes="48x48" href="./dark/icons/nox-48.png?v=278b3e4df525">
@@ -7,12 +7,14 @@
 <meta name="description" content="영웅 13명과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <link rel="manifest" href="./manifest.webmanifest?v=3a755675e640">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=040b3683147f">
+<link rel="stylesheet" href="./dark/ui.css?v=da6f55c06929">
+<link rel="stylesheet" href="./dark/guide.css?v=06d8d3018019">
 <body>
 <header><div class="bar">
 <img class="gameIcon" width="55" height="55" alt="" src="./dark/icons/nox-180.png?v=fc28662da469">
 <div class="title">다크 디펜스<small>The Last Light</small></div>
 <nav><button disabled id="world" class="sel">전장 도감</button><button disabled id="show">유닛 도감</button><button disabled id="storyShelf" aria-haspopup="dialog">이야기</button><button disabled id="fight">전투</button></nav>
+<button id="guideKey" disabled aria-label="전투 튜토리얼" aria-haspopup="dialog" aria-controls="guide" title="전투 튜토리얼"><b aria-hidden="true">?</b><span>튜토리얼</span></button>
 <div id="soundBox">
  <button id="soundButton" aria-label="소리 설정" title="소리 설정" aria-expanded="false" aria-controls="soundPanel">
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -119,6 +121,7 @@
 </div>
 <div class="stage field">
  <canvas id="map" width="1536" height="864"></canvas>
+ <div id="battleCue" role="status" hidden><i class="crest"></i><span><small></small><b></b></span></div>
  <div id="discovery" role="status" hidden><div></div><span><small></small><b></b></span></div>
  <div id="msg" role="status"></div>
  <div id="placement" role="group" aria-label="유닛 배치" hidden>
@@ -192,6 +195,27 @@
  <div id="pOptions"><button id="bonuses">공세 강화</button><button id="eventBook">돌발 사건</button><button id="infinity">∞ 무한 모드</button></div>
  <div id="results" hidden></div><div id="pIntel"></div><small id="record"></small>
 </dialog>
+<dialog id="guide" aria-label="전투 튜토리얼">
+ <section id="guideHome">
+  <div class="guideHero">
+   <div><small>다크 디펜스</small><h2>전투 튜토리얼</h2></div>
+   <button class="guideExit" aria-label="튜토리얼 닫기">×</button>
+  </div>
+  <div id="guideIntro">
+   <h3>첫 전투, 함께 해 볼까요?</h3>
+   <p>반짝이는 곳을 따라 쇠뇌 한 대와 영웅 한 명을 배치해요. 지금 가진 300 G면 충분해요.</p>
+   <button class="prime" id="guideStart">첫 전투 따라 하기</button>
+   <button class="guideExit">혼자 해 볼게요</button>
+  </div>
+  <div id="guideTopics"></div>
+ </section>
+ <button id="guideSpot" hidden></button>
+ <section id="guideTip" hidden>
+  <div class="guideRow"><button id="guideList">목록</button><span id="guideCount"></span><button class="guideExit" aria-label="안내 끝내기">×</button></div>
+  <div id="guideCopy" aria-live="polite" aria-atomic="true"><h3></h3><p></p></div>
+  <div class="guideRow"><div id="guideTrack"></div><button id="guideBack">이전</button><button id="guideNext" class="prime">다음</button></div>
+ </section>
+</dialog>
 <dialog id="confirmAction" aria-labelledby="actionTitle" aria-describedby="actionDetail">
  <form method="dialog">
   <div class="actionHead"><i class="spark" aria-hidden="true"></i><span id="actionLabel"></span></div>
@@ -239,39 +263,41 @@
  <div class="resultActions"><button id="inspect">전장 보기</button><button id="advance" autofocus class="prime"></button></div>
 </dialog>
 <script defer src="./dark/campaign.js?v=c301f91b9847"></script>
-<script defer src="./dark/rig.js?v=f7c58d627f49"></script>
-<script defer src="./dark/legends.js?v=4b8eb820a567"></script>
+<script defer src="./dark/rig.js?v=bd003f224c78"></script>
+<script defer src="./dark/legends.js?v=930045d6f3ea"></script>
 <script defer src="./dark/aurel.js?v=a56783d776c5"></script>
 <script defer src="./dark/monsters.js?v=62bc2f2cccd7"></script>
 <script defer src="./dark/nox.js?v=8ec1c4db2173"></script>
-<script defer src="./dark/arsenals.js?v=c6094eb5964f"></script>
+<script defer src="./dark/arsenals.js?v=22f559ee5aa1"></script>
 <script defer src="./dark/terrain.js?v=69320c3269ce"></script>
 <script defer src="./dark/weather.js?v=d8482aebc84a"></script>
-<script defer src="./dark/sounds.js?v=06835e9cd190"></script>
-<script defer src="./dark/ui.js?v=e4aa18936080"></script>
+<script defer src="./dark/sounds.js?v=5d7b1807b27b"></script>
+<script defer src="./dark/ui.js?v=7dadd56de414"></script>
 <script defer src="./dark/campaignPlay.js?v=40662c9ff10d"></script>
 <script defer src="./dark/progression.js?v=88b7a63fb18d"></script>
 <script defer src="./dark/routes.js?v=2a3b216c484c"></script>
 <script defer src="./dark/hexes.js?v=606e8354daac"></script>
 <script defer src="./dark/advancement.js?v=b75d7adfb730"></script>
-<script defer src="./dark/encounters.js?v=b813c1181f22"></script>
+<script defer src="./dark/encounters.js?v=d1ab5bee6269"></script>
 <script defer src="./dark/duel.js?v=1ef8ab662e3c"></script>
 <script defer src="./dark/theater.js?v=420065bddc59"></script>
-<script defer src="./dark/powers.js?v=38ddde80a25d"></script>
+<script defer src="./dark/powers.js?v=7f95938130e3"></script>
 <script defer src="./dark/magic.js?v=f0fe0d64393b"></script>
-<script defer src="./dark/fire.js?v=3bd78b740717"></script>
+<script defer src="./dark/fire.js?v=01e232b1010a"></script>
 <script defer src="./dark/fieldcraft.js?v=1ca5bdc5f0e7"></script>
 <script defer src="./dark/detonation.js?v=ef0a2dc50d0b"></script>
 <script defer src="./dark/divine.js?v=9bbe313f0e63"></script>
-<script defer src="./dark/game.js?v=1ab6f9c8913c"></script>
+<script defer src="./dark/combatArt.js?v=d862259a619b"></script>
+<script defer src="./dark/game.js?v=b8cb51da2bc4"></script>
 <script defer src="./dark/tactics.js?v=783f6477f77a"></script>
-<script defer src="./dark/atlas.js?v=92911d9e6a36"></script>
+<script defer src="./dark/atlas.js?v=2307ba3412f2"></script>
 <script defer src="./dark/council.js?v=5bb68ac44b68"></script>
 <script defer src="./dark/orders.js?v=9a77995ed408"></script>
 <script defer src="./dark/boardUI.js?v=ce35309d39ce"></script>
 <script defer src="./dark/blastArt.js?v=ca907abd0c96"></script>
 <script defer src="./dark/divineArt.js?v=281a49220083"></script>
-<script defer src="./dark/mobile.js?v=84e75a0660d8"></script>
+<script defer src="./dark/mobile.js?v=78423f881d07"></script>
 <script defer src="./dark/fusionBook.js?v=5822f7188d72"></script>
 <script defer src="./dark/story.js?v=f2f465041fbd"></script>
+<script defer src="./dark/guide.js?v=682cb7a46ddf"></script>
 </body></html>
