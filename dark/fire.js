@@ -1,7 +1,11 @@
 // Salvos use the same travel time and visual parts as the gallery.
+const overdriveRate=u=>u.overdrive>clock?1.4:1
+const followUpScale=i=>i===19?.52:1
+const shotPower=u=>powerAt(u.id-79,u.lvl)*(u.salvoUntil>clock?1.65:1)
+const shotInterval=i=>towers[i][3]/rapidRate()*(run.gift===2?.91:1)*(run.haste>0?.70:1)
 function fireTower(u,target,near){
- const i=u.id-79,l=u.lvl,power=powerAt(i,l)*(u.salvoUntil>clock?1.65:1),d=towers[i][9],duration=animDuration(i)
- u.cd=towers[i][3]/rapidRate()*(run.gift===2?.91:1)*(run.haste>0?.70:1);u.anim=0
+ const i=u.id-79,l=u.lvl,power=shotPower(u),d=towers[i][9],duration=animDuration(i)
+ u.cd=shotInterval(i);u.anim=0
  const h=pivot(i,l)*turretSize(u),reach=muzzle(i,l)*turretSize(u)
  if(ids(i,14,17))u.beat=((u.beat||0)+1)%3
  let a=u.ang
@@ -31,7 +35,7 @@ function fireTower(u,target,near){
   let list=[target,...near.filter(v=>v!==target&&(i===6||i===19||abs(atan2(sin(atan2(v.y-u.y,v.x-u.x)-a),cos(atan2(v.y-u.y,v.x-u.x)-a)))<.67))]
   let n=burstCount(i,l)
   for(let k=0;k<n;k++){
-   shot(i===4||i===19?target:list[k%list.length],k+(i===5&&n===3?1:0),i===19&&k?.52:1,k*(i===4?.078:i===5?0:i===6?.13:.22))
+   shot(i===4||i===19?target:list[k%list.length],k+(i===5&&n===3?1:0),k?followUpScale(i):1,k*(i===4?.078:i===5?0:i===6?.13:.22))
   }
  }else if(i===17){
   let list=[target,...near.filter(e=>e!==target)]

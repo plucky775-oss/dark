@@ -166,7 +166,7 @@ function masterIndex(u){
  return masterworks.findIndex(({pair})=>pair[0]===min(a,b)&&pair[1]===max(a,b))
 }
 const masterOf=u=>masterworks[masterIndex(u)]
-const forgeName=u=>masterOf(u)?'✦ '+masterOf(u).name:designs[u.design][0]
+const forgeName=u=>masterOf(u)?.name||designs[u.design][0]
 const masterForDesign=d=>masterworks.find(m=>forgeType({id:m.pair[0]},{id:m.pair[1]})===d)
 const mastered=m=>!!m&&discoveries.has('masters',masterworks.indexOf(m))&&m.pair.every(available)
 const masterClue=m=>{

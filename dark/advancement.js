@@ -143,10 +143,12 @@ function triggerCore(u){
  pulseCore(u,target,near,true)
  return true
 }
+const pulseInterval=4
+const coreTier=u=>u.lvl+u.core.lvl
+const pulsePower=u=>coreTier(u)*designs[u.design][8]
 function pulseCore(u,target,near,manual){
- const style=u.design,[name,,color,,,,,spell,scale,limit]=designs[style]
- const tier=u.lvl+u.core.lvl
- const power=tier*scale*(manual?4.5:1)
+ const style=u.design,[name,,color,,,,,spell,,limit]=designs[style]
+ const tier=coreTier(u),power=pulsePower(u)*(manual?4.5:1)
  const radius=manual?154:style===5?116:90
  const others=near.filter(v=>v!==target&&live(v)&&(ids(style,0,3,4,12)||nearBy(v,target,radius)))
  const targets=[target,...others].slice(0,limit+(manual?2:0))
@@ -254,14 +256,14 @@ function buySalvo(u){
 function extraVolley(a,e,near,dt){
  const b=a.core
  if(!b)return
- b.cd-=dt*(a.overdrive>clock?1.4:1);a.flare-=dt
+ b.cd-=dt*overdriveRate(a);a.flare-=dt
  if(!e)return
  if(b.cd<=0){
   b.ang=atan2(e.y-a.y+24,e.x-a.x)
   fireTower(b,e,near)
  }
  if(a.flare>0)return
- a.flare=4
+ a.flare=pulseInterval
  a.pulses=min(corePulses,(a.pulses||0)+1)
  pulseCore(a,e,near,false)
 }

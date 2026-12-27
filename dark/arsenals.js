@@ -30,7 +30,30 @@ const aimed=i=>i<11&&!ids(i,2,7)
 const muzzle=(i,l)=>[31,26,16,35,30,26,24,12,33,36,24,13,16,14,15,12,14,12,12,10][i]*(.84+.04*l)
 const animDuration=i=>min(.96,towers[i][3]*.94)
 const burstCount=(i,l)=>i===4?(l===5?4:3):i===5?(l>=3?5:3):i===6?(l>=4?3:2):i===19&&l>=4?2:1
-function statText(i,l){let n=burstCount(i,l);return '피해 '+powerAt(i,l)+(n>1&&i!==19?' × '+n:'')+'　·　'+towers[i][3]+'초 간격　·　사거리 '+towers[i][4]+'칸'}
+// The unit book always describes the unmodified weapon. The shop, placement
+// preview and deployed units use the same range as combat targeting.
+const baseReach=u=>max(towers[u.id-79][4],u.core?towers[u.core.id-79][4]:0)
+const statNumber=n=>Number(n.toFixed(2))
+const rangeTiles=u=>statNumber(range(u)/48)+'칸'
+const rangeText=u=>'사거리 '+rangeTiles(u)
+function attackText(i,l,u=null,host=u){
+ const n=burstCount(i,l),power=u?shotPower(u):powerAt(i,l)
+ const extra=n<2?'':i===19?' + '+statNumber(power*followUpScale(i)):' × '+n
+ const seconds=u?shotInterval(i)/overdriveRate(host):towers[i][3]
+ return '피해 '+statNumber(power)+extra+' · '+statNumber(seconds)+'초 간격'
+}
+function statText(i,l,u=null){
+ return attackText(i,l,u)+' · '+(u?rangeText(u):'사거리 '+towers[i][4]+'칸')
+}
+function fusionStats(u,battle=false){
+ // The weapons have independent levels and cooldowns, but use one targeting circle.
+ const rows=[u,u.core].map(gun=>{
+  const attack=attackText(gun.id-79,gun.lvl,battle?gun:null,u)
+  return '<div class="gunRow"><span>'+info(gun.id)[0]+' Lv.'+gun.lvl+'</span><span>'+attack+'</span></div>'
+ })
+ const reach=battle?rangeText(u):'사거리 '+baseReach(u)+'칸'
+ return '<div class="gunStats">'+rows.join('')+'<div class="gunRow shared"><span>공통 '+reach+'</span><span>합체 기술 피해 '+pulsePower(u)+' · '+pulseInterval+'초 간격</span></div></div>'
+}
 // All parts have rigid pivots. The halo, turret, wheels and side housings
 // have independent motion, while the pedestal stays planted.
 function forgePart(key,j,x,y,w,h=w,ax=.5,ay=.5){

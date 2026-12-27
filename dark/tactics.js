@@ -119,7 +119,7 @@ function refreshPlacement(){
  const id=anchor.id,cost=priceOf(id),action=isHero(id)?'출격':'설치'
  const warning=anchor.problem||(coins<cost?(cost-coins)+' G 부족':'')
  anchor.link=anchor.problem?null:linkPreview(anchor)
- const text=(anchor.cell?anchor.cell+' · ':'')+info(id)[0]+' · 사거리 '+Number((range(anchor)/48).toFixed(2))+'칸'+(anchor.link?' · '+(anchor.link.paths.length?anchor.link.name+' 가능':'공통 사거리 없음'):'')
+ const text=(anchor.cell?anchor.cell+' · ':'')+info(id)[0]+' · '+rangeText(anchor)+(anchor.link?' · '+(anchor.link.paths.length?anchor.link.name+' 가능':'공통 사거리 없음'):'')
  if(note.textContent!==text)note.textContent=text
  const label=warning||action+'  '+cost+' G'
  if(ok.textContent!==label)ok.textContent=label
@@ -302,6 +302,7 @@ function bossLabel(e){
  return powerNames[e.id]+'　'+Math.ceil(max(0,e.cd))+'초'
 }
 function updateMeters(){
+ refreshTowerStats()
  updateTime()
  updateOrders()
  let boss=foes.find(e=>e.boss&&live(e))
@@ -365,5 +366,5 @@ board.onpointermove=e=>{
 }
 board.onpointerleave=()=>{hoverCell=cursor=null}
 window.addEventListener('keydown',e=>{
- if(active&&!$('archive').open&&!$('story').open&&!$('council').open&&e.key==='Escape'&&(handAim||blastAim||fusion||anchor||quickUnit||choice<0||castHero||run.ops.armed>=0))stopBuilding()
+ if(active&&!actionDialog.open&&!$('archive').open&&!$('story').open&&!$('council').open&&e.key==='Escape'&&(handAim||blastAim||fusion||anchor||quickUnit||choice<0||castHero||run.ops.armed>=0))stopBuilding()
 })

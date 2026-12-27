@@ -34,7 +34,7 @@ function syncBlastButton(){
   const load=$('salvo')
   if(load){
    const active=max(salvoLeft(focus),focus.core?salvoLeft(focus.core):0),wait=salvoWait(focus)
-   const label=active?'결전탄 '+active+'초':wait?'대기 '+wait+'초':'결전탄 '+salvoPrice+'G'
+   const label=active?'결전탄 '+active+'초':wait?'대기 '+wait+'초':'결전탄 '+salvoPrice+' G'
    if(load.textContent!==label)load.textContent=label
    load.classList.toggle('charged',!!active)
    const disabled=!canSalvo(focus)

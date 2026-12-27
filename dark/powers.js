@@ -457,11 +457,11 @@ function heroCast(u,at){
   if(id===78&&damage(f,120,id,u,{direct:false}))debuff(f,'freeze',f.wet>0?3.5:2.5)
  }
 }
+const rangeScale=()=>perk(4)?1.07:1
+const towerRangeScale=()=>rangeScale()*(run.gift===1?1.12:1)*(run.gear===3?1.08:1)
 function range(u){
- const scale=perk(4)?1.07:1
- if(isHero(u.id))return 144*scale
- const reach=max(towers[u.id-79][4],u.core?towers[u.core.id-79][4]:0)
- return reach*48*scale*(run.gift===1?1.12:1)*(run.gear===3?1.08:1)*(u.ink>0?.7:1)
+ if(isHero(u.id))return 144*rangeScale()
+ return baseReach(u)*48*towerRangeScale()*(u.ink>0?.7:1)
 }
 function aim(u,near){
  if(near.includes(mark)){
@@ -481,7 +481,7 @@ function aim(u,near){
 function allyStep(u,dt){
  if(repairing(u)){repairAlly(u);if(repairing(u))return}
  u.t+=dt;u.anim+=dt*(isTower(u.id)?1/animDuration(u.id-79):1.3)
- u.burst=max(0,(u.burst||0)-dt);u.stun-=dt;u.move-=dt;u.ink-=dt;u.skill=max(0,u.skill-dt*chargeRate());u.cd-=dt*(u.overdrive>clock?1.4:1)
+ u.burst=max(0,(u.burst||0)-dt);u.stun-=dt;u.move-=dt;u.ink-=dt;u.skill=max(0,u.skill-dt*chargeRate());u.cd-=dt*overdriveRate(u)
  if(u.dest){
   let d=gap(u,u.dest),s=min(d,158*dt)
   if(d<1){Object.assign(u,u.dest);u.dest=null}

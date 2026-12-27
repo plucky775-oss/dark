@@ -20,7 +20,7 @@ function crest(k,col){
  return '<svg viewBox="0 0 44 44" aria-hidden="true" style="color:'+col+'"><path d="M22 1L41 12V32L22 43L3 32V12Z" fill="currentColor" opacity=".11"/><path d="M22 1L41 12V32L22 43L3 32V12Z" fill="none" stroke="currentColor" opacity=".62"/><path d="'+icons[k]+'" transform="translate(6 6)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 }
 // Only rebuild the buttons when the offer changes so taps and focus survive frames.
-const perkBrief=['장치 피해 +7%','영웅 피해 +18%','즉시 +75 G','내구도 +3','사거리 +7%','정예·보스 +14%','스킬 충전 +25%','둔화 적 등 +16%','장치 공속 +7%','결정 근처 +24%','봉쇄 시간 −35%','조합 +70% · 30 G']
+const perkBrief=['장치 피해 +7%','영웅 피해 +18%','즉시 +75 G','내구도 +3','사거리 +7%','정예·보스 +14%','스킬 충전 +25%','둔화 적 등 +16%','장치 공속 +7%','결정 근처 +24%','봉쇄 시간 −35%','조합 +70% · 30 G']
 let displayedOffer
 function showAutoSetting(){
  $('pAuto').textContent='자동 강화 '+(handsFree?'켜짐':'꺼짐')
@@ -84,11 +84,11 @@ function openCouncil(tab){
   footer.textContent=run.perks.length?'이번 스테이지에 선택한 강화입니다.':'선택할 수 있는 강화 목록입니다. 영웅을 배치하면 영웅 전용 강화도 등장합니다.'
  }else if(tab==='training'){
   const ready=state==='ready'
-  $('cTitle').textContent='영구 특성　✦ '+freePoints()+'점'
+  $('cTitle').innerHTML='영구 특성　'+sparkIcon+freePoints()+'점'
   $('lead').textContent='웨이브별 최고 별 1개당 1점, 각 웨이브에서 2차 공세 이후 처음 패배하면 1점을 더 받습니다. 전투 전에 무료로 다시 배분할 수 있습니다.'
   for(let i=0;i<traits.length;i++){
    const [name,detail,step,k]=traits[i],n=training.levels[i],price=costAt(n),unit=i===4?' G':'%'
-   const b=card(k,name+'　'+n+' / 5',detail+' +'+step*n+unit+(n<5?'  →  +'+step*(n+1)+unit:''),n>=5?'최고 단계':'✦ '+price+'점',()=>{
+   const b=card(k,name+'　'+n+' / 5',detail+' +'+step*n+unit+(n<5?'  →  +'+step*(n+1)+unit:''),n>=5?'최고 단계':sparkIcon+price+'점',()=>{
     if(study(i)){openCouncil('training');$('choices').children[i].focus()}
    },!ready||n>=5||freePoints()<price)
    b.dataset.trait=i
@@ -151,12 +151,12 @@ function openCouncil(tab){
   if(state!=='ready'||run.resumed)footer.textContent='새 스테이지를 준비할 때 장비를 바꿀 수 있습니다.'
  }else if(tab==='codex'){
   $('cTitle').textContent='합체 도감 · 15종'
-  $('lead').textContent='남길 장치에서 합체 80G를 누르고 빛나는 이웃 장치를 고르세요. 1레벨부터 가능하며 낮은 쪽부터 강화됩니다. 두 무기가 함께 사격하고 4초마다 합체 기술을 씁니다. 5회 충전되면 장치를 눌러 증폭하세요. 자폭은 두 장치 모두 설치 후 10초가 지나면 가능합니다.'
+  $('lead').textContent='남길 장치에서 합체 80 G를 누르고 빛나는 이웃 장치를 고르세요. 1레벨부터 가능하며 낮은 쪽부터 강화됩니다. 두 무기가 함께 사격하고 4초마다 합체 기술을 씁니다. 5회 충전되면 장치를 눌러 증폭하세요. 자폭은 두 장치 모두 설치 후 10초가 지나면 가능합니다.'
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">신의 손길 · 60초마다</h3><p>전장을 누른 채 조준하고 손을 떼세요. 반경 2.5칸 안의 일반 적에게 최대 체력의 80%, 정예에게 50%, 보스에게 8% 피해를 줍니다. 보호막이 먼저 피해를 받습니다.</p><p>장치는 50%, 합체 장치는 35%, 영웅은 40%를 잃습니다. 0%가 되면 10초간 쉬고 완전히 회복합니다. 붉게 빛나는 장치를 5초 안에 자폭시키면 피해가 2배, 반경이 1.3배가 됩니다.</p>')
-  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">3웨이브부터 · 균열과 결전탄</h3><p>3차와 5차 공세에는 길 한가운데 보랏빛 균열이 열립니다. 8초 안에 신의 손길로 균열을 맞히면 적은 원래 입구에서 출발합니다. 아군 피해에 주의하세요.</p><p>최고 레벨 장치를 누르고 옆에 뜨는 결전탄 220 G를 누르세요. 15초 동안 사격 피해가 65% 증가합니다. 합체 장치는 두 무기가 모두 5레벨이면 함께 강화됩니다. 재사용은 장전 후 30초입니다.</p>')
-  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">지원 · WAVE 3부터</h3><p>지원에서 사거리 안에 적이 있는 최고 레벨 장치 최대 3대에 결전탄을 장전하세요. 조준 대상과 보스 순으로 해당 장치를 골라 칸과 총액을 표시합니다. 장치 한 대당 220 G입니다.</p><p>스테이지 3부터 서리 폭풍에 260 G를 쓸 수 있습니다. 지금 전장에 있는 적의 이동 속도가 8초간 45% 감소합니다. 보스와 보물 고블린은 제외되며 35초 뒤 다시 쓸 수 있습니다.</p>')
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">3웨이브부터 · 균열과 결전탄</h3><p>3차와 5차 공세에는 길 한가운데 보랏빛 균열이 열립니다. 8초 안에 신의 손길로 균열을 맞히면 적은 원래 입구에서 출발합니다. 아군 피해에 주의하세요.</p><p>최고 레벨 장치를 누르고 옆에 뜨는 결전탄 <span class="amount">220 G</span>를 누르세요. 15초 동안 사격 피해가 65% 증가합니다. 합체 장치는 두 무기가 모두 5레벨이면 함께 강화됩니다. 재사용은 장전 후 30초입니다.</p>')
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">지원 · WAVE 3부터</h3><p>지원에서 사거리 안에 적이 있는 최고 레벨 장치 최대 3대에 결전탄을 장전하세요. 조준 대상과 보스 순으로 해당 장치를 골라 칸과 총액을 표시합니다. 장치 한 대당 <span class="amount">220 G</span>입니다.</p><p>스테이지 3부터 서리 폭풍에 <span class="amount">260 G</span>를 쓸 수 있습니다. 지금 전장에 있는 적의 이동 속도가 8초간 45% 감소합니다. 보스와 보물 고블린은 제외되며 35초 뒤 다시 쓸 수 있습니다.</p>')
   box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">강공과 추격대 · 스테이지 3부터</h3><p>붉은 예고가 금빛으로 바뀌면 보스의 약점이나 체력바 옆 약점 타격을 누르세요. 지휘 낙뢰로도 차단할 수 있습니다. 성공하면 5초간 주는 피해가 25% 증가합니다.</p><p>추격대 진입 12초 전에 전략을 고르세요. 감속은 각 적의 첫 12초 동안 속도를 40% 낮춥니다. 현상금을 고르면 적이 빨라지며 마지막 추격대원이 나온 뒤 12초 안에 모두 잡아야 골드를 받습니다. 선택하지 않으면 그대로 진입합니다.</p>')
-  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">✦ 전설 합체　'+masterworks.filter(mastered).length+' / 5</h3><p>특정 장치 두 대를 합치면 왕관이 생깁니다. 스테이지 3부터 직접 증폭하면 전설 기술이 최대 5명에게 발동합니다.</p>')
+  box.insertAdjacentHTML('beforeend','<h3 class="combineTitle">'+sparkIcon+'전설 합체　'+masterworks.filter(mastered).length+' / 5</h3><p>특정 장치 두 대를 합치면 왕관이 생깁니다. 스테이지 3부터 직접 증폭하면 전설 기술이 최대 5명에게 발동합니다.</p>')
   for(const m of masterworks){
    const row=document.createElement('div')
    row.innerHTML=crest(11,mastered(m)?m.color:'#ac9f91')+'<span><strong class="masterHint">'+(mastered(m)?m.name:'미발견')+'</strong><small>'+masterClue(m)+'</small>'+(mastered(m)?'<small>'+m.detail+'</small>':'')+'</span>'
@@ -208,14 +208,14 @@ function updateTime(){
  if($('elapsed').textContent!==t)$('elapsed').textContent=t
 }
 function battleInfo(){
- $('training').textContent='특성 ✦ '+freePoints()
+ $('training').innerHTML='특성 '+sparkIcon+freePoints()
  $('training').classList.toggle('bright',freePoints()>0&&state==='ready')
  $('bonuses').textContent='공세 강화 '+run.perks.length
  updateDeck()
  $('infinity').disabled=!clears[60]
  $('infinity').textContent=run.endless?'일반 전장으로':'∞ 무한 모드'
  $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'스테이지 12 승리 후 열립니다'
- $('blessing').textContent=run.gift<0?'✦ 능력 선택':gifts[run.gift][0]
+ $('blessing').innerHTML=run.gift<0?sparkIcon+'능력 선택':gifts[run.gift][0]
  $('blessing').classList.toggle('bright',run.gift<0)
  $('relic').textContent=run.gear<0?'전설 장비 '+collection.owned.length:relics[run.gear][0]
  $('roundLabel').textContent=run.endless?'∞ '+run.round+'차':'WAVE '+waveOf(stage.wave)+'/5 · 공세 '+run.round+'/5'
@@ -310,7 +310,7 @@ function presentResult(won,stars){
    tile.append(pic(id),label);prizes.append(tile)
   }
  }
- $('growth').textContent=saveIssue||run.unsaved?'저장 설정을 확인하세요.':(run.earned?'특성 포인트 +'+run.earned+'　·　':'')+'사용 가능 ✦ '+freePoints()+'점'
+ $('growth').innerHTML=saveIssue||run.unsaved?'저장 설정을 확인하세요.':(run.earned?'특성 포인트 +'+Number(run.earned)+'　·　':'')+'사용 가능 '+sparkIcon+freePoints()+'점'
  if(run.loot>=0){
   const loot=document.createElement('div')
   loot.textContent=relics[run.loot][0]+' · '+(run.fresh?'전설 장비 획득':'중복 보상 +80 G')
