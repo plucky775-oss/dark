@@ -211,7 +211,7 @@ function showUnitNotes(id){
   const [title,move]=forms[id-61]
   $('notes').innerHTML+='<div class="ultNote"><b>2단계 · '+title+'<small>체력 50%</small></b>'+move+' · '+formDetails[id-61]+'</div>'
  }
- if(id>=61&&id<=72)$('notes').innerHTML+='<div class="ultNote">전설 장비 · '+relics[id-61].join(' · ')+'</div>'
+ if(id>=61&&id<=72)$('notes').innerHTML+='<div class="ultNote">전설 장비 · '+relics[id-61][0]+' · '+relicEffect(id-61)+'</div>'
  $('ranks').hidden=!isTower(id)
  if(isTower(id)){
   let i=id-79

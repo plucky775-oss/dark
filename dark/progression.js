@@ -66,9 +66,12 @@ function recordVictory(stars){
  const j=chapterOf(stage.wave)
  run.unlocked=stage.boss&&!run.endless&&waveOf(stage.wave)===5&&!clears[stage.wave]?rewardsFor(j):[]
  if(stage.boss)recentPrizes=run.unlocked.slice()
- run.earned+=max(0,stars-(clears[stage.wave]||0))
- clears[stage.wave]=max(stars,clears[stage.wave]||0)
+ const previous=clears[stage.wave]||0
+ run.earned+=max(0,stars-previous)
+ clears[stage.wave]=max(stars,previous)
  try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{run.unsaved=true}
+ // New best stars already count in points(). Credit only the repeated part.
+ recordRepeat(min(stars,previous))
  refreshChapter()
 }
 

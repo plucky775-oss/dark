@@ -230,6 +230,34 @@ button:disabled{opacity:.53;cursor:default}
 #choices.relic button{padding:10px;gap:7px}
 #choices.relic strong{font-size:14px}
 #choices.relic small{font-size:12px}
+#choices.infinite{grid-template-columns:minmax(0,1fr)}
+#choices.infinite nav{display:flex;margin:0;height:auto;gap:6px}
+#choices.infinite nav button{padding:7px 14px;font-size:14px}
+#choices.infinite nav [aria-pressed=true]{color:#ffe4a2;border-color:#cfa35e;background:#382e25}
+#choices.infinite section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;gap:8px;padding:3px;overflow-y:auto;overscroll-behavior:contain;max-height:clamp(90px,88dvh - 295px,394px)}
+#choices.infinite section button{padding:9px;gap:10px}
+#choices.infinite section svg{width:30%;height:auto;padding:4px;border:1px solid #475775;background:#0b1120;border-radius:6px}
+#choices.infinite section strong{font-size:15px}
+#choices.infinite section :is(small,em){font-size:12px}
+#choices.infinite section .chosen{border-color:#ffd786;box-shadow:inset 3px 0 #ffd786}
+#choices.infinite + #after{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#choices.infinite + #after .prime{margin:0;flex:1;max-width:330px}
+@media(max-width:655px){
+ #choices.infinite section{grid-template-columns:minmax(0,1fr)}
+ #choices.infinite + #after button{padding-inline:7px;font-size:13px}
+}
+@media(max-height:510px){
+ #council:has(.infinite){padding:12px 18px;max-height:96dvh}
+ #council:has(.infinite) :is(#kicker,#lead){font-size:11px;margin:3px 0}
+ #council:has(.infinite) #cTitle{margin:0;font-size:17px}
+ #choices.infinite{gap:4px}
+ #choices.infinite nav button{padding:4px 12px;font-size:12px}
+ #choices.infinite section{max-height:max(72px,96dvh - 199px)}
+ #choices.infinite section button{padding:5px 8px}
+ #choices.infinite section svg{max-width:76px}
+ #choices.infinite + #after{margin-top:6px}
+ #choices.infinite + #after .prime{padding-block:7px}
+}
 #choices.gift{grid-template-columns:repeat(3,minmax(0,1fr))}
 #choices.gift button{align-items:center;text-align:center;flex-direction:column;padding:22px 14px 16px;background:radial-gradient(ellipse at top,#394563,#19213a 68%);border-color:#7c6d57}
 #choices.gift button:only-child{grid-column:1/-1}
@@ -364,6 +392,31 @@ button:disabled{opacity:.53;cursor:default}
 #choices.training svg{width:34px;height:34px}
 #choices.training small,#choices.training em{font-size:12px}
 #choices.training strong{font-size:15px}
+#choices .hammerPanel{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:radial-gradient(ellipse at 0 100%,#67321f,transparent 80%),#211e27;border:1px solid #bd834d;border-radius:10px;padding:13px}
+#choices .hammerPanel>svg{width:45px;height:45px}
+#choices .hammerPanel>div{flex:1 0 auto}
+#choices .hammerPanel em{font-size:11px;color:#ffca94;font-weight:500}
+#choices .hammerPanel strong{font-size:16px}
+#choices .hammerPanel small{font-size:13px}
+#choices .hammerPanel .emberCount{display:flex;align-items:center;gap:6px;color:#ffd38d;font-size:12px}
+#choices .emberCount svg{width:13px;height:16px}
+.emberCount progress{width:78px;flex-shrink:1;height:9px;accent-color:#ffb04a}
+#choices #strengthenHammer{padding:10px 14px;justify-content:center;background:linear-gradient(#ffdd98,#d69a47);color:#2d1c15;border-color:#ffd794;font-size:14px}
+#choices #strengthenHammer:disabled{opacity:1;color:#f3cda2;background:#332d32;border-color:#775438}
+@media(max-width:550px){
+ #choices .hammerPanel{padding:10px;gap:8px}
+ #choices .hammerPanel>svg{width:32px}
+ #choices .hammerPanel strong{font-size:14px}
+ #choices .hammerPanel small{font-size:12px}
+ #choices .hammerPanel>div{flex:1 1 210px}
+ #choices #strengthenHammer{width:100%}
+ .emberCount progress{width:44px}
+}
+@media(max-width:355px){
+ #choices .hammerPanel>svg{display:none}
+ #choices .hammerPanel .emberCount{gap:4px;font-size:11px}
+ .emberCount progress{width:36px}
+}
 #after button+button{margin-left:8px}
 #growth{font-weight:700;color:#ffdb89;margin:10px auto;line-height:1.6}
 #king.formTwo{border-color:#de6699;background:linear-gradient(120deg,#501e44,#2d1937)}

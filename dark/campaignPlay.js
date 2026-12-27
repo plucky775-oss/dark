@@ -207,10 +207,13 @@ function chooseGift(i){
 function newDepth(){
  if(blastAim)stopBuilding()
  run.done=run.round
+ const before=embers()
+ recordRepeat(1)
  if(run.done>collection.best){collection.best=run.done;persistLoot()}
  queue=[];spawned=0;run.incomingBoss=null
  makeAssault(run.round+1,clock+4)
- message('무한 '+run.done+'차 방어 성공 · 4초 후 다음 공세')
+ const reward=embers()>before?'용광로의 불씨 +1개 · ':training.mastered?'불씨 '+emberProgress()+' · ':''
+ message('무한 '+run.done+'차 방어 성공 · '+reward+'4초 후 다음 공세')
  sound.cue('up')
  if(run.incomingBoss||run.done%5===0)shop()
  hud()
@@ -258,7 +261,8 @@ function damageBonus(e,id,dot,origin){
  if(strong&&run.gift===7)mult*=1.22
  if(g===2&&e.wet>0)mult*=1.18
  if(g===4&&dot)mult*=1.22
- if(g===5&&isTower(id)&&id<=88||g===9&&id>=89&&id<=98)mult*=1.1
+ mult*=hammerFactor(id)
+ if(g===9&&id>=89&&id<=98)mult*=1.1
  if(g===10&&(e.slow>0||e.freeze>0||e.stun>0))mult*=1.2
  if(g===11&&strong)mult*=1.18
  if(origin?.rank&&isHero(origin.id))mult*=origin.rank===1?1.32:1.75

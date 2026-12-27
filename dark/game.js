@@ -121,7 +121,7 @@ function startAt(n){
  return true
 }
 function retryWave(){
- if(run.endless)return setup(60,true)
+ if(run.endless)return setup(60,true,battleMap.wave)
  if(checkpoint){
   const s=JSON.parse(checkpoint)
   if(setup(s.wave,false,s.map,s))return
@@ -130,11 +130,12 @@ function retryWave(){
 }
 function nextBattle(){
  if(state!=='won'||run.endless||!stage.boss)return false
- if(stage.wave===60)return setup(60,true)
+ if(stage.wave===60)return openCouncil('infinite')
  return startChapter(chapterOf(stage.wave)+1)
 }
 function carryWave(stars){
  const justWon=waveOf(stage.wave)
+ const before=embers()
  recordVictory(stars)
  // The board, hero settings, XP, upgrades, fusions and purse are kept in place.
  stage=waves[stage.wave]
@@ -153,7 +154,7 @@ function carryWave(stars){
  showWave();combatArt.startWave()
  shop();hud()
  const next=stage.boss?'보스 · '+stage.boss.name:waveOf(stage.wave)===3?'지원 개방 · 결전탄'+(stage.wave>10?' / 서리 폭풍':''):'WAVE '+waveOf(stage.wave)+' 준비'
- message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+next+(run.unsaved?' · 저장 실패':''))
+ message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+(embers()>before?'용광로의 불씨 +1개 · ':'')+next+(run.unsaved||saveIssue?' · 저장 실패':''))
  sound.cue('up',480)
 }
 function showWave(){
@@ -164,8 +165,9 @@ function showWave(){
  $('map').setAttribute('aria-label',(run.endless?'무한 모드':waveLabel(stage.wave))+' · '+battleMap.map+' · '+gateNotes(battleMap)+'에서 적 진입')
 }
 function setup(n,endless=false,mapId=n,saved=null){
- if(endless&&!clears[60])return
- if(endless)n=mapId=60
+ if(!Number.isInteger(mapId)||!waves[mapId-1]||endless&&!clears[60])return false
+ // Endless always uses the final encounter. Only the terrain and roads vary.
+ if(endless)n=60
  if($('council').open)$('council').close()
  if($('outcome').open)$('outcome').close()
  sound.stop()
@@ -258,7 +260,7 @@ function refreshTowerStats(){
  const u=shopUnit
  if(!u)return
  const reach=range(u),interval=shotInterval(u.id-79)/overdriveRate(u)
- const main=shotPower(u),second=u.core?shotPower(u.core):0
+ const main=shownShotPower(u),second=u.core?shownShotPower(u.core):0
  if(shopAttack?.reach===reach&&shopAttack.interval===interval&&shopAttack.main===main&&shopAttack.second===second)return
  shopAttack={reach,interval,main,second}
  const html=u.core?fusionStats(u,true):statText(u.id-79,u.lvl,u)
@@ -502,7 +504,7 @@ function requestGameAction(label,title,description,accept,apply){
 }
 $('restart').onclick=()=>{
  if(run.endless){
-  requestGameAction('무한 모드','처음부터 다시 시작할까요?','현재 배치와 골드를 초기화하고 1차 공세부터 시작합니다. 최고 기록은 유지됩니다.','다시 시작',()=>setup(60,true))
+  requestGameAction('무한 모드',battleMap.map+'에서 다시 시작할까요?','현재 배치와 골드를 초기화하고 1차 공세부터 시작합니다. 최고 기록은 유지됩니다.','다시 시작',retryWave)
  }else{
   requestGameAction('새 게임','스테이지 1부터 시작할까요?','진행 중인 전투와 배치, 보유 골드가 초기화됩니다. 획득한 별과 해금 기록은 유지됩니다.','새 게임 시작',()=>startChapter(1))
  }
@@ -549,12 +551,14 @@ function finishBattle(won){
   run.events=[];run.rifts=[];run.ops.fx=[];run.fx=[];foes=[];fields=[];shots=[];bursts=[]
  }
  clearMode();focus=null;choice=79
+ const before=embers()
  if(won&&!run.endless){
   recordVictory(stars)
   checkpoint=null
   // Closing the result before pressing Next must not repeat a defeated boss.
   writeCampaign(stage.wave===waves.length?null:JSON.stringify({next:stage.wave+1,recruits:recentPrizes}))
  }else if(!won)grantEffort()
+ run.emberReward=embers()>before
  shop();message(won?chapterName(chapterOf(stage.wave))+' 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
  presentResult(won,stars)
  sound.outcome(won,run.unlocked,won&&run.lastStrike?.life>1)

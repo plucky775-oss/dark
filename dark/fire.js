@@ -2,6 +2,8 @@
 const overdriveRate=u=>u.overdrive>clock?1.4:1
 const followUpScale=i=>i===19?.52:1
 const shotPower=u=>powerAt(u.id-79,u.lvl)*(u.salvoUntil>clock?1.65:1)
+// The hammer applies on hit in damageBonus, not when the projectile fires.
+const shownShotPower=u=>shotPower(u)*hammerFactor(u.id)
 const shotInterval=i=>towers[i][3]/rapidRate()*(run.gift===2?.91:1)*(run.haste>0?.70:1)
 function fireTower(u,target,near){
  const i=u.id-79,l=u.lvl,power=shotPower(u),d=towers[i][9],duration=animDuration(i)

@@ -37,7 +37,7 @@ const statNumber=n=>Number(n.toFixed(2))
 const rangeTiles=u=>statNumber(range(u)/48)+'칸'
 const rangeText=u=>'사거리 '+rangeTiles(u)
 function attackText(i,l,u=null,host=u){
- const n=burstCount(i,l),power=u?shotPower(u):powerAt(i,l)
+ const n=burstCount(i,l),power=u?shownShotPower(u):powerAt(i,l)
  const extra=n<2?'':i===19?' + '+statNumber(power*followUpScale(i)):' × '+n
  const seconds=u?shotInterval(i)/overdriveRate(host):towers[i][3]
  return '피해 '+statNumber(power)+extra+' · '+statNumber(seconds)+'초 간격'

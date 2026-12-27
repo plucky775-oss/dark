@@ -153,7 +153,7 @@ const mobile=(()=>{
    repairing(focus)?(isHero(focus.id)?'영웅 회복 중':'장치 수리 중')+' · '+Math.ceil(focus.repairUntil-clock)+'초':
    blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:
    salvoTier(focus)?focus.cell+' · 결전탄 15초간 사격 피해 +65% · 재사용 30초':
-   focus?.core?forgeName(focus)+' · '+rangeText(focus)+' · 피해 '+statNumber(shotPower(focus))+' / '+statNumber(shotPower(focus.core)):
+   focus?.core?forgeName(focus)+' · '+rangeText(focus)+' · 피해 '+statNumber(shownShotPower(focus))+' / '+statNumber(shownShotPower(focus.core)):
    anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
    armed>=0?commands[armed].hint:

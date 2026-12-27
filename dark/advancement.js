@@ -1,24 +1,59 @@
-// Permanent upgrades are purchased with the best star total. Existing saves
-// automatically qualify. Replaying one map can never mint the same points twice.
+// Best stars and first defeats pay for traits. Once all six are mastered,
+// repeat victories also count towards the hammer, never towards trait ranks.
 const traitKey='dark-defense-talents-v1'
 const traits=[
  ['영웅의 힘','영웅 피해',3,1],['집중','영웅 스킬과 궁극기 충전 속도',3,7],
  ['정밀 가공','방어장치 피해',2,5],['태엽 강화','방어장치 공격 속도',2,11],
  ['축성','첫 공세 시작 골드',10,4],['마력 증폭','원소 조합 피해',6,2]
 ]
-let training={levels:traits.map(()=>0),effort:[]},saveIssue=false
+let training={levels:traits.map(()=>0),effort:[],mastered:false,repeat:0,hammer:0},saveIssue=false
 const points=()=>waves.reduce((s,w)=>s+(clears[w.wave]||0),0)+training.effort.length
 const costAt=rank=>1+2*rank
-const freePoints=()=>points()-training.levels.reduce((s,v)=>s+v*v,0)
+const traitCap=traits.length*5**2
+const freePoints=()=>(training.mastered?min(traitCap,points()):points())-training.levels.reduce((s,v)=>s+v*v,0)
+const allTrained=()=>training.levels.every(n=>n===5)
+const hammerId=5,emberPrice=50
+const hammerRank=()=>1+training.hammer
+const hammerDamage=()=>10*hammerRank()
+const hammerFactor=id=>run.gear===hammerId&&id>=79&&id<=88?1+hammerDamage()/100:1
+const relicEffect=i=>i===hammerId?'기계식 방어장치 피해 '+hammerDamage()+'% 증가':relics[i][1]
+// Keep one lifetime total. Resetting, relearning or reloading can never
+// award the same overflow again, including points earned in older saves.
+const forgePoints=()=>training.mastered?max(0,points()-traitCap)+training.repeat:0
+const spentEmbers=n=>n*(n+1)/2
+const earnedEmbers=()=>Math.floor(forgePoints()/emberPrice)
+const embers=()=>earnedEmbers()-spentEmbers(training.hammer)
+const emberProgress=()=>forgePoints()%emberPrice+' / '+emberPrice+'점'
+function recordRepeat(n){
+ if(!training.mastered||!n)return
+ training.repeat+=n
+ run.earned+=n
+ saveTraining()
+}
+function strengthenHammer(cost){
+ if(state!=='ready'||!training.mastered||!collection.owned.includes(hammerId)||
+    cost!==hammerRank()||embers()<cost)return false
+ training.hammer++
+ saveTraining()
+ if(saveIssue){training.hammer--;return false}
+ sound.cue('up');hud()
+ return true
+}
 function loadTraining(){
  try{
   const data=JSON.parse(localStorage.getItem(traitKey))
+  training.mastered=false;training.repeat=training.hammer=0
   training.effort=waves.map(w=>w.wave).filter(n=>data?.effort?.includes(n))
   training.levels=traits.map((_,i)=>{
    const n=data?.levels?.[i]
    return Number.isInteger(n)&&n>=0&&n<=5?n:0
   })
   if(freePoints()<0)training.levels.fill(0)
+  training.mastered=allTrained()||data?.mastered===true&&points()>=traitCap
+  if(training.mastered){
+   if(Number.isSafeInteger(data?.repeat)&&data.repeat>0)training.repeat=data.repeat
+   if(Number.isSafeInteger(data?.hammer)&&data.hammer>0&&spentEmbers(data.hammer)<=earnedEmbers())training.hammer=data.hammer
+  }
  }catch{}
 }
 function saveTraining(){
@@ -32,6 +67,7 @@ function study(i){
   const n=training.levels[i]
   if(!traits[i]||n>=5||costAt(n)>freePoints())return false
   training.levels[i]++
+  if(allTrained())training.mastered=true
  }
  saveTraining();sound.cue('up');hud()
  return true
