@@ -122,7 +122,7 @@ function lockedLabel(g,id){
  }
  if(g===1)return waveLabel(id)+'에서 조우'
  if(g===2)return chapterName(id-60)+' 보스와 조우'
- return chapterName(needs.get(id))+' 보스 처치'
+ return chapterName(needs.get(id))+' 보스전 승리'
 }
 function lockedCard(g,id){
  const icon=document.createElement('canvas')
@@ -174,14 +174,30 @@ function choose(id){
  if(tile){const t=tile.getBoundingClientRect(),r=grid.getBoundingClientRect();grid.scrollTop+=min(0,t.top-r.top)+max(0,t.bottom-r.bottom)}
  if(!galleryLocked)controls()
 }
-// Only unlocked entries tell the rest of a guardian's story.
+// The first guardian is freed in the forest, but can only leave after
+// the last victory. Reveal each oath when the matching hero is available.
 const guardianStories={
- 61:'아이들을 품고 버티던 오르목은 녹스의 왕관이 깨진 뒤 새 가지를 뻗어 다시 숲을 지킵니다.',
- 67:'붉은 가시가 타 버리자 볼타는 일행을 등에 태우고 시계탑으로 향했습니다.',
- 68:'시계탑의 톱니가 멎자 티크는 남은 태엽을 감고 실피르에게 가는 길을 안내했습니다.',
- 69:'실피르는 바람에 갇힌 리아의 목소리를 풀어 주고 일행을 라온에게 데려갔습니다.',
- 70:'라온은 갈기에서 빈 금테를 꺼내 들고 니벨을 찾아 눈길에 첫발을 내디뎠습니다.',
- 71:'니벨은 리아의 마지막 신호가 담긴 금판을 등에 싣고 일행과 함께 성채로 향했습니다.'
+ 61:'가시가 꺾인 뒤에도 오르목은 아이들을 위해 뿌리로 둑을 받쳤습니다. 녹스가 둑을 고치고 수문을 맡자 비로소 약속을 지키러 왔습니다.',
+ 67:'볼타는 왕관을 열 흰 벼락을 렌의 두 검 사이에 걸었습니다. 벼락이 새어 나가 마을을 태우지 않도록 끝까지 호위하겠다고 나섰습니다.',
+ 68:'멈춘 광장에서 빵을 나누지 못하던 아이들을 본 티크는 아이들의 내일을 지키려고 수비대에 들어왔습니다.',
+ 69:'가시가 목소리를 막았던 실피르는 열다섯 해 전 리아가 외친 말을 이번에는 직접 녹스에게 전하려 합니다.',
+ 70:'라온은 그날의 햇살을 지키기 위해 왕명을 어겼습니다. 그 이유를 직접 밝히려고 수비대의 길잡이가 됐습니다.',
+ 71:'마지막 햇살은 니벨의 뿔에서 멀어지면 사라집니다. 니벨은 녹스에게 진실을 보여 주려고 금판을 짊어졌습니다.'
+}
+function bossHistory(id){
+ const j=id-60
+ if(id===72)return clears[60]?
+  '리아가 끊은 밧줄이 아이들을 살렸음을 안 녹스는 왕관을 벗었습니다. 자신이 불러온 홍수를 수습하려 둑을 고치고 수문을 지킵니다. 그 자리를 넘겨준 오르목이 수비대에 합류했습니다.':
+  '녹스는 누이 리아를 잃기 직전의 밤을 성채에 붙들어 두었습니다. 그 밤을 끝낼 수 있는 푸른 결정을 직접 부수러 옵니다.'
+ if(!clears[j*5])return '녹스의 왕관에서 뻗은 붉은 가시에 조종당하고 있습니다. 가시가 깨지면 제 뜻대로 움직일 수 있습니다.'
+ if(id===61&&!available(105))return '오르목은 자유를 되찾았지만 아직 뿌리로 둑을 받치고 있습니다. 숲의 아이들이 안전해지면 다시 만나자고 약속했습니다.'
+ return guardianStories[id]||[
+  '토르가는 수문 일지를 렌에게 맡기고 광부들이 빠져나올 때까지 갱도를 받쳤습니다.',
+  '루벨은 리아의 뱃종을 돌려주고 뱃길을 보호하기 위해 산호초에 남았습니다.',
+  '모르카는 난파선이 다시 떠올라 부두를 덮치지 않도록 정박지를 지킵니다.',
+  '바르칸은 분화구에 남아 마을로 흐르는 용암을 막습니다.',
+  '왕관을 벼린 브론은 수비대에 이음매의 위치를 알려 주고 용광로에서 붉은 가시를 녹입니다.'
+ ][id-62]
 }
 function showUnitNotes(id){
  $('scene').setAttribute('aria-label',info(id)[0])
@@ -193,15 +209,15 @@ function showUnitNotes(id){
  if(isHero(id))$('notes').innerHTML+='<div class="ultNote"><b>궁극기 · '+ultimates[heroIndex(id)][0]+'</b>'+ultimates[heroIndex(id)][1]+'<br>기본 공격 40 · 궁극기 충전 90초<br>최종 진화 후 반짝이는 영웅을 누르면 발동합니다.</div>'
  if(ally){
   const stage=chapterName(ally.boss-60),joined=chapterName(needs.get(id))
-  const when=stage===joined?'처치 후 합류':joined+' 클리어 후 합류'
+  const when=stage===joined?'해방 후 합류':joined+' 클리어 후 합류'
   $('notes').innerHTML+='<div class="ultNote"><b>'+stage+' 보스 · '+when+'</b>'+guardianStories[ally.boss]+'</div>'
  }
  if(id>=61&&id<=72){
   const guardian=guardians.findIndex(g=>g.boss===id)
-  if(guardian!==-1&&available(100+guardian)){
-   const hero=100+guardian
-   $('notes').innerHTML+='<div class="ultNote"><b>해방된 수호자 · '+info(hero)[0]+'</b>스테이지 '+needs.get(hero)+' 클리어 보상으로 합류했습니다. 영웅 도감에서 날개와 헤일로를 단 모습을 볼 수 있습니다.</div>'
-  }
+  const hero=guardian<0?null:100+guardian
+  const historyTitle=id===72?'왕이 지키려던 밤':hero&&available(hero)?'수비대 합류 · '+info(hero)[0]:
+   clears[(id-60)*5]?'해방된 수호자':'가시에 묶인 수호자'
+  $('notes').innerHTML+='<div class="ultNote"><b>'+historyTitle+'</b>'+bossHistory(id)+'</div>'
   if(id>=63){
    const [cast,threat]=omens[id-61]
    $('notes').innerHTML+='<div class="ultNote"><b>강공 · '+cast+'</b>'+threat+' · 금빛 약점을 누르거나 지휘 낙뢰로 차단하세요. 5초 동안 피해가 '+exposurePercent(id)+'% 늘어납니다.</div>'
@@ -229,7 +245,7 @@ function showUnitNotes(id){
     choose(id)
    },growing?'sel growth':'growth'))
  }
- if(needs.has(id))$('notes').innerHTML+='<div class="ultNote">'+(isHero(id)?affinityText(id)+'<br>':'')+(available(id)?'전투에서 사용 가능':rewardSource(needs.get(id))+' 처치 시 합류')+'</div>'
+ if(needs.has(id))$('notes').innerHTML+='<div class="ultNote">'+(isHero(id)?affinityText(id)+'<br>':'')+(available(id)?'전투에서 사용 가능':rewardSource(needs.get(id))+' 격파 후 사용 가능')+'</div>'
 }
 function catalog(g,id){
  if(g!==group&&(mode>=4||g===4||group===4))mode=0

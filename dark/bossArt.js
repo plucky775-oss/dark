@@ -115,10 +115,37 @@ const bossArt=(()=>{
   gem(124,49,5,col,1.8)
   c.textAlign='left';c.textBaseline='middle'
   c.fillStyle=col;c.font='bold 16px sans-serif'
-  c.fillText(awake?'보스 각성  ·  '+forms[id-61][1]:'보스 출현  ·  '+chapterName(id-60),148,29,190)
+  c.fillText(awake?'보스 각성  ·  '+forms[id-61][1]:chronicle.bossCaption(id),148,29,190)
   c.fillStyle=cream;c.font='900 27px "Noto Serif CJK KR",serif'
   c.fillText(awake?forms[id-61][0]:info(id)[0],137,63,192)
   end()
+ }
+ // The thorn collar and the king's ward break away from the intact
+ // character. Use the same emblem at the confrontation in the chronicle.
+ function binding(id,t,release=0){
+  if(release>=1)return
+  const king=id===72,col=king?'#ce84ff':'#ff375d'
+  const r=153+2*sin(t*4),breakaway=1-(1-release)**2
+  for(const side of [-1,1]){
+   begin(side*breakaway*128,release*release*78,side*breakaway*.4,side,1)
+   c.globalAlpha*=1-release
+   for(let j=0;j<9;j++){
+    const angle=(j-4)*.34
+    begin(r*cos(angle),r*sin(angle),angle)
+    poly('#350d20',-4,-28,4,-28,7,28,-6,28)
+    ln(col,2,2,-29,-3,0,3,29)
+    ln('#ffdebd',1,-4,-26,-8,0,-5,26)
+    if(king){
+     poly('#63297c',-5,-14,22,-11,39+10*cos(j*PI),0,22,11,-5,14)
+     gem(13,0,9,col,1.55)
+    }else{
+     path('M-5 -10Q13 -9 27 -23Q22 -5 0 7Z','#972039',col,1.7)
+     gem(-2,0,5,'#ff7992',1.55)
+    }
+    end()
+   }
+   end()
+  }
  }
  function finale(f){
   const {age:t,e,duration}=f,id=e.id,col=forms[id-61][2],z=mobile.projection
@@ -140,18 +167,14 @@ const bossArt=(()=>{
   c.globalAlpha*=.81*(1-split)
   seal(id,t*1.65,176+88*split,col)
   end()
-  if(split<1){
-   const size=(id===72?2.17:3.02)*(1+.09*t)
-   // The two halves use the same frozen pose and separating cut plane.
-   for(const sign of [-1,1]){
-    begin(sign*split*22,split*split*86-sign*split*44,sign*split*.18)
-    c.globalAlpha*=1-split**1.5
-    c.rotate(-.32)
-    c.beginPath();c.rect(-380,0,760,-sign*425);c.clip();c.rotate(.32)
-    unit(id,0,id===72?156:123,size,e.t+min(t,.45),e.step,0,min(t,.42),1,0,1,0,id===72?{phase:2}:null)
-    end()
-   }
-  }
+  const freed=stepEase(split)
+  const size=(id===72?2.17:3.02)*(1+.05*t-.15*freed)
+  begin()
+  c.globalAlpha*=1-.85*freed
+  unit(id,0,(id===72?156:123)-32*freed,size,e.t+min(t,.45),e.step,0,min(t,.42),1,0,1,0,id===72?{phase:split<.3?2:0}:null)
+  end()
+  binding(id,t,split)
+  if(split>0)halo(0,-12,216,cream,.34*sin(split*PI))
   if(crack>0&&split<1){
    begin(0,0,-.32)
    c.globalAlpha*=1-split
@@ -173,7 +196,7 @@ const bossArt=(()=>{
    c.textBaseline='middle';c.textAlign='center'
    c.shadowColor='#040312';c.shadowBlur=9
    c.font='bold 20px sans-serif';c.fillStyle=gold
-   c.fillText('보스 격파',0,-38)
+   c.fillText(id===72?'왕관 균열':'수호자 해방',0,-38,111)
    for(const side of [-1,1]){
     ln(gold,1,side*67,-38,side*(67+111*title),-38)
     gem(side*61,-38,4,gold)
@@ -192,5 +215,5 @@ const bossArt=(()=>{
   if(scene.done)finale(scene)
   else if(!scene.slain&&scene.e.hp>0)panel(scene)
  }
- return {reset,enter,advance,fall,finish,finishing,skip,ground,overlay,seal}
+ return {reset,enter,advance,fall,finish,finishing,skip,ground,overlay,seal,binding}
 })()

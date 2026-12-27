@@ -1528,6 +1528,7 @@ body:has(#confirmAction[open]){overflow:hidden}
 #defense #placeHint{padding:11px 12px;color:#ffe4aa;font-size:13px;font-weight:700;line-height:1.5;border-left:2px solid #f4c378;background:linear-gradient(110deg,#473522a8,#211e2b);margin-bottom:10px}
 #defense #shop .buy p{margin:7px 0;color:#c0cfe2}
 #defense .stageBrief{order:4;border-top:1px solid #36425a;font-size:13px;margin-top:4px}
+#battle #defense #shop .stageBrief .mission{color:#f4d89e}
 .stageBrief summary{cursor:pointer;padding:13px 2px 6px;color:#ffdc96;font-weight:bold}
 #shop .stageBrief summary small{display:inline;font-size:12px;font-weight:500;margin-left:10px;color:#b3c6da}
 .stageBrief[open] summary{padding-bottom:10px}

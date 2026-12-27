@@ -287,7 +287,7 @@ function shop(){
  el.classList.toggle('heroPane',heroPane)
  $('devicesTab').setAttribute('aria-pressed',String(!heroPane))
  $('heroesTab').setAttribute('aria-pressed',String(heroPane))
- el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="grid team"></div><div class="buy"></div><div class="unlockGoal"><b>보스 처치　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
+ el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="grid team"></div><div class="buy"></div><div class="unlockGoal"><b>보스 격파　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
  if(lanes.length>1){
   const plan=document.createElement('div')
   plan.className='routeInfo'
@@ -400,6 +400,7 @@ function shop(){
  const report=document.createElement('details')
  report.className='stageBrief'
  report.innerHTML='<summary>전장 정보 <small>'+enemy.name+' · '+enemy.role+'</small></summary>'+
+  '<p class="enemyNote mission">'+chronicle.briefing()+'</p>'+
   '<p class="enemyNote">'+enemy.name+' · '+enemy.tip+'</p>'+(stage.boss?'<p class="enemyNote">'+stage.boss.name+' · '+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':'')
  for(const note of el.querySelectorAll('.routeInfo,.unlockGoal'))report.append(note)
  el.append(report)

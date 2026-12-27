@@ -83,7 +83,7 @@ function endlessPicker(box,footer,mapId){
  $('kicker').textContent='무한 모드　·　최고 '+collection.best+'차 방어'
  $('cTitle').textContent='전장 선택'
  $('lead').textContent=(state==='live'||state==='pause'||state==='ready'&&allies.length?
-  '입장하면 현재 전투를 떠나 1차 공세부터 시작합니다.':'미탐사 전장은 입장하면 도감에 등록됩니다.')+' 다섯 공세마다 보스가 등장합니다.'
+  '입장하면 현재 전투를 떠나 1차 공세부터 시작합니다.':'미탐사 전장은 입장하면 도감에 등록됩니다.')+' 다섯 공세마다 결정이 기억하는 보스의 잔상이 등장합니다.'
  const tabs=document.createElement('nav'),list=document.createElement('section')
  const fresh=button('미탐사 '+remaining.length,()=>filter(true))
  const all=button('전체 '+waves.length,()=>filter(false))
@@ -257,7 +257,7 @@ function openCouncil(tab,{mapId,batch=1}={}){
   $('after').textContent='출격한 영웅은 적을 처치할 때마다 경험치를 받습니다. 20과 55에서 진화하고 최종 진화 후 반짝이는 영웅을 누르면 궁극기가 발동합니다.'
  }else if(tab==='relic'){
   $('cTitle').textContent='전설 장비　'+collection.owned.length+' / 12'
-  $('lead').textContent='보스 처치 시 영구 획득합니다. 전투 전에 하나를 장착할 수 있고, 같은 장비를 다시 얻으면 80 G를 받습니다.'
+  $('lead').textContent='보스전에서 승리하면 영구 획득합니다. 전투 전에 하나를 장착할 수 있고, 같은 장비를 다시 얻으면 80 G를 받습니다.'
   for(let i=0;i<12;i++){
    const owned=collection.owned.includes(i),equipped=run.gear===i
    const b=card(i,relics[i][0],relicEffect(i),!owned?chapterName(i+1)+' 보스':equipped?'장착 중':'장착',()=>{
@@ -387,7 +387,7 @@ function presentResult(won,stars){
  const box=$('outcome'),seal=$('seal'),prizes=$('rewards')
  chronicle.result(won)
  box.className=won?'victory':'defeat'
- $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':waveLabel(stage.wave))+'　/　'+battleMap.map+(run.bossSlain?' · '+stage.boss.name+' 처치':'')
+ $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':waveLabel(stage.wave))+'　/　'+battleMap.map+(run.bossSlain?' · '+stage.boss.name+(stage.wave===60?' 저지':' 해방'):'')
  $('verdict').textContent=won?chapterName(chapterOf(stage.wave))+' 클리어!':'패배'
  $('resultStars').innerHTML=won?'<span aria-label="별 '+stars+'개">'+'★'.repeat(stars)+'<i>'+'★'.repeat(3-stars)+'</i></span>':'수호 결정이 파괴되었습니다'
  $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'스테이지 최고 기록 ★ '+chapterStars(chapterOf(stage.wave))+' / 15':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
@@ -421,7 +421,7 @@ function presentResult(won,stars){
  prizes.replaceChildren();prizes.hidden=!run.unlocked.length
  if(run.unlocked.length){
   const title=document.createElement('h3')
-  title.textContent='보스 첫 처치 보상 · 다음 전투부터 사용 가능'
+  title.textContent='첫 승리 보상 · 다음 전투부터 사용 가능'
   prizes.append(title)
   for(const id of run.unlocked){
    const tile=document.createElement('div'),label=document.createElement('span')
