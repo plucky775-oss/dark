@@ -63,6 +63,20 @@ async function run() {
       const before = await snapshot()
       await tap('#guideKey')
       await tap('#guideTopics button:last-of-type')
+      // Walk from the field into the menu and back without activating a control.
+      for (const selector of ['#pMenu', '#blessing', '#relic', '#training', '#infinity', '#pAuto',
+        width === 1280 ? '#shop .stageBrief summary' : '#pMenu']) {
+        const clear = await page.evaluate(selector => {
+          const target = document.querySelector(selector).getBoundingClientRect()
+          const spot = $('guideSpot').getBoundingClientRect()
+          const tip = $('guideTip').getBoundingClientRect()
+          const x = target.x + target.width / 2, y = target.y + target.height / 2
+          return target.width > 0 && x > spot.left && x < spot.right && y > spot.top && y < spot.bottom &&
+            (spot.right <= tip.left || spot.left >= tip.right || spot.bottom <= tip.top || spot.top >= tip.bottom)
+        }, selector)
+        assert.ok(clear, 'Guide missed ' + selector + ' at ' + width)
+        await tap('#guideNext')
+      }
       await page.evaluate(() => gameFrame(.05))
       await page.keyboard.press('Escape')
       assert.deepEqual(await snapshot(), before)

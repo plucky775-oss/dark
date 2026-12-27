@@ -230,6 +230,34 @@ button:disabled{opacity:.53;cursor:default}
 #choices.relic button{padding:10px;gap:7px}
 #choices.relic strong{font-size:14px}
 #choices.relic small{font-size:12px}
+#choices.infinite{grid-template-columns:minmax(0,1fr)}
+#choices.infinite nav{display:flex;margin:0;height:auto;gap:6px}
+#choices.infinite nav button{padding:7px 14px;font-size:14px}
+#choices.infinite nav [aria-pressed=true]{color:#ffe4a2;border-color:#cfa35e;background:#382e25}
+#choices.infinite section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;gap:8px;padding:3px;overflow-y:auto;overscroll-behavior:contain;max-height:clamp(90px,88dvh - 295px,394px)}
+#choices.infinite section button{padding:9px;gap:10px}
+#choices.infinite section svg{width:30%;height:auto;padding:4px;border:1px solid #475775;background:#0b1120;border-radius:6px}
+#choices.infinite section strong{font-size:15px}
+#choices.infinite section :is(small,em){font-size:12px}
+#choices.infinite section .chosen{border-color:#ffd786;box-shadow:inset 3px 0 #ffd786}
+#choices.infinite + #after{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#choices.infinite + #after .prime{margin:0;flex:1;max-width:330px}
+@media(max-width:655px){
+ #choices.infinite section{grid-template-columns:minmax(0,1fr)}
+ #choices.infinite + #after button{padding-inline:7px;font-size:13px}
+}
+@media(max-height:510px){
+ #council:has(.infinite){padding:12px 18px;max-height:96dvh}
+ #council:has(.infinite) :is(#kicker,#lead){font-size:11px;margin:3px 0}
+ #council:has(.infinite) #cTitle{margin:0;font-size:17px}
+ #choices.infinite{gap:4px}
+ #choices.infinite nav button{padding:4px 12px;font-size:12px}
+ #choices.infinite section{max-height:max(72px,96dvh - 199px)}
+ #choices.infinite section button{padding:5px 8px}
+ #choices.infinite section svg{max-width:76px}
+ #choices.infinite + #after{margin-top:6px}
+ #choices.infinite + #after .prime{padding-block:7px}
+}
 #choices.gift{grid-template-columns:repeat(3,minmax(0,1fr))}
 #choices.gift button{align-items:center;text-align:center;flex-direction:column;padding:22px 14px 16px;background:radial-gradient(ellipse at top,#394563,#19213a 68%);border-color:#7c6d57}
 #choices.gift button:only-child{grid-column:1/-1}
@@ -364,6 +392,38 @@ button:disabled{opacity:.53;cursor:default}
 #choices.training svg{width:34px;height:34px}
 #choices.training small,#choices.training em{font-size:12px}
 #choices.training strong{font-size:15px}
+#cTitle .traitBalance{display:inline-block;color:#ffda94;margin-left:5px;white-space:nowrap;font-size:.86em}
+#choices .traitSteps{grid-column:1/-1;display:flex;gap:6px}
+#choices .traitSteps button{justify-content:center;font-size:13px;padding:8px 16px}
+#choices .traitSteps .chosen{color:#ffda94}
+@media(max-width:650px){
+ #choices .traitSteps button{flex:1}
+}
+#choices .hammerPanel{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:radial-gradient(ellipse at 0 100%,#67321f,transparent 80%),#211e27;border:1px solid #bd834d;border-radius:10px;padding:13px}
+#choices .hammerPanel>svg{width:45px;height:45px}
+#choices .hammerPanel>div{flex:1 0 auto}
+#choices .hammerPanel em{font-size:11px;color:#ffca94;font-weight:500}
+#choices .hammerPanel strong{font-size:16px}
+#choices .hammerPanel small{font-size:13px}
+#choices .hammerPanel .emberCount{display:flex;align-items:center;gap:6px;color:#ffd38d;font-size:12px}
+#choices .emberCount svg{width:13px;height:16px}
+.emberCount progress{width:78px;flex-shrink:1;height:9px;accent-color:#ffb04a}
+#choices #strengthenHammer{padding:10px 14px;justify-content:center;background:linear-gradient(#ffdd98,#d69a47);color:#2d1c15;border-color:#ffd794;font-size:14px}
+#choices #strengthenHammer:disabled{opacity:1;color:#f3cda2;background:#332d32;border-color:#775438}
+@media(max-width:550px){
+ #choices .hammerPanel{padding:10px;gap:8px}
+ #choices .hammerPanel>svg{width:32px}
+ #choices .hammerPanel strong{font-size:14px}
+ #choices .hammerPanel small{font-size:12px}
+ #choices .hammerPanel>div{flex:1 1 210px}
+ #choices #strengthenHammer{width:100%}
+ .emberCount progress{width:44px}
+}
+@media(max-width:355px){
+ #choices .hammerPanel>svg{display:none}
+ #choices .hammerPanel .emberCount{gap:4px;font-size:11px}
+ .emberCount progress{width:36px}
+}
 #after button+button{margin-left:8px}
 #growth{font-weight:700;color:#ffdb89;margin:10px auto;line-height:1.6}
 #king.formTwo{border-color:#de6699;background:linear-gradient(120deg,#501e44,#2d1937)}
@@ -883,7 +943,8 @@ body:has(#archive[open]){overflow:hidden}
 #pocket .powerBank{width:62px;font-size:12px}
 #pocket #commandHelp,#pocket:not([data-pane=cast]) :is(#orders,#commands){display:none}
 #pocket #orders{order:-1;flex:none;flex-wrap:nowrap;flex-direction:column;background:none;padding:0;gap:5px}
-#pocket .casting{display:flex;gap:4px;flex:1 0 auto;min-width:0}
+#pocket[data-pane=cast] #orders:has(.casting:nth-child(3)){flex-shrink:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity}
+#pocket .casting{display:flex;gap:4px;flex:1 0 auto;min-width:0;scroll-snap-align:start}
 #pocket .casting button{min-width:0;min-height:var(--key);flex:1;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:12px}
 #pocket .casting button:nth-child(2){flex:0 0 46px}
 #pocket .casting strong{white-space:normal;line-height:1.15}
@@ -1472,4 +1533,62 @@ body:has(#confirmAction[open]){overflow:hidden}
  #pocket #battleCue.nemesis{min-width:0;padding:4px 15px;gap:5px}
  #pocket #battleCue.nemesis b{font-size:13px;letter-spacing:0}
  #pocket #battleCue .crest .pic{width:30px;height:30px}
+}
+
+/* Keep the field actions in one strip. The roster never scrolls past a
+   second catalogue to reach the currently selected unit. */
+#battle #warbar{padding:7px 10px;gap:8px;flex-wrap:wrap}
+#battle .waveLabel{width:auto;flex:1;gap:8px;white-space:nowrap}
+#battle #limits{padding:0;gap:7px;min-height:0;background:none;border:0;margin-left:auto}
+#battle #limits button{min-height:39px;height:39px;padding-inline:10px}
+#battle #limits #pMenu{display:flex;gap:5px;justify-content:center;width:auto}
+#pTop #pMenu span{display:none}
+#battle #limits.merging{flex:auto}
+#battle #limits.merging #mergeHint{white-space:normal}
+#battle #prepareGift{background:#372d22;border-color:#90703e;color:#ffdd9a}
+#battle #defense{background:linear-gradient(165deg,#172139,#0e1524 84%);padding:12px}
+#rosterTabs{display:flex;margin:-12px -12px 13px;border-bottom:1px solid #37445e;background:#10192b}
+#rosterTabs button{display:flex;align-items:center;justify-content:center;flex:1;padding:12px 5px;min-height:53px;color:#b3c4dc;border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent;font-size:14px}
+#rosterTabs button:hover{background:#202c42}
+#rosterTabs button[aria-pressed=true]{color:#ffdb94;background:linear-gradient(#322a2333,#87582642);border-color:#eab96c}
+#rosterTabs :is(#party,#deckCount){padding:0;border:0;color:inherit;font:inherit}
+#defense #shop.heroPane :is(.catalog,.shopTabs),#defense #shop:not(.heroPane) .team{display:none}
+#defense #shop .grid{margin-top:0}
+#defense .shopTabs{margin-bottom:9px}
+#defense #shop .grid.team button{min-height:51px}
+#defense #shop .grid.team button:only-child{grid-column:1/-1;padding:8px;gap:12px;font-size:15px}
+#defense #shop .grid.team button:only-child .pic{width:58px}
+#defense #placeHint{padding:11px 12px;color:#ffe4aa;font-size:13px;font-weight:700;line-height:1.5;border-left:2px solid #f4c378;background:linear-gradient(110deg,#473522a8,#211e2b);margin-bottom:10px}
+#defense #shop .buy p{margin:7px 0;color:#c0cfe2}
+#defense .stageBrief{order:4;border-top:1px solid #36425a;font-size:13px;margin-top:4px}
+.stageBrief summary{cursor:pointer;padding:13px 2px 6px;color:#ffdc96;font-weight:bold}
+#shop .stageBrief summary small{display:inline;font-size:12px;font-weight:500;margin-left:10px;color:#b3c6da}
+.stageBrief[open] summary{padding-bottom:10px}
+#defense #shop .stageBrief .enemyNote{font-size:13px;line-height:1.65;color:#d0dced}
+#pBook .menuGroup{margin-top:15px}
+#pBook .menuGroup h3{margin:0 0 7px;font-size:13px;color:#ebca8d;letter-spacing:.4px}
+#pBook :is(#tools,#pNav){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#pBook #tools button{white-space:normal;word-break:keep-all}
+#pBook #pOptions{margin-top:0}
+#pBook #pSelect{border-top:1px solid #3f4b63;padding-top:12px;margin-top:16px}
+#pBook #record{color:#a8b6cb;font-size:12px}
+#pBook #pIntel:not(:empty){padding-top:10px;border-top:1px solid #364663;margin-top:14px}
+#pBook #pIntel p{margin:3px 0 8px}
+#pBook #pClose{max-width:42px}
+@media(max-width:1150px){
+ #battle #limits button{font-size:12px;padding-inline:7px}
+ #battle #limits{gap:5px}
+ #battle #limits #godHand{flex-basis:92px}
+ #battle #limits #pMenu span{display:none}
+ #battle #warbar .waveLabel{font-size:12px}
+ #battle #waveTicks{display:none}
+}
+@media(max-width:1024px){
+ #battle #warbar{padding-inline:7px}
+ #battle #limits{gap:4px}
+ #battle #limits #godHand{flex-basis:auto}
+ #battle #limits #gridMode{padding-inline:5px}
+ #battle #warbar .waveLabel{gap:5px}
+ #battle #warbar:has(#fronts:not([hidden])) #elapsed{display:none}
+ #battle #prepareGift{font-size:12px;padding-inline:7px}
 }

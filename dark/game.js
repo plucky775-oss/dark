@@ -48,7 +48,7 @@ function resumeCampaign(){
   if(setup(saved.wave,false,saved.map,saved)){
    run.continuing=true
    hud()
-   if(run.heroRefund)message('영웅 '+heroLimit+'명 유지 · 초과 출격비 '+run.heroRefund+' G 반환',false,5000)
+   if(run.heroRefund)message('영웅 '+heroLimit()+'명 유지 · 초과 출격비 '+run.heroRefund+' G 반환',false,5000)
    else message(waveLabel(stage.wave)+' · 진행 기록을 불러왔어요')
    return true
   }
@@ -92,9 +92,8 @@ function restoreStage(s){
   }
   if(hero&&!s.longCooldowns){u.ult*=2;u.skill*=2}
  }
- // Earlier saves kept heroes in deployment order. Preserve both veterans,
- // every tower and the full cost of any heroes returned to the roster.
- const reserve=s.units.filter(u=>isHero(u.id)).slice(heroLimit)
+ // The saved map is already active. Refund only heroes above its limit.
+ const reserve=s.units.filter(u=>isHero(u.id)).slice(heroLimit())
  if(reserve.length){
   run.heroRefund=reserve.reduce((sum,u)=>sum+priceOf(u.id),0)
   s.coins+=run.heroRefund
@@ -121,7 +120,7 @@ function startAt(n){
  return true
 }
 function retryWave(){
- if(run.endless)return setup(60,true)
+ if(run.endless)return setup(60,true,battleMap.wave)
  if(checkpoint){
   const s=JSON.parse(checkpoint)
   if(setup(s.wave,false,s.map,s))return
@@ -130,11 +129,12 @@ function retryWave(){
 }
 function nextBattle(){
  if(state!=='won'||run.endless||!stage.boss)return false
- if(stage.wave===60)return setup(60,true)
+ if(stage.wave===60)return openCouncil('infinite')
  return startChapter(chapterOf(stage.wave)+1)
 }
 function carryWave(stars){
  const justWon=waveOf(stage.wave)
+ const before=embers()
  recordVictory(stars)
  // The board, hero settings, XP, upgrades, fusions and purse are kept in place.
  stage=waves[stage.wave]
@@ -153,7 +153,7 @@ function carryWave(stars){
  showWave();combatArt.startWave()
  shop();hud()
  const next=stage.boss?'보스 · '+stage.boss.name:waveOf(stage.wave)===3?'지원 개방 · 결전탄'+(stage.wave>10?' / 서리 폭풍':''):'WAVE '+waveOf(stage.wave)+' 준비'
- message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+next+(run.unsaved?' · 저장 실패':''))
+ message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+(embers()>before?'용광로의 불씨 +1개 · ':'')+next+(run.unsaved||saveIssue?' · 저장 실패':''))
  sound.cue('up',480)
 }
 function showWave(){
@@ -164,13 +164,14 @@ function showWave(){
  $('map').setAttribute('aria-label',(run.endless?'무한 모드':waveLabel(stage.wave))+' · '+battleMap.map+' · '+gateNotes(battleMap)+'에서 적 진입')
 }
 function setup(n,endless=false,mapId=n,saved=null){
- if(endless&&!clears[60])return
- if(endless)n=mapId=60
+ if(!Number.isInteger(mapId)||!waves[mapId-1]||endless&&!clears[60])return false
+ // Endless always uses the final encounter. Only the terrain and roads vary.
+ if(endless)n=60
  if($('council').open)$('council').close()
  if($('outcome').open)$('outcome').close()
  sound.stop()
  handImpact=handAim=blastAim=null;tickDebt=0;serial=0;bursts=[];cursor=anchor=quickUnit=castHero=fusion=null
- resetBoardUI();combatArt.reset();fieldGuide.reset()
+ resetBoardUI();combatArt.reset();ultimateArt.reset();fieldGuide.reset()
  stage=waves[n-1];battleMap=waves[mapId-1];bg=buildLand(battleMap);fieldTime=0
  lanes=roadsFor(battleMap);mapCells()
  foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
@@ -200,6 +201,7 @@ function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
 function message(s,stay=false,ms=2200){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',ms)}
 function hud(){
  if(state==='ready'&&run.canRemember)rememberPreparation()
+ $('prepareGift').hidden=state!=='ready'||run.gift!==-1
  refreshTowerStats()
  if(anchor||quickUnit)refreshPlacement()
  if(lanes.length>1){
@@ -217,6 +219,27 @@ function hud(){
  $('go').textContent=({ready:run.continuing?'이어하기':run.resumed?'재도전 시작':'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 스테이지':'무한 모드',lost:'재도전'})[state]
 }
 let shopTab=0
+function placementHint(id){
+ const name=info(id)[0]+' · '
+ if(isTower(id)&&$('limits').classList.contains('full'))return fullDeckMessage()
+ const short=priceOf(id)-coins
+ if(short>0)return name+short+' G 부족'
+ if(!showGrid)return name+'카드를 누르면 배치할 칸이 보여요'
+ return name+(isHero(id)?'길 위의 푸른 칸을 누르세요':'빈 육각 칸을 누르세요')
+}
+// Select a real card. The same click also restores the grid, skill controls
+// and price preview when returning from a different targeting mode.
+function chooseRoster(heroes){
+ const selector=heroes?'.team':'.catalog'
+ const list=$('shop').querySelector(selector)
+ const tab=heroes?$('heroesTab'):$('devicesTab')
+ const selected=tab.getAttribute('aria-pressed')==='true'
+ const card=(selected&&list.querySelector('button.sel'))||list.querySelector('button:enabled')
+ if(card)card.click()
+}
+$('heroesTab').onclick=()=>chooseRoster(true)
+$('devicesTab').onclick=()=>chooseRoster(false)
+$('prepareGift').onclick=()=>openCouncil('gift')
 // Update the numbers in place when an automatic gift, perk, relic, or
 // temporary effect changes. Keep the selected card and mobile controls.
 let shopRange,shopAttack,shopUnit
@@ -236,7 +259,7 @@ function refreshTowerStats(){
  const u=shopUnit
  if(!u)return
  const reach=range(u),interval=shotInterval(u.id-79)/overdriveRate(u)
- const main=shotPower(u),second=u.core?shotPower(u.core):0
+ const main=shownShotPower(u),second=u.core?shownShotPower(u.core):0
  if(shopAttack?.reach===reach&&shopAttack.interval===interval&&shopAttack.main===main&&shopAttack.second===second)return
  shopAttack={reach,interval,main,second}
  const html=u.core?fusionStats(u,true):statText(u.id-79,u.lvl,u)
@@ -250,16 +273,20 @@ function shop(){
  const recent=id=>recentPrizes.includes(id)
  // Preserve the default selected crossbow in the first mobile slot.
  devices.sort((a,b)=>(b===79?2:+recent(b))-(a===79?2:+recent(a)))
- const party=deployedHeroes(),full=party.length>=heroLimit
+ const party=deployedHeroes(),full=party.length>=heroLimit()
  const serving=id=>party.some(u=>u.id===id)
  heroesOpen.sort((a,b)=>full?+serving(b)-+serving(a):+recent(b)-+recent(a))
  const tabs=[devices.filter(id=>id<89),devices.filter(id=>id>=89)]
  let el=$('shop')
- el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="buy"></div><h3>영웅 출격　'+party.length+' / '+heroLimit+'</h3><div class="grid team"></div><div class="unlockGoal"><b>보스 처치　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
+ const heroPane=isHero(focus?.id)||isHero(choice)
+ el.classList.toggle('heroPane',heroPane)
+ $('devicesTab').setAttribute('aria-pressed',String(!heroPane))
+ $('heroesTab').setAttribute('aria-pressed',String(heroPane))
+ el.innerHTML='<div class="shopTabs"></div><div class="grid catalog"></div><div class="grid team"></div><div class="buy"></div><div class="unlockGoal"><b>보스 처치　'+count+' / '+chapterCount+'</b><meter min="0" max="'+chapterCount+'" value="'+count+'"></meter><span>'+nextUnlock()+'</span><span>보스까지 유닛·강화·골드 유지</span></div>'
  if(lanes.length>1){
   const plan=document.createElement('div')
   plan.className='routeInfo'
-  plan.innerHTML='<b>'+gateLabel(battleMap)+' 방어</b>　'+gateNotes(battleMap)+'<small>'+(battleMap.wave===60?'양쪽 합류 지점과 중앙 결정을 함께 지키세요.':'합류 지점 근처에 사거리가 겹치게 배치하세요.')+'</small>'
+  plan.innerHTML='<b>'+gateLabel(battleMap)+' 방어 · 영웅 '+heroLimit()+'명</b>　'+gateNotes(battleMap)+'<small>'+(battleMap.wave===60?'양쪽 합류 지점과 중앙 결정을 함께 지키세요.':'합류 지점 근처에 사거리가 겹치게 배치하세요.')+'</small>'
   const boss=run.incomingBoss
   if(boss)plan.insertAdjacentHTML('beforeend','<strong>보스 진입 · '+gateSide(lanes[boss.lane].points[0])+'</strong>')
   el.querySelector('.unlockGoal').after(plan)
@@ -268,7 +295,7 @@ function shop(){
  if(split)for(let tab=0;tab<2;tab++){
   el.querySelector('.shopTabs').append(button((tab?'마법':'기계식')+' 장치 '+tabs[tab].length+'종',()=>{clearMode();showGrid=true;shopTab=tab;choice=tabs[tab][0];focus=null;shop()},tab===shopTab?'sel':''))
  }
- else el.querySelector('.shopTabs').innerHTML='<h3>방어장치　'+devices.length+' / 20</h3>'
+ else el.querySelector('.shopTabs').hidden=true
  const visible=split&&!mobile.enabled?tabs[shopTab]:devices
  el.querySelector('.catalog').style.setProperty('--cols',visible.length===6?3:min(5,visible.length))
  for(let id of [...visible,...heroesOpen]){
@@ -280,7 +307,7 @@ function shop(){
   b.disabled=hero&&full&&!ally
   if(recent(id)&&!ally&&!b.disabled)b.classList.add('newRecruit')
   let label=document.createElement('span')
-  b.title=info(id)[0]+' · '+(b.disabled?'영웅 '+heroLimit+'명이 모두 출격 중입니다.':info(id)[3])
+  b.title=info(id)[0]+' · '+(b.disabled?'영웅 '+heroLimit()+'명이 모두 출격 중입니다.':info(id)[3])
   label.innerHTML=info(id)[0]+'<small>'+(hero&&ally?'출격 중':b.disabled?'대기':priceOf(id)+' G')+'</small>'
   if(!hero)label.insertAdjacentHTML('beforeend','<em class="cardRange" aria-hidden="true"></em>')
   b.append(pic(id),label);el.querySelector(hero?'.team':'.catalog').append(b)
@@ -297,6 +324,16 @@ function shop(){
   label.insertAdjacentHTML('beforeend','<div class="deviceStats"></div>')
  }
  if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
+ if(!mobile.enabled&&!focus&&item>0&&!fusion&&!handAim&&!castHero&&run.ops.armed<0){
+  const hint=document.createElement('div')
+  hint.id='placeHint'
+  el.querySelector('.buy').before(hint)
+  if(isHero(item)){
+   const skill=document.createElement('p')
+   skill.textContent=info(item)[2]+' · '+info(item)[3]
+   el.querySelector('.buy').append(skill)
+  }
+ }
  if(!focus?.core&&!blastAim)showPairGuide(el,item)
  if(focus){
  let u=focus,hero=isHero(u.id)
@@ -353,10 +390,14 @@ function shop(){
   for(const n of el.querySelectorAll('.flex,.blastNote'))controls.append(n)
   el.querySelector('.buy').after(controls)
  }
- }else{
- let s=stage.newEnemy
- el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':''))
  }
+ const enemy=stage.newEnemy
+ const report=document.createElement('details')
+ report.className='stageBrief'
+ report.innerHTML='<summary>전장 정보 <small>'+enemy.name+' · '+enemy.role+'</small></summary>'+
+  '<p class="enemyNote">'+enemy.name+' · '+enemy.tip+'</p>'+(stage.boss?'<p class="enemyNote">'+stage.boss.name+' · '+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':'')
+ for(const note of el.querySelectorAll('.routeInfo,.unlockGoal'))report.append(note)
+ el.append(report)
  shopRange=shopAttack=null
  refreshTowerStats()
  updateDeck();refreshOrders();mobile.sync();syncBlastButton();syncHand()
@@ -419,6 +460,7 @@ function confirmPlacement(){
  let a={...z,id:choice,builtAt:clock,xp:0,rank:0,ult:0,cd:0,skill:0,move:0,auto:true,ink:0,aim:choice===88?1:0,stun:0,face:-1,ang:-.35,lvl:1,value:cost,anim:1.2,step:0,t:0}
  sound.cue(isHero(choice)?'join':'build',a.x);allies.push(a);effect(a,gold,46)
  clearMode();if(isHero(choice))choice=79
+ if(!gridChosen&&state==='live')showGrid=false
  shop();hud();return true
 }
 board.onclick=e=>{
@@ -435,6 +477,7 @@ $('go').onclick=()=>{
  if(state==='live'){sound.stop();if(blastAim||handAim){clearMode();shop()}}
  else if(state==='ready'){
   if(!run.resumed){coins+=training.levels[4]*10;if(run.gear===0)coins+=45}
+  if(!gridChosen&&isTower(choice))showGrid=false
   saveStage()
   run.continuing=false
   sound.cue('start');combatArt.startWave()
@@ -460,7 +503,7 @@ function requestGameAction(label,title,description,accept,apply){
 }
 $('restart').onclick=()=>{
  if(run.endless){
-  requestGameAction('무한 모드','처음부터 다시 시작할까요?','현재 배치와 골드를 초기화하고 1차 공세부터 시작합니다. 최고 기록은 유지됩니다.','다시 시작',()=>setup(60,true))
+  requestGameAction('무한 모드',battleMap.map+'에서 다시 시작할까요?','현재 배치와 골드를 초기화하고 1차 공세부터 시작합니다. 최고 기록은 유지됩니다.','다시 시작',retryWave)
  }else{
   requestGameAction('새 게임','스테이지 1부터 시작할까요?','진행 중인 전투와 배치, 보유 골드가 초기화됩니다. 획득한 별과 해금 기록은 유지됩니다.','새 게임 시작',()=>startChapter(1))
  }
@@ -507,12 +550,14 @@ function finishBattle(won){
   run.events=[];run.rifts=[];run.ops.fx=[];run.fx=[];foes=[];fields=[];shots=[];bursts=[]
  }
  clearMode();focus=null;choice=79
+ const before=embers()
  if(won&&!run.endless){
   recordVictory(stars)
   checkpoint=null
   // Closing the result before pressing Next must not repeat a defeated boss.
   writeCampaign(stage.wave===waves.length?null:JSON.stringify({next:stage.wave+1,recruits:recentPrizes}))
  }else if(!won)grantEffort()
+ run.emberReward=embers()>before
  shop();message(won?chapterName(chapterOf(stage.wave))+' 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
  presentResult(won,stars)
  sound.outcome(won,run.unlocked,won&&run.lastStrike?.life>1)
@@ -528,7 +573,7 @@ function paintField(){
  paintCells();drawIncident()
  drawBlastGround()
  if(focus&&!blastAim&&!handAim){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
- foundationArt();drawLinkPreview();drawPowerGround();combatArt.remnants()
+ foundationArt();drawLinkPreview();drawPowerGround();ultimateArt.ground();combatArt.remnants()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
  let enemy=u.id<73,s=enemy?enemyScale(u):isHero(u.id)?heroScale(u):turretSize(u)
  // A phone in portrait has more space between lanes. Keep silhouettes
@@ -635,7 +680,7 @@ let glowTime=0
 function gameFrame(dt){
  if(mobile.menuOpen||actionDialog.open)return
  const playingNow=state==='live'&&!$('council').open&&!$('guide').open
- if(playingNow||complete())combatArt.advance(dt)
+ if(playingNow||complete()){combatArt.advance(dt);ultimateArt.advance(dt)}
  if(state==='ready'&&!$('council').open)fieldTime+=dt
  if(playingNow){
   sound.score(battleMap.wave,foes.some(f=>f.boss&&live(f)))
@@ -645,7 +690,7 @@ function gameFrame(dt){
   while(tickDebt>=.025-1e-9&&state==='live'){tick(.025);tickDebt-=.025}
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
- updateMeters();syncSupport();paintField();combatArt.overlay();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
+ updateMeters();syncSupport();paintField();ultimateArt.overlay();combatArt.overlay();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0)
  drawRiftBadge();drawTacticalCues();drawReinforcements()
  if(fusion)drawFusion()

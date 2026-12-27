@@ -211,7 +211,7 @@ function showUnitNotes(id){
   const [title,move]=forms[id-61]
   $('notes').innerHTML+='<div class="ultNote"><b>2단계 · '+title+'<small>체력 50%</small></b>'+move+' · '+formDetails[id-61]+'</div>'
  }
- if(id>=61&&id<=72)$('notes').innerHTML+='<div class="ultNote">전설 장비 · '+relics[id-61].join(' · ')+'</div>'
+ if(id>=61&&id<=72)$('notes').innerHTML+='<div class="ultNote">전설 장비 · '+relics[id-61][0]+' · '+relicEffect(id-61)+'</div>'
  $('ranks').hidden=!isTower(id)
  if(isTower(id)){
   let i=id-79
@@ -263,7 +263,7 @@ function controls(){
  let btns=[actionButton('자동',0),actionButton('대기',1),actionButton(group===3?'조준':'이동',2)]
  if(group===0)btns.push(actionButton('평타',6))
  btns.push(actionButton(group===3?'발사':group===0?'스킬':'고유 능력',3))
- if(group===0||group===2)btns.push(actionButton(group===0?'필살기':'2단계 변신',5))
+ if(group===0||group===2)btns.push(actionButton(group===0?'궁극기':'2단계 변신',5))
  if(group===0&&!guardianOf(selected))btns.push(actionButton('원화',4))
  if(group===4)btns=['완성 모습','합체 과정','연동 사격','증폭'].map(actionButton)
  if(mode===4){$('controls').replaceChildren(...btns);return}
@@ -331,29 +331,23 @@ function drawScene(dt){
   return
  }
  if(mode===5){
-  const boss=id<=72,index=boss?id-61:heroIndex(id),p=time%4.7
-  const [name,spell,color]=boss?forms[index]:[ultimates[index][0],heroes[index][0],hcols[index]]
-  const zoom=!boss||reducedMotion()?0:(id===72?.066:.12)*sin(PI*sat(p/2.6))**2
-  const trigger=boss?(p<.6?p*.66:.4+(p-.6)*.61):p
-  if(p>=.24&&p-dt<.24){
-   if(boss)sound.creature(id,480)
-   else sound.invocation(id,480)
-  }
-  const x=id===72?483:boss?501:413
-  const size=(id===72?4.12:boss?monsterScale(id)*.93:id===99?3.97:id>=100?4.91:4.23)*(1+zoom)
-  if(boss){
-   begin(x,id===72?564:508,0,id===72?size:3.73)
-   ascendedArt({id,x:0,y:0},time,p);end()
-  }
+  const p=time%4.7
+  if(isHero(id))return ultimateArt.gallery(id,p,dt)
+  const [name,spell,color]=forms[id-61]
+  const zoom=reducedMotion()?0:(id===72?.066:.12)*sin(PI*sat(p/2.6))**2
+  const trigger=p<.6?p*.66:.4+(p-.6)*.61
+  if(p>=.24&&p-dt<.24)sound.creature(id,480)
+  const x=id===72?483:501,size=(id===72?4.12:monsterScale(id)*.93)*(1+zoom)
+  begin(x,id===72?564:508,0,id===72?size:3.73)
+  ascendedArt({id,x:0,y:0},time,p);end()
   unit(id,x,id===72?564:516,size,time,phase,0,trigger,1,-.35,3,0,id===72?{phase:2}:null)
   if(p>.64&&p<2.56){
    const q=(p-.64)/1.92
-   spellArt({id,scale:boss?2.15:3.35,x:boss?x:706,y:id===72?522:463,sx:x,sy:320,life:1-q,span:1,type:''},true)
+   spellArt({id,scale:2.15,x,y:id===72?522:463,sx:x,sy:320,life:1-q,span:1,type:''},true)
   }
   begin(970,45);c.textAlign='right';c.fillStyle=color;c.font='bold 22px sans-serif'
-  c.fillText(boss?'Ⅱ  '+spell:spell+'   /   궁극기',0,0)
+  c.fillText('Ⅱ  '+spell,0,0)
   c.fillStyle=cream;c.font='bold 32px sans-serif';c.fillText(name,0,39);end()
-  if(!boss&&p>=.24&&p<2.65)galleryLine(id,2)
   return
  }
  const basic=mode===6

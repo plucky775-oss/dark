@@ -29,9 +29,6 @@ const mobile=(()=>{
    place('pModes','forge')
    place('pCards','shop')
    place('pPanel','mergeHint','orders','commands','perkBar')
-   place('pSelect','restart')
-   place('pOptions','tools')
-   $('pOptions').prepend($('tools'))
    pane=!choice&&!focus?'cast':isHero(choice)?'party':'build'
    window.scrollTo(0,0)
   }else{
@@ -100,7 +97,7 @@ const mobile=(()=>{
   else if(pane==='unit'||!focus&&isTower(choice))pane='build'
   const n=towerList().length
   write(modes[0],'장치 '+n+'대')
-  write(modes[1],'영웅 '+(allies.length-n)+'/'+heroLimit)
+  write(modes[1],'영웅 '+(allies.length-n)+'/'+heroLimit())
   for(const b of modes)b.setAttribute('aria-pressed',String(!fusion&&(pane===b.dataset.pane||pane==='unit'&&b===modes[0])))
   shell.dataset.pane=pane
   $('pShelf').hidden=pane!=='party'&&pane!=='build'
@@ -156,17 +153,17 @@ const mobile=(()=>{
    repairing(focus)?(isHero(focus.id)?'영웅 회복 중':'장치 수리 중')+' · '+Math.ceil(focus.repairUntil-clock)+'초':
    blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:
    salvoTier(focus)?focus.cell+' · 결전탄 15초간 사격 피해 +65% · 재사용 30초':
-   focus?.core?forgeName(focus)+' · '+rangeText(focus)+' · 피해 '+statNumber(shotPower(focus))+' / '+statNumber(shotPower(focus.core)):
+   focus?.core?forgeName(focus)+' · '+rangeText(focus)+' · 피해 '+statNumber(shownShotPower(focus))+' / '+statNumber(shownShotPower(focus.core)):
    anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
    armed>=0?commands[armed].hint:
    choice===-1?'영웅을 옮길 푸른 칸을 누르세요':
    focus?info(focus.id)[0]+(isTower(focus.id)?' · '+focus.cell+'  Lv.'+focus.lvl+' · '+rangeText(focus):' · '+affinityText(focus.id)):
-   isTower(choice)&&state==='ready'?info(choice)[0]+' · '+schools[schoolOf(choice)]+' · '+specialties[choice-79]:
+   state==='ready'&&choice>0?placementHint(choice):
    complete()?readable($('results')):
    run.interlude>clock?'다음 공격까지 '+Math.ceil(run.interlude-clock)+'초 · 유닛과 골드 유지':
    pane==='cast'?state==='ready'?'전투가 시작되면 지휘할 수 있어요':$('commandHelp').textContent:
-   isHero(choice)?info(choice)[0]+' · 길 위의 푸른 칸을 누르세요':
+   isHero(choice)?placementHint(choice):
    state==='ready'&&$('limits').classList.contains('full')?fullDeckMessage():
    state==='ready'?(showGrid?'빈 육각 칸 '+(buildCells.length-towerList().length)+'개 · 보스까지 유닛과 골드 유지':'장치를 고르거나 격자를 켜세요'):
    $('progress').textContent+'  ·  '+$('elapsed').textContent+($('reserve').hidden?'':'  ·  '+$('reserve').textContent)
@@ -179,7 +176,7 @@ const mobile=(()=>{
   if(!browsing&&(blastAim||handAim))stopBuilding()
   const intel=$('pIntel')
   intel.replaceChildren()
-  const notes=enabled?$('shop').querySelectorAll('.pairGuide,.unlockGoal,.routeInfo,h3:not(:first-child),p'):[]
+  const notes=enabled?$('shop').querySelectorAll('.unlockGoal,.routeInfo,.enemyNote'):[]
   for(const node of notes){
    if(node.hidden||!node.textContent||node.nextElementSibling?.classList.contains('team'))continue
    const row=document.createElement('p');row.textContent=readable(node);intel.append(row)

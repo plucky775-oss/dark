@@ -207,10 +207,13 @@ function chooseGift(i){
 function newDepth(){
  if(blastAim)stopBuilding()
  run.done=run.round
+ const before=embers()
+ recordRepeat(1)
  if(run.done>collection.best){collection.best=run.done;persistLoot()}
  queue=[];spawned=0;run.incomingBoss=null
  makeAssault(run.round+1,clock+4)
- message('무한 '+run.done+'차 방어 성공 · 4초 후 다음 공세')
+ const reward=embers()>before?'용광로의 불씨 +1개 · ':training.mastered?'불씨 '+emberProgress()+' · ':training.tier===2?'특성 +1점 · ':''
+ message('무한 '+run.done+'차 방어 성공 · '+reward+'4초 후 다음 공세')
  sound.cue('up')
  if(run.incomingBoss||run.done%5===0)shop()
  hud()
@@ -258,7 +261,8 @@ function damageBonus(e,id,dot,origin){
  if(strong&&run.gift===7)mult*=1.22
  if(g===2&&e.wet>0)mult*=1.18
  if(g===4&&dot)mult*=1.22
- if(g===5&&isTower(id)&&id<=88||g===9&&id>=89&&id<=98)mult*=1.1
+ mult*=hammerFactor(id)
+ if(g===9&&id>=89&&id<=98)mult*=1.1
  if(g===10&&(e.slow>0||e.freeze>0||e.stun>0))mult*=1.2
  if(g===11&&strong)mult*=1.18
  if(origin?.rank&&isHero(origin.id))mult*=origin.rank===1?1.32:1.75
@@ -316,10 +320,10 @@ function ultimate(u){
  if(id===75)fields.push({id,lane:center.lane,d:center.d,x:center.x,y:center.y,color:hcols[2],life:8})
  if(id===77){
   run.haste=10
-  for(let a of towerList()){a.stun=a.ink=0;emit(id,a,a,.62,'clean')}
+  for(let a of towerList()){a.stun=a.ink=0}
  }
- spectacle(ultimates[heroIndex(id)][0],center,id,id,165)
- emit(id,u,center,1.95);sound.invocation(id,center.x)
+ ultimateArt.cast(u,center,points)
+ sound.invocation(id,center.x)
  for(let f of points){
   if(run.bossSlain)break
   if(id===73)debuff(f,'stun',3)
@@ -333,7 +337,6 @@ function ultimate(u){
   if(id===103)f.shield=0
   if(id===104){debuff(f,'freeze',3);f.cracked=max(f.cracked,6)}
   if(id===105)debuff(f,'stun',2)
-  if(f!==center)emit(id,center,f,.57)
   damage(f,2*[88,48,158,114,50,66,94,122,46,48,290,79,62][heroIndex(id)],id,u,{direct:false})
  }
  hud();return true

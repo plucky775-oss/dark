@@ -1,5 +1,5 @@
 // Battle overlays share the same board coordinates as targeting and units.
-let showGrid=true,mergeTrail=null
+let showGrid=true,gridChosen=false,mergeTrail=null
 function outlineHex(x,y,r,fill,edge,w=1.6){
  c.beginPath()
  for(let i=0;i<6;i++){
@@ -78,17 +78,19 @@ function cellLabels(){
 function updateDeck(){
  updateForge()
  const count=towerList().length,full=count>=buildCells.length,heroes=allies.length-count
- $('capacity').textContent='장치 '+count+'대 · 빈칸 '+(buildCells.length-count)
+ $('capacity').textContent='장치 '+count+' / '+buildCells.length
  $('limits').classList.toggle('full',full)
- $('capacity').title=full?'장치를 합체하거나 판매하면 한 칸이 비어요.':(buildCells.length-count)+'칸 남음'
- $('party').textContent='영웅 '+heroes+' / '+heroLimit
+ const hint=$('placeHint')
+ if(hint&&choice>0)labelText(hint,placementHint(choice))
+ $('devicesTab').title=full?'장치를 합체하거나 판매하면 한 칸이 비어요.':(buildCells.length-count)+'칸 남음'
+ $('party').textContent='영웅 '+heroes+' / '+heroLimit()
  $('gridMode').setAttribute('aria-pressed',String(showGrid))
  $('gridMode').textContent=showGrid?'격자 숨기기':'격자 보기'
  $('gridMode').disabled=complete()||!!fusion
  $('limits').title=full?'합체 또는 판매로 빈칸을 만드세요.':'육각 칸마다 장치를 한 대씩 설치합니다.'
 }
 $('gridMode').onclick=()=>{
- showGrid=!showGrid
+ gridChosen=true;showGrid=!showGrid
  if(!showGrid&&(anchor||isHero(choice)||choice===-1)){
   clearMode();focus=null;choice=79;shop()
  }
@@ -222,7 +224,7 @@ function drawFusion(){
 }
 function resetBoardUI(){
  mobile.reset()
- showGrid=true;mergeTrail=null;$('discovery').hidden=true
+ gridChosen=false;showGrid=true;mergeTrail=null;$('discovery').hidden=true
 }
 
 // The action strip shares the fixed status row with boss warnings.
