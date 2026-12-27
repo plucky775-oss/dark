@@ -1,6 +1,7 @@
 // Mouse hover previews the strike. Touch users can tap or hold, slide and release.
 // Capture lives on the original node, even when moving across the map.
 const handKey=$('godHand'),handLabel=handKey.querySelector('span')
+const handHint='길게 눌러 조준 · 범위 안 아군 1기 무작위 폭발'
 let discardHandClick=false
 function syncHand(){
  const wait=handWait(),armed=!!handAim
@@ -104,17 +105,22 @@ function sunCircle(r,t){
   end()
  }
 }
+function handNote(x,y,text,color){
+ const s=min(2.1,max(1.12,750/board.clientWidth))
+ begin(max(132*s,min(960-132*s,x)),y,0,s,s/mobile.projection)
+ deckMark(0,0,text,color)
+ end()
+}
 function drawHandTarget(){
  const p=handAim.point,t=reducedMotion()?0:glowTime*.28
- const s=min(1.85,max(1.12,685/board.clientWidth))
  if(!p){
-  deckMark(480,27*s,'신의 손길  ·  길게 눌러 조준  /  아군도 피해를 입어요','#ffe4a1',s)
+  handNote(480,36,handHint,'#ffe4a1')
   return
  }
- const friends=allies.filter(u=>!repairing(u)&&inHand(p,u))
+ const friends=handAllies(p)
  const targets=foes.filter(v=>live(v)&&inHand(p,v))
  begin(p.x,p.y)
- el(0,0,handRadius,handRadius,'#632e0b40',null)
+ el(0,0,handRadius,handRadius,'#632e0b28',null)
  sunCircle(handRadius,t)
  el(0,0,12,12,'#220d0aaa',cream,2)
  for(let i=0;i<4;i++){c.rotate(PI/2);ln(cream,2,6,0,21,0)}
@@ -126,23 +132,24 @@ function drawHandTarget(){
   end()
  }
  for(const u of friends){
-  begin(u.x,u.y-21)
+  begin(u.x,u.y-21,0,1,1/mobile.projection)
   const r=isHero(u.id)?35:30
-  el(0,0,r,r,'#ff112c52','#40061c',6)
+  el(0,0,r,r,'#ff112c24','#40061c',6)
   el(0,0,r,r,null,'#ff5c61',3)
+  el(0,-r,12,12,'#a10c29','#ffb5a2',2)
+  ln(cream,3,0,-r-7,0,-r+1)
+  el(0,-r+6,2,2,cream,null)
   end()
-  deckMark(u.x,max(16,u.y-66),(u.integrity??100)<=handRisk(u)?'정지 10초':'−'+handRisk(u)+'%','#ffaaa1',1.15)
  }
  const gate=activeRift()
  const seal=gate&&!gate.open&&clock<gate.at&&inHand(p,gate)
  if(seal){
   el(gate.x,gate.y,45,32,'#06453555','#85ffdc',4)
-  deckMark(gate.x,gate.y,'봉인', '#85ffdc',s)
+  deckMark(gate.x,gate.y,'봉인','#85ffdc',mobile.enabled?1.6:1.12)
  }
- const text='적 '+targets.length+'명  ·  아군 '+friends.length+'명'+(friends.length?' 피해':' 안전')
- const left=0,right=960,top=0,bottom=540
- const y=p.y-top>148+22*s||p.y-top>bottom-p.y?max(top+22*s,p.y-148):min(bottom-24*s,p.y+158)
- deckMark(max(left+106*s,min(right-106*s,p.x)),y,text,friends.length?'#ffab98':'#a0ffde',s)
+ const risk=friends.length>1?friends.length+'기 중 1기 폭발':friends.length?'1기 폭발':'안전'
+ const y=p.y>190?p.y-155:p.y+155
+ handNote(p.x,y,'적 '+targets.length+'명  ·  아군 '+risk,friends.length?'#ffab98':'#a0ffde')
 }
 
 // Procedural gilded gauntlet. Separate knuckles and overlapping finger plates
@@ -207,6 +214,32 @@ function divineGauntlet(f){
  halo(0,-1,23,'#65efff',.7)
  end();end()
 }
+// A local burst marks the lost unit without triggering a tactical warhead.
+function drawHandLoss(u,t,still){
+ const h=sat((t-.18)/.72),reach=still?.75:1-(1-h)**3
+ if(h<1){
+  begin(u.x,u.y-18,0,1,1/mobile.projection)
+  c.globalAlpha=sat((1-h)*2)
+  halo(0,0,54,'#ff1837',.9)
+  const r=12+34*reach
+  el(0,0,r,r,'#c8143355','#92112a',6)
+  el(0,0,r,r,null,'#ffad86',2)
+  if(!still)for(let k=0;k<12;k++){
+   const a=k*TAU/12,d=(33+k%3*12)*reach
+   begin(d*cos(a),d*sin(a)+28*h*h,a)
+   blastFragment('shell','#ff5042',h,k,.62)
+   end()
+  }
+  end()
+ }
+ if(t>.32){
+  const name=u.core?forgeName(u):info(u.id)[0]
+  begin()
+  c.globalAlpha=sat((1.28-t)*3)
+  handNote(u.x,max(34,u.y-54-(still?0:22*h)),name+' 폭발','#ffaaa0')
+  end()
+ }
+}
 function handStrike(z){
  const still=reducedMotion(),t=z.time,h=sat((t-.18)/.98),reach=1-(1-sat(h*2.3))**3
  begin(z.x,z.y)
@@ -260,12 +293,7 @@ function handStrike(z){
   }
  }
  end()
- if(t>.36)for(const u of z.hits){
-  begin()
-  c.globalAlpha=sat((1.28-t)*3)
-  deckMark(u.x,max(19,u.y-43-(still?0:34*h)),u.down?'정지 10초':'−'+u.loss+'%','#ffaaa0',1.18)
-  end()
- }
+ if(z.victim&&t>.18)drawHandLoss(z.victim,t,still)
 }
 function drawHand(dt){
  if(handImpact){

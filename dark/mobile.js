@@ -152,7 +152,7 @@ const mobile=(()=>{
   const side=$('fronts').hidden?'':$('fronts').textContent
   write(title.lastChild,$('roundLabel').textContent+(side?' · '+side:''))
   const armed=run.ops.armed
-  const tip=handAim?'길게 눌러 조준 · 손을 떼면 아군도 피해를 입어요':
+  const tip=handAim?handHint:
    repairing(focus)?(isHero(focus.id)?'영웅 회복 중':'장치 수리 중')+' · '+Math.ceil(focus.repairUntil-clock)+'초':
    blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:
    salvoTier(focus)?focus.cell+' · 결전탄 15초간 사격 피해 +65% · 재사용 30초':
