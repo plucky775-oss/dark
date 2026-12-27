@@ -150,7 +150,7 @@ function carryWave(stars){
  run.interlude=clock+5
  planWave(run.interlude)
  saveStage()
- showWave()
+ showWave();combatArt.startWave()
  shop();hud()
  const next=stage.boss?'보스 · '+stage.boss.name:waveOf(stage.wave)===3?'지원 개방 · 결전탄'+(stage.wave>10?' / 서리 폭풍':''):'WAVE '+waveOf(stage.wave)+' 준비'
  message('WAVE '+justWon+' 클리어  '+'★'.repeat(stars)+' · '+next+(run.unsaved?' · 저장 실패':''))
@@ -170,7 +170,7 @@ function setup(n,endless=false,mapId=n,saved=null){
  if($('outcome').open)$('outcome').close()
  sound.stop()
  handImpact=handAim=blastAim=null;tickDebt=0;serial=0;bursts=[];cursor=anchor=quickUnit=castHero=fusion=null
- resetBoardUI()
+ resetBoardUI();combatArt.reset();fieldGuide.reset()
  stage=waves[n-1];battleMap=waves[mapId-1];bg=buildLand(battleMap);fieldTime=0
  lanes=roadsFor(battleMap);mapCells()
  foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
@@ -437,7 +437,7 @@ $('go').onclick=()=>{
   if(!run.resumed){coins+=training.levels[4]*10;if(run.gear===0)coins+=45}
   saveStage()
   run.continuing=false
-  sound.cue('start')
+  sound.cue('start');combatArt.startWave()
  }
  state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
 }
@@ -528,7 +528,7 @@ function paintField(){
  paintCells();drawIncident()
  drawBlastGround()
  if(focus&&!blastAim&&!handAim){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
- foundationArt();drawLinkPreview();drawPowerGround()
+ foundationArt();drawLinkPreview();drawPowerGround();combatArt.remnants()
  for(let u of [...foes,...allies].sort((a,b)=>a.y-b.y)){
  let enemy=u.id<73,s=enemy?enemyScale(u):isHero(u.id)?heroScale(u):turretSize(u)
  // A phone in portrait has more space between lanes. Keep silhouettes
@@ -620,14 +620,22 @@ function paintField(){
  if(!s.to){begin(s.x,s.y,0,1,.6);c.globalAlpha=1-h;el(0,0,s.r*h,s.r*h,null,s.color,6);halo(0,0,s.r,s.color,.6);end();continue}
  let xx=s.to.x,yy=s.to.y-(s.to.boss?aimHeight(s.to):17),x=s.x+h*(xx-s.x),y=s.y+h*(yy-s.y)
  if(s.id==76){shock(s.x,s.y,xx,yy,clock,s.color);continue}
- ln(s.color,4,x,y,x-(xx-s.x)*.15,y-(yy-s.y)*.15)
- el(x,y,3,3,cream,s.color,2)
+ const dx=xx-s.x,dy=yy-s.y
+ begin(x,y,atan2(dy,dx))
+ const width=s.id===73?7:s.id===78?5:4
+ trail(-min(45,h*hypot(dx,dy)),0,0,0,width*1.5,s.color)
+ halo(0,0,15,s.color,.71)
+ if(s.id===75){begin(4,0,-PI/2);flame(0,0,clock,.59,s.color);end()}
+ poly(s.color,10,0,-6,width,-2,0,-6,-width)
+ poly(white,9,0,-5,width*.43,-2,0,-5,-width*.43)
+ end()
  }
 }
 let glowTime=0
 function gameFrame(dt){
  if(mobile.menuOpen||actionDialog.open)return
- const playingNow=state==='live'&&!$('council').open
+ const playingNow=state==='live'&&!$('council').open&&!$('guide').open
+ if(playingNow||complete())combatArt.advance(dt)
  if(state==='ready'&&!$('council').open)fieldTime+=dt
  if(playingNow){
   sound.score(battleMap.wave,foes.some(f=>f.boss&&live(f)))
@@ -637,7 +645,7 @@ function gameFrame(dt){
   while(tickDebt>=.025-1e-9&&state==='live'){tick(.025);tickDebt-=.025}
  }
  if(state=='ready'){for(let u of allies){u.t+=dt;u.anim+=dt;u.burst=max(0,(u.burst||0)-dt);if(u.dest){Object.assign(u,u.dest);u.dest=null;u.move=0}}shots=shots.filter(s=>(s.life-=dt)>0)}
- updateMeters();syncSupport();paintField();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
+ updateMeters();syncSupport();paintField();combatArt.overlay();drawReactions();drawUpgradeBar();drawOrders();cellLabels();drawMergeTrail()
  c.setTransform(1.6,0,0,1.6,0,0)
  drawRiftBadge();drawTacticalCues();drawReinforcements()
  if(fusion)drawFusion()
@@ -648,4 +656,5 @@ function gameFrame(dt){
   if(u.core&&!complete()&&!repairing(u))drawCoreCharge(u)
  }
  drawBlastOverlay(playingNow?dt:0);syncBlastButton();drawHand(playingNow||complete()?dt:0);syncHand();incidentLabel();mobile.status()
+ if(playingNow&&state==='live')fieldGuide.coach()
 }

@@ -92,6 +92,7 @@ function ascend(e){
  if(e.ascended)return
  e.ascended=true;e.changed=clock;e.pulse=1.3
  const [name,spell,tint]=forms[e.id-61]
+ combatArt.boss(e)
  sound.cue('roar',e.x,.95,.75);effect(e,tint,112)
  message('2단계 · '+name+'　'+spell)
  // The first cast is immediate even against a high-damage build.

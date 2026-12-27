@@ -1,0 +1,267 @@
+// A single modal keeps input off the rest of the battlefield. Only the
+// opt-in first battle has actions. Reference tours only inspect controls.
+const fieldGuide=(()=>{
+ const dialog=$('guide'),home=$('guideHome'),tip=$('guideTip'),spot=$('guideSpot')
+ const topics=$('guideTopics'),next=$('guideNext'),back=$('guideBack')
+ const menu=$('pBook'),seen='dark-defense-tutorial-v1'
+ let lesson=null
+ let steps=[],index=0,topic='',playing=false,returnY=0,layoutFrame=0
+ function reset(){
+  lesson=null
+  $('quickUpgrade').classList.remove('guideGlow')
+ }
+ const firstBattle=()=>state==='ready'&&stage.wave===1&&!run.endless&&!allies.length&&coins>=priceOf(79)+priceOf(75)
+ const find=selector=>document.querySelector(selector)
+ function spotlight(target,title,body,action,apply){
+  return {target,title,body,action,apply}
+ }
+ const device=()=>mobile.enabled?'#pModes [data-pane="build"]':'#shop .catalog'
+ const hero=()=>mobile.enabled?'#pModes [data-pane="party"]':'#shop .team'
+ const skill=()=>mobile.enabled?'#pModes [data-pane="cast"]':hero()
+ const tower=()=>towerList().find(u=>u===focus)||towerList()[0]||device()
+ const partner=()=>candidates(fusion?.keep).find(u=>u!==fusion?.keep)||'#forge'
+ const control=id=>()=>$(id).offsetWidth?'#'+id:'#forge'
+ const whenMerging=text=>()=>fusion&&!mobile.enabled?'합체를 취소하면 이 버튼 옆에 숨겨진 기능들이 다시 보여요.':text
+ const cards=[
+  ['배치와 전투','골드 · 설치 · 시작과 일시정지',[
+   spotlight('#hp','파란 결정을 지켜요','길 끝에 적이 도착하면 하트가 줄어요. 하트가 하나라도 남은 채 보스를 쓰러뜨리면 승리해요.'),
+   spotlight('#cash','골드는 어디에 쓸까요?','적을 처치하면 골드가 쌓여요. 새 유닛을 배치하거나 이미 세운 장치를 강화할 때 써요.'),
+   spotlight(device,'장치는 길 옆에 설치해요','장치를 고르고 빈 육각 칸을 누르세요. 원 안에 길이 많이 들어오면 좋은 자리예요. 설치를 눌러 확정해요.'),
+   spotlight(control('gridMode'),'설치할 칸이 안 보일 때',whenMerging('격자를 켜면 빈자리가 보여요. 설치 전에 다른 칸을 눌러 위치를 바꿀 수도 있어요.')),
+   spotlight('#go','전투 시작과 일시정지','한 명 이상 배치한 뒤 시작하세요. 전투 중에 이 버튼을 다시 누르면 잠시 멈출 수 있어요.'),
+   spotlight('#speed','편한 속도로 조절해요','누를 때마다 1배, 2배, 3배로 바뀌어요. 적이 몰려올 때는 1배로 돌아와 천천히 지휘하세요.')
+  ]],
+  ['장치 강화와 합체','레벨 · 합체 순서 · 증폭',[
+   spotlight(tower,'장치를 더 강하게','전장에 설치한 장치를 누르면 강화 비용이 보여요. 골드를 써서 5레벨까지 올릴 수 있어요.'),
+   spotlight('#forge','이웃한 두 장치를 하나로','두 장치를 바로 옆 칸에 설치하고 80 G를 남겨 두세요. 합체를 누르고 남길 장치부터 고르세요.'),
+   spotlight(partner,'먼저 누른 자리에 남아요','빛나는 이웃을 두 번째로 누르면 첫 장치 자리에서 두 무기가 함께 공격해요. 이 안내에서는 합체되지 않아요.'),
+   spotlight(()=>towerList().find(u=>u.core)||'#forge','충전이 끝나면 증폭','합체 기술이 5번 발동하면 장치를 누르고 증폭을 쓸 수 있어요. 적이 사거리 안에 들어올 때가 기회예요.'),
+   spotlight('#codex','조합을 미리 확인해요','조합표에서 두 장치를 합치면 어떤 기술을 얻는지 살펴보세요. 유닛 도감의 합체 탭에서도 시험할 수 있어요.')
+  ]],
+  ['영웅과 스킬','출격 · 자동 시전 · 궁극기',[
+   spotlight(hero,'영웅은 길 위에 배치해요','영웅을 고르고 푸른 칸을 누른 뒤 출격을 확정해요. 한 명에 200 G, 한 스테이지에 최대 두 명까지 출격해요.'),
+   spotlight(skill,'처음엔 자동으로 두세요',()=>mobile.enabled?'스킬 탭에서 자동과 수동을 바꿀 수 있어요. 수동일 때는 스킬 이름을 누르고 목표를 지정해요.':'전장에서 영웅을 누르면 스킬 버튼이 나와요. 일반 스킬은 자동으로 쓰고, 원할 때 수동으로 바꿀 수 있어요.'),
+   spotlight(()=>deployedHeroes()[0]||skill(),'궁극기는 직접 눌러요','영웅이 성장하고 충전이 끝나면 몸이 반짝여요. 적이 모였을 때 그 영웅을 누르면 궁극기가 발동해요.')
+  ]],
+  ['위기 대처','지휘 기술 · 신의 손길 · 지원',[
+   spotlight(()=>mobile.enabled?skill():'#pMenu','지휘 기술은 어디에 있나요?',()=>mobile.enabled?'스킬 탭을 열면 낙뢰, 빙하, 과충전이 보여요. 지휘력 한 칸을 써서 원하는 곳에 사용해요.':'전투 메뉴에서 지휘 기술을 고르고 전장을 누르세요. 시간이 지나면 지휘력이 최대 두 칸까지 차요.'),
+   spotlight(()=>mobile.enabled?skill():'#commandKeys','무엇을 겨냥할까요?','적 무리에는 낙뢰, 길에는 빙하를 써 보세요. 장치에 과충전을 쓰면 주변 봉쇄를 풀고 연사 속도가 빨라져요.'),
+   spotlight(control('godHand'),'아군을 피해 조준하세요',whenMerging('신의 손길을 선택하고 전장을 길게 눌러 범위를 확인해요. 손을 떼면 범위 안의 아군도 피해를 입어요.')),
+   spotlight('#supportKey','세 번째 웨이브부터 지원','지원 버튼이 켜지면 결전탄을 장전할 수 있어요. 사용할 수 있는 장치와 필요한 골드를 먼저 확인하세요.')
+  ]],
+  ['전투 준비와 성장','특수 능력 · 장비 · 특성',[
+   spotlight('#blessing','이번 스테이지의 능력','전투를 시작하기 전에 세 가지 중 하나를 고르세요. 고르지 않고 시작하면 추천 능력이 자동으로 적용돼요.'),
+   spotlight('#relic','보스를 쓰러뜨려 얻는 장비','전투를 준비할 때 보유한 장비를 골라 장착하세요. 장비마다 다른 효과가 있어요.'),
+   spotlight('#training','모은 별로 특성 강화','웨이브에서 얻은 별로 특성을 올려요. 전투 전에 무료로 초기화하고 다시 나눠 쓸 수 있어요.'),
+   spotlight('#pMenu','전투 메뉴를 열어 보세요','강화 효과와 돌발 사건을 다시 읽거나 도감으로 이동할 수 있어요. 여기서 자동 강화도 켤 수 있어요.'),
+   spotlight('#pAuto','정신없을 땐 자동 강화','자동 강화를 켜면 전투 중에 뜨는 공세 강화 중 추천 효과가 바로 적용돼요. 장치 레벨은 직접 올려야 해요.')
+  ]]
+ ]
+ // Prefer a bend early on the route. Recompute for the randomly drawn map.
+ function plan(){
+  const lane=lanes[0],points=roadCells.filter(p=>!p.lane)
+  const cover=h=>points.reduce((n,p)=>n+(gap(h,p)<164?1.45-p.d/lane.length:0),0)
+  const choosePad=list=>list.reduce((a,b)=>cover(a)>cover(b)?a:b)
+  const adjacent=h=>buildCells.filter(b=>b!==h&&gap(b,h)<=hexPitch*1.1)
+  const pad=choosePad(buildCells.filter(h=>adjacent(h).length))
+  const mortar=choosePad(adjacent(pad))
+  const cost=p=>abs(p.d-lane.length*.37)+gap(p,pad)*.35
+  const road=points.reduce((a,b)=>cost(a)<cost(b)?a:b)
+  return {pad,road,mortar}
+ }
+ function practice(){
+  playing=true
+  const {pad,road,mortar}=plan()
+  clearMode();choice=79;focus=null;mobile.reset();shop()
+  const pick=()=>find('#shop .team button:not([hidden])')
+  const party=()=>mobile.enabled&&!pick()?.offsetWidth?hero():'#shop .team button:not([hidden])'
+  // Opening the phone's hero tab already selects the first available card.
+  const chooseHero=()=>{
+   if(mobile.enabled&&!pick()?.offsetWidth)find(hero()).click()
+   else pick().click()
+  }
+  const place=cell=>()=>deploy(cell.x,cell.y)
+  const confirm=()=>confirmPlacement()
+  start('첫 전투',[
+   spotlight('#shop [data-id="79"]','먼저 연사 쇠뇌를 골라요','길 끝의 파란 결정을 지켜야 해요. 반짝이는 카드를 누르면 적을 자동으로 쏘는 쇠뇌를 선택해요.','쇠뇌 선택',()=>find('#shop [data-id="79"]').click()),
+   spotlight(pad,'길 옆의 '+pad.key+' 칸을 눌러요','육각 칸에는 방어장치를 세워요. 길이 많이 보이는 자리를 골라 두었어요.','위치 선택',place(pad)),
+   spotlight('#confirmPlace','원 안이 공격 범위예요','설치를 누르면 100 G를 쓰고 이 자리에 쇠뇌를 세워요. 일반 전투에서는 같은 칸을 한 번 더 눌러도 돼요.','설치 100 G',confirm),
+   spotlight(party,'이번에는 영웅이에요',()=>mobile.enabled?'영웅 탭을 눌러 첫 영웅을 선택해요. 영웅은 길 위에서 적을 공격해요.':'반짝이는 영웅 카드를 누르세요. 영웅은 길 위에서 싸우고 스킬도 자동으로 써요.','영웅 선택',chooseHero),
+   spotlight(road,'길 위의 푸른 칸을 눌러요','쇠뇌와 영웅이 같이 공격할 수 있도록 가까운 곳에 세워 볼게요.','위치 선택',place(road)),
+   spotlight('#confirmPlace','출격을 확정해요','출격을 누르면 200 G를 사용해요. 적을 처치해서 모은 골드로 장치를 더 세울 수 있어요.','출격 200 G',confirm),
+   spotlight('#go','이제 결정을 지켜요!','공격은 자동이에요. 급할 땐 이 버튼을 다시 눌러 멈추세요. 골드가 모이면 박격포 설치와 합체도 알려 드릴게요.','전투 시작',()=>{
+    close();$('go').click()
+    lesson={session:run,mortar,gun:onCell(pad)}
+   })
+  ])
+ }
+ // Two short follow-ups use gold earned from real kills. Never start one
+ // over another action or after a restart, a sale or an independent build.
+ function coach(){
+  if(!lesson||dialog.open)return
+  const {session,gun,mortar,cannon}=lesson
+  if(lesson.upgrade){
+   const key=$('quickUpgrade')
+   if(run!==session||stage.wave!==1||quickTarget()!==gun||gun.lvl>1||gun.core.lvl>1){
+    key.classList.remove('guideGlow');lesson=null
+   }else if(!key.disabled&&!key.classList.contains('guideGlow')){
+    key.classList.add('guideGlow')
+    if(!$('msg').textContent)message('강화를 누르면 두 무기가 함께 강해져요.')
+   }
+   return
+  }
+  if(run!==session||stage.wave!==1||!allies.includes(gun)||gun.core||
+     towerList().length!==(cannon?2:1)||onCell(mortar)!==cannon){lesson=null;return}
+  if(coins<(cannon?forgeCost:priceOf(80))||choice!==(cannon?80:79)||anchor||focus||
+     fusion||blastAim||handAim||castHero||run.ops.armed>=0||!$('soundPanel').hidden)return
+  if(!cannon){
+   const card=find('#shop [data-id="80"]')
+   if(!card?.offsetWidth)return
+   playing=true;open()
+   start('두 번째 장치',[
+    spotlight('#shop [data-id="80"]','박격포를 세울 골드가 모였어요','박격포는 여러 적을 한꺼번에 공격해요. 혼자 해 보고 싶다면 위의 닫기 버튼을 누르세요.','박격포 선택',()=>find('#shop [data-id="80"]').click()),
+    spotlight(mortar,'쇠뇌 바로 옆에 놓아요','이렇게 이웃한 두 장치는 나중에 합체할 수 있어요. 반짝이는 칸을 눌러 보세요.','위치 선택',()=>deploy(mortar.x,mortar.y)),
+    spotlight('#confirmPlace','박격포로 무리를 막아요','설치하면 전투가 이어져요. 다음에는 80 G를 모아 두 장치를 합쳐 볼게요.','설치 140 G',()=>{
+     if(!confirmPlacement())return false
+     close();lesson={session,gun,mortar,cannon:onCell(mortar)}
+    })
+   ])
+  }else if(canFuse(gun)){
+   playing=true;open()
+   start('첫 합체',[
+    spotlight('#forge','두 무기를 하나로','합체해도 두 무기가 모두 공격해요. 합체 기술까지 얻을 수 있어요.','합체 선택',()=>startFusion(null)),
+    spotlight(gun,'남길 곳을 먼저 눌러요','쇠뇌가 있는 칸에 합체 장치를 만들게요. 아직 골드는 쓰지 않아요.','쇠뇌 선택',()=>tapFusion(gun)),
+    spotlight(cannon,'박격포를 합쳐요','80 G를 쓰면 황금 쌍성이 완성돼요. 이후에는 장치를 눌러 강화하거나 빈 칸에 다른 장치를 세워 보세요.','합체 80 G',()=>{
+     if(!tapFusion(cannon))return false
+     close();lesson={session,gun,upgrade:true}
+    })
+   ])
+  }
+ }
+ function open(){
+  if(dialog.open)return
+  returnY=window.scrollY
+  sound.stop()
+  if(!home.querySelector('.pic'))home.querySelector('.guideHero').append(pic(75))
+  dialog.showModal()
+ }
+ function close(){
+  if(playing){lesson=null;if(anchor||fusion)stopBuilding()}
+  playing=false
+  dialog.close()
+  if(menu.open)menu.close()
+  window.scrollTo(0,returnY)
+ }
+ function showHome(intro=false){
+  if(playing){lesson=null;if(anchor||fusion)stopBuilding()}
+  playing=false
+  if(menu.open)menu.close()
+  tip.hidden=spot.hidden=true;home.hidden=false
+  topics.hidden=intro;$('guideIntro').hidden=!intro
+  open()
+  home.scrollTop=0
+  if(intro){$('guideStart').focus();return}
+  const hint=document.createElement('p')
+  hint.textContent=(state==='live'?'전투를 잠시 멈췄어요. ':'')+'궁금한 기능을 고르면 버튼 위치를 알려 드려요.'
+  topics.replaceChildren(hint)
+  function link(title,desc,fn){
+   const b=button('',fn)
+   b.innerHTML='<b>'+String(topics.children.length).padStart(2,'0')+'</b><span>'+title+'<small>'+desc+'</small></span>'
+   topics.append(b)
+  }
+  if(firstBattle())link('첫 전투 따라 하기','직접 설치하고 출격하기 · 300 G 사용',practice)
+  for(const [name,desc,list] of cards)link(name,desc,()=>start(name,list))
+  topics.querySelector('button').focus({preventScroll:true})
+ }
+ function start(name,list){
+  topic=name;steps=list;index=0
+  home.hidden=true;tip.hidden=spot.hidden=false
+  render()
+ }
+ function target(){
+  let t=steps[index].target
+  if(typeof t==='function')t=t()
+  return typeof t==='string'?find(t):t
+ }
+ function render(){
+  const s=steps[index],node=target()
+  if(!node)return showHome()
+  const el=node instanceof Element?node:board
+  // The phone stores equipment in a modal. Keep the guide on top, and
+  // return the controls to their original container on rotation.
+  if(menu.contains(el)&&!menu.open){
+   dialog.close();mobile.showMenu(true);dialog.showModal()
+  }else if(menu.open&&!menu.contains(el))menu.close()
+  $('guideCount').textContent=topic+'　'+(index+1)+' / '+steps.length
+  tip.querySelector('h3').textContent=s.title
+  tip.querySelector('p').textContent=typeof s.body==='function'?s.body():s.body
+  $('guideTrack').innerHTML=steps.map((_,i)=>'<i class="'+(i<=index?'lit':'')+'"></i>').join('')
+  next.textContent=s.action||(index===steps.length-1?'완료':'다음')
+  back.hidden=playing||!index
+  spot.setAttribute('aria-label',s.title+' · '+next.textContent)
+  const r=el.getBoundingClientRect()
+  if(menu.contains(el)||r.bottom>innerHeight-6||r.top<6)el.scrollIntoView({block:'center',behavior:'instant'})
+  if(!el.offsetWidth)return showHome()
+  layout()
+  next.focus({preventScroll:true})
+ }
+ function layout(){
+  if(!dialog.open||tip.hidden)return
+  const node=target()
+  if(!node)return
+  const w=dialog.clientWidth,h=dialog.clientHeight,cell=!(node instanceof Element)
+  const r=(cell?board:node).getBoundingClientRect()
+  const cx=r.left+r.width*(cell?node.x/960:.5),cy=r.top+r.height*(cell?(node.y-(node.id?27:0))/540:.5)
+  const width=cell?max(42,r.width*.086):r.width+6,height=cell?max(42,r.height*(node.id?.19:.152)):r.height+6
+  const fit=(v,bound)=>max(5,min(v,bound-5))
+  const x=fit(cx-width/2,w-width),y=fit(cy-height/2,h-height)
+  spot.classList.toggle('cell',cell)
+  Object.assign(spot.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'})
+  const tw=tip.offsetWidth,th=tip.offsetHeight,gap=17
+  let tx=fit(cx-tw/2,w-tw),ty
+  if(h-y-height>th+gap+6)ty=y+height+gap
+  else if(y>th+gap+6)ty=y-gap-th
+  else{
+   tx=x>tw+gap?x-gap-tw:x+width+gap
+   ty=cy-th/2
+  }
+  tip.style.left=fit(tx,w-tw)+'px';tip.style.top=fit(ty,h-th)+'px'
+ }
+ function advance(){
+  const step=steps[index]
+  if(step.apply&&step.apply()===false)return showHome()
+  if(!dialog.open)return
+  if(index===steps.length-1)return showHome()
+  index++;render()
+ }
+ spot.onclick=next.onclick=advance
+ back.onclick=()=>{if(index&&!playing){index--;render()}}
+ $('guideKey').onclick=$('guideList').onclick=()=>showHome()
+ $('guideStart').onclick=practice
+ dialog.querySelectorAll('.guideExit').forEach(b=>b.onclick=close)
+ dialog.oncancel=e=>{e.preventDefault();close()}
+ dialog.onkeydown=e=>{
+  if(e.key==='Escape')e.stopPropagation()
+  if(tip.hidden||playing)return
+  if(e.key==='ArrowRight')advance()
+  if(e.key==='ArrowLeft')back.click()
+ }
+ window.addEventListener('resize',()=>{
+  if(!dialog.open||tip.hidden)return
+  cancelAnimationFrame(layoutFrame)
+  layoutFrame=requestAnimationFrame(()=>{if(dialog.open&&!tip.hidden)render()})
+ })
+ window.addEventListener('scroll',layout,true)
+ function welcome(){
+  if(!firstBattle()||clearCount()||run.continuing)return
+  try{if(localStorage.getItem(seen))return}catch{}
+  const offer=()=>{
+   if(!active||!firstBattle())return
+   try{localStorage.setItem(seen,'1')}catch{}
+   showHome(true)
+  }
+  if($('story').open)$('story').addEventListener('close',offer,{once:true})
+  else offer()
+ }
+ return {welcome,coach,reset}
+})()

@@ -387,6 +387,23 @@ const sound=(()=>{
   const rate=1-.023*(lvl-1)+.08*(Math.random()-.5)
   play(key,x,vol,rate)
  }
+ // A short low transient sits underneath the existing contact samples.
+ // One accent per volley, routed through the effects mute, level and stop bus.
+ function accent(x,shatter,critical){
+  if(!ready()||!prefs.effects||playing.size>=12||!limit('accent',.135))return
+  if(shatter){play('shield',x,.45,1.3);return}
+  const t=ctx.currentTime,src=ctx.createOscillator(),amp=ctx.createGain()
+  src.frequency.setValueAtTime(critical?195:138,t)
+  src.frequency.exponentialRampToValueAtTime(49,t+.083)
+  amp.gain.setValueAtTime(0,t)
+  amp.gain.linearRampToValueAtTime(critical?.27:.18,t+.004)
+  amp.gain.exponentialRampToValueAtTime(.0001,t+.13)
+  src.connect(amp);amp.connect(effects)
+  const track={src,amp}
+  playing.add(track)
+  src.onended=()=>{playing.delete(track);src.disconnect();amp.disconnect()}
+  src.start(t);src.stop(t+.14)
+ }
  const shotId=id=>guardianOf(id)?.shot??(id===99?95:id)
  function fire(id,x,level=1){
   if(isHero(id)&&!guardianOf(id))call(id,x,false)
@@ -559,5 +576,5 @@ const sound=(()=>{
  })
  window.addEventListener('pagehide',stop)
  refresh()
- return {score,stop,outcome,hand,blast,lastStrike,cue,fire,hit,skill,creature,invocation,previewAttack}
+ return {score,stop,outcome,hand,blast,lastStrike,cue,fire,hit,accent,skill,creature,invocation,previewAttack}
 })()
