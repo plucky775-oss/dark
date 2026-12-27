@@ -49,7 +49,7 @@ const fusionBook=(()=>{
   $('scene').setAttribute('aria-label',name+' · '+info(id)[0]+' + '+info(core.id)[0])
   $('fusionInfo').innerHTML='<b style="color:'+color+'">'+tag+'</b> '+desc
   const missing=[...new Set([id,core.id].filter(n=>!available(n)).map(n=>needs.get(n)))].sort((a,b)=>a-b)
-  $('notes').innerHTML='<b>합체 방법<small>이웃 칸 · Lv. 1부터</small></b>'+
+  $('notes').innerHTML=fusionStats(model)+'<b>합체 방법<small>이웃 칸 · Lv. 1부터</small></b>'+
    '남길 장치에서 합체 '+forgeCost+' G를 누르고 빛나는 이웃 장치를 고르세요. 합체 후 두 무기를 강화할 수 있습니다.'+
    '<div class="ultNote"><b>증폭 · '+tag+'</b>적이 사거리 안에 있으면 4초마다 합체 기술을 씁니다. '+corePulses+'회 충전되면 장치를 눌러 증폭하세요. 두 무기가 5레벨이면 WAVE 3부터 결전탄을 쓸 수 있습니다.</div>'+
    '<div class="ultNote"><b>자폭 · '+finishers[i][0]+'</b>'+payload(model).detail+'</div>'+
@@ -58,10 +58,10 @@ const fusionBook=(()=>{
   if(m){
    const line=document.createElement('div'),seen=mastered(m)
    line.className='ultNote masterNote'
-   line.innerHTML='<b>✦ 전설 합체 · '+(seen?m.name:'미발견')+'</b>'+masterClue(m)
+   line.innerHTML='<b>'+sparkIcon+'전설 합체 · '+(seen?m.name:'미발견')+'</b>'+masterClue(m)
    if(seen){
     line.append(document.createElement('br'),'증폭 시 '+m.detail+' · 최대 5명')
-    if(masterOf(model))$('tag').textContent='✦ '+m.name+'  ·  Lv. '+level
+    if(masterOf(model))$('tag').innerHTML=sparkIcon+m.name+'  ·  Lv. '+level
     else line.append(document.createElement('br'),button('전설 조합 보기',()=>selectPair(...m.pair)))
    }
    $('notes').prepend(line)

@@ -48,7 +48,7 @@ select{background:#161f32;color:#f3dcae;border-color:#494557;max-width:65%}#cash
 #shop .grid.catalog{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:12px}
 #shop .grid.catalog button{display:flex;flex-direction:column;text-align:center;font-size:11px;padding:2px;gap:3px;line-height:1.25;letter-spacing:-.5px;justify-content:space-between}
 #shop .grid.catalog .pic{width:100%;max-width:73px}
-#shop .catalog small{font-size:11px;color:#ffce79;letter-spacing:0;padding:3px 0}
+#shop .catalog small{margin-top:auto;font-size:11px;color:#ffce79;letter-spacing:0;padding:3px 0}
 #shop .catalog span{display:flex;flex:1;flex-direction:column;justify-content:space-between;align-items:center}
 #shop .grid.team{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}
 #shop .team button{padding:4px;gap:6px;font-size:12px}
@@ -317,7 +317,7 @@ button:disabled{opacity:.53;cursor:default}
 #rewards .pic{width:64px;flex-shrink:0;border-radius:7px}
 #rewards h3{color:#ffdfa1}
 #rewards b{font-size:14px}
-.guardianPortrait::after{content:'✦';position:absolute;right:0;bottom:0;width:40%;color:#ffed9e;background:#282041dd;border-radius:8px 0 0 0;text-align:center;line-height:1.3;text-shadow:0 0 6px gold}
+.guardianPortrait::after{content:"";position:absolute;right:4%;bottom:6%;width:32%;aspect-ratio:1;background:#ffed9e}
 #rewards small,#rewards b{display:block}#rewards small{font-size:11px;color:#d1d9e5}
 #pathAhead{margin:16px 0;font-size:13px;color:#bdcadf}
 .resultActions{display:flex;gap:10px}
@@ -775,14 +775,14 @@ body:has(#archive[open]){overflow:hidden}
 #discovery svg{display:block;width:42px;height:42px}
 #discovery small{display:block;font-size:12px;letter-spacing:1px;font-weight:bold}
 #discovery b{font-size:18px;color:#fff7db;font-family:"Noto Serif CJK KR",serif}
-#discovery.legendary:after,#discovery.legendary:before{content:'✦';position:absolute;right:-9px;font-size:23px;text-shadow:0 1px 5px #2f1520}
+#discovery.legendary:after,#discovery.legendary:before{content:"";position:absolute;right:-9px;width:19px;aspect-ratio:1;background:#ffde89}
 #discovery.legendary:before{left:-9px;right:auto}
 @media(prefers-reduced-motion:no-preference){
  #discovery{animation:revealMaster .36s ease-out both}
  @keyframes revealMaster{from{opacity:0;transform:translate(-50%,-7px)}}
 }
 #roster .masterCard{position:relative;border-color:#bd8b45;background:linear-gradient(#483029,#211931)}
-#roster .masterCard:after{content:'✦';position:absolute;top:0;right:5px;color:#ffdc72;font-size:18px;text-shadow:0 1px 5px #39170d}
+#roster .masterCard:after{content:"";position:absolute;top:4px;right:5px;background:#ffdc72;width:17px;aspect-ratio:1}
 #roster .masterCard.sel{border-color:#fff2b6;box-shadow:inset 0 0 10px #efae4766}
 #notes .masterNote b{color:#ffd888}
 #notes .masterNote button{color:#ffde9c;border:1px solid #8e7148;background:#402c28;margin-top:7px;padding:6px 10px;font-size:13px}
@@ -1392,3 +1392,55 @@ html.inBattle,html.inBattle body,.inBattle :is(header,#battle,#pocket,#pBook,#co
 #loading .meter{height:5px;width:min(400px,78%);background:#303348;overflow:hidden;border-radius:4px}
 #barFill{width:0;height:100%;background:linear-gradient(90deg,#c98e47,#ffe8b1);transition:width .18s}
 #loadNote,#loaded{font-size:14px;color:#e7e2d4}#loaded{color:#ebc377;font-variant-numeric:tabular-nums}
+
+/* The four-point crest is geometry so it also renders on devices without a symbol font. */
+.spark,.guardianPortrait::after,#discovery.legendary:before,#discovery.legendary:after,#roster .masterCard:after{
+ clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%)
+}
+.spark{display:inline-block;width:.95em;height:.95em;flex:none;background:currentColor;margin-right:.25em;vertical-align:-.06em}
+:root,dialog{color-scheme:dark;scrollbar-color:#596782 #101623}
+dialog,dialog *,#mergeForecast{scrollbar-width:thin}
+dialog{overscroll-behavior:contain}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:#101623}
+::-webkit-scrollbar-thumb{background:#596782;border:2px solid #101623;border-radius:9px}
+::-webkit-scrollbar-thumb:hover{background:#8491ab}
+body:has(#confirmAction[open]){overflow:hidden}
+#confirmAction{width:min(92vw,414px);max-height:92dvh;padding:24px;border:1px solid #b99059;border-radius:15px;
+ color:#ede8da;background:radial-gradient(ellipse at top right,#2b3248,transparent 75%),#10192b;
+ box-shadow:0 18px 90px #01030ac9,inset 0 0 0 4px #101321,inset 0 0 0 5px #c5984938}
+#confirmAction::backdrop{background:#040812c7;backdrop-filter:blur(4px)}
+.actionHead{display:flex;align-items:center;gap:4px;color:#ecc582;font-size:13px;font-weight:700}
+.actionHead::after{content:"";height:1px;flex:1;margin-left:7px;background:linear-gradient(90deg,#af844d99,transparent)}
+#actionTitle{font-size:clamp(19px,5.3vw,23px);color:#fff2d3;margin:10px 0;line-height:1.4}
+#actionDetail{font-size:14px;line-height:1.75;color:#c6d1e6;margin:0 0 22px}
+.actionKeys{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
+.actionKeys button{padding:9px;min-height:44px;font-size:14px}
+.actionKeys button[value=cancel]{color:#d9e3f5;border-color:#53617c;background:#212d43}
+.actionKeys button[value=cancel]:hover{background:#30415e}
+
+/* Keep range and price legible even on the five-column shelf. */
+#shop .catalog button{position:relative}
+.cardRange{display:inline-flex;align-items:center;gap:3px;font:600 11px/1.3 system-ui,sans-serif;letter-spacing:-.2px;color:#b7c9e1;white-space:nowrap}
+.cardRange:before{content:"";width:10px;height:10px;border:1px solid;border-radius:50%;box-sizing:border-box;background:radial-gradient(circle,currentColor 1.25px,transparent 1.6px)}
+.amount,#shop .blastActions button,#pDetail .blastActions button{white-space:nowrap}
+.cardRange.boosted{color:#92ebd3}
+#pCards .cardRange{position:absolute;top:1px;right:1px;padding:2px 4px;background:#091425eb;border-radius:4px 7px 3px 5px;font-size:10px}
+#pCards .cardRange:before{width:8px;height:8px}
+#pCards .newRecruit .pic:before{top:auto;bottom:0}
+.deviceStats{color:#d4e5fa;font-variant-numeric:tabular-nums}
+.gunStats{margin:5px 0 7px;font-size:12px;line-height:1.55;letter-spacing:-.22px;font-variant-numeric:tabular-nums}
+.gunRow{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:4px;color:#e0e8fc}
+.gunRow>span:last-child{color:#ffdb92;margin-left:auto}
+.gunRow.shared{padding-top:4px;margin-top:4px;border-top:1px solid #3a4d68}
+.gunRow.shared>span{color:#96ded7}
+#pSummary .deviceStats{font-size:12px}
+#pSummary .gunStats{margin:2px 0;line-height:1.42}
+#pSummary:has(.deviceStats){overflow-y:auto;overscroll-behavior:contain}
+@container (height < 132px){
+ #pSummary .deviceStats:has(.gunStats)~p{display:none}
+}
+@container (height < 94px){
+ #pSummary .deviceStats{display:inline;font-size:11px}
+ #pSummary .gunStats{font-size:11px}
+}

@@ -121,8 +121,16 @@ const mobile=(()=>{
   }else{
    const title=document.createElement('strong'),copy=document.createElement('small')
    title.textContent=name||(choice>0?info(choice)[0]:'장치를 선택하세요')
-   copy.textContent=buy.textContent.replace(buy.firstElementChild?.textContent||'', '').replace(title.textContent+' · ','').trim()
-   summary.append(title,copy)
+   const stats=buy.querySelector('.deviceStats')
+   if(stats){
+    if(focus?.core&&masterOf(focus))title.insertAdjacentHTML('afterbegin',sparkIcon)
+    const suffix=Array.from(buy.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE)
+    copy.textContent=suffix.map(n=>n.textContent).join('').trim()
+    summary.append(title,stats.cloneNode(true),copy)
+   }else{
+    copy.textContent=buy.textContent.replace(buy.firstElementChild?.textContent||'', '').replace(title.textContent+' · ','').trim()
+    summary.append(title,copy)
+   }
    const tip=document.createElement('p')
    const pair=shopBox.querySelector('.pairGuide')
    tip.textContent=pair?readable(pair):focus?.core?masterOf(focus)?.detail||designs[focus.design][1]:info(focus?.id||choice)[3]
@@ -148,12 +156,12 @@ const mobile=(()=>{
    repairing(focus)?(isHero(focus.id)?'영웅 회복 중':'장치 수리 중')+' · '+Math.ceil(focus.repairUntil-clock)+'초':
    blastAim?blastAim.name+' · 피해 '+blastAim.power+' · '+blastAim.detail:
    salvoTier(focus)?focus.cell+' · 결전탄 15초간 사격 피해 +65% · 재사용 30초':
-   focus?.core?forgeName(focus)+' · '+(masterOf(focus)?.detail||designs[focus.design][1]):
+   focus?.core?forgeName(focus)+' · '+rangeText(focus)+' · 피해 '+statNumber(shotPower(focus))+' / '+statNumber(shotPower(focus.core)):
    anchor?anchor.problem||$('placeNote').textContent:
    castHero?'사거리 안의 길을 눌러 '+heroes[heroIndex(castHero.id)][2]+' 시전':
    armed>=0?commands[armed].hint:
    choice===-1?'영웅을 옮길 푸른 칸을 누르세요':
-   focus?info(focus.id)[0]+(isTower(focus.id)?' · '+focus.cell+'  Lv.'+focus.lvl+' · '+specialties[focus.id-79]:' · '+affinityText(focus.id)):
+   focus?info(focus.id)[0]+(isTower(focus.id)?' · '+focus.cell+'  Lv.'+focus.lvl+' · '+rangeText(focus):' · '+affinityText(focus.id)):
    isTower(choice)&&state==='ready'?info(choice)[0]+' · '+schools[schoolOf(choice)]+' · '+specialties[choice-79]:
    complete()?readable($('results')):
    run.interlude>clock?'다음 공격까지 '+Math.ceil(run.interlude-clock)+'초 · 유닛과 골드 유지':

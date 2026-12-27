@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id),ctx=$('scene').getContext('2d'),court=new Image(),sheets={}
+const sparkIcon='<i class="spark" aria-hidden="true"></i>'
 const waves=DATA.waves, heroes=[
  ['바론','땅','돌벽','지상 적을 붙잡는 돌벽을 4초 동안 세웁니다. 보스의 돌진 준비를 끊을 수 있습니다.',27],
  ['세라','물','밀물','반경 2칸 안의 적을 6초 동안 적셔 받는 피해를 20% 늘리고 이동 속도를 25% 낮춥니다.',21],
@@ -137,7 +138,7 @@ function unknownUnit(id){
  $('tag').style.color='#c8def9'
  $('notes').innerHTML='<b>도감 등록 조건</b>'+goal
  const m=group===4&&masterForDesign(id)
- if(m)$('notes').innerHTML+='<div class="ultNote"><b>✦ 전설 조합 단서</b>'+masterClue(m)+'</div>'
+ if(m)$('notes').innerHTML+='<div class="ultNote"><b>'+sparkIcon+'전설 조합 단서</b>'+masterClue(m)+'</div>'
  $('ranks').hidden=true
  $('controls').replaceChildren()
  const prev=c

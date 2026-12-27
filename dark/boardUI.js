@@ -8,15 +8,16 @@ function outlineHex(x,y,r,fill,edge,w=1.6){
  }
  c.closePath();paint(fill,edge,w)
 }
-function deckMark(x,y,key,col,scale=1){
+function deckMark(x,y,key,col,scale=1,legendary=false){
  begin(x,y,0,scale)
  c.font='bold 15px sans-serif';c.textAlign='center';c.textBaseline='middle'
- const w=c.measureText(key).width+16
+ const w=c.measureText(key).width+16+(legendary?16:0)
  c.beginPath()
  if(c.roundRect)c.roundRect(-w/2,-11,w,22,6)
  else c.rect(-w/2,-11,w,22)
  paint('#0b1829f5',col,1.5)
- c.fillStyle=col;c.fillText(key,0,1)
+ if(legendary)star(-w/2+14,0,7,col,0)
+ c.fillStyle=col;c.fillText(key,legendary?8:0,1)
  end()
 }
 function paintCells(){
@@ -143,16 +144,16 @@ function updateForge(){
  const enabled=canFuse(fusion?.keep)
  if(fusion&&!enabled){
   fusion=null
-  if(!complete())message(coins<forgeCost?'합체하려면 80G가 필요해요.':'이웃 칸에 합체할 장치가 없어요.')
+  if(!complete())message(coins<forgeCost?'합체하려면 '+forgeCost+' G가 필요해요.':'이웃 칸에 합체할 장치가 없어요.')
   if(mobile.enabled)mobile.sync()
  }
  const active=!!fusion,keep=fusion?.keep
  main.disabled=!enabled
  main.classList.toggle('available',enabled)
  main.setAttribute('aria-pressed',String(active))
- const label=active?'합체 취소':'합체 '+forgeCost+'G'
+ const label=active?'합체 취소':'합체 '+forgeCost+' G'
  if(main.textContent!==label)main.textContent=label
- main.title=active?'합체 취소':coins<forgeCost?(forgeCost-coins)+'G 부족':!enabled?'이웃한 두 칸에 일반 장치를 설치하세요.':'남길 장치와 이웃 장치를 순서대로 누르세요.'
+ main.title=active?'합체 취소':coins<forgeCost?(forgeCost-coins)+' G 부족':!enabled?'이웃한 두 칸에 일반 장치를 설치하세요.':'남길 장치와 이웃 장치를 순서대로 누르세요.'
  if(quickTarget())syncQuickActions(quickUnit)
  $('limits').classList.toggle('merging',active)
  $('pocket').classList.toggle('merging',active)
@@ -169,14 +170,14 @@ function updateForge(){
    forecast.dataset.key=key
    forecast.innerHTML=results.map(i=>{
     const m=masterworks[i-designs.length]
-    if(m)return '<div style="color:#ffdf86"><b>✦ 전설</b><span>'+(mastered(m)?m.name:'미발견')+'</span><small>'+(mastered(m)?m.detail:pairName(m))+'</small></div>'
+    if(m)return '<div style="color:#ffdf86"><b>'+sparkIcon+'전설</b><span>'+(mastered(m)?m.name:'미발견')+'</span><small>'+(mastered(m)?m.detail:pairName(m))+'</small></div>'
     const [name,effect,color,,,tag]=designs[i]
     return '<div style="color:'+color+'"><b>'+tag+'</b><span>'+name+'</span><small>'+effect+'</small></div>'
    }).join('')
    forecast.scrollTop=0
   }
  }
- const text=!active?'':keep?'② '+keep.cell+'에 합칠 이웃 장치 선택 · 80G':'① 합체 후 남길 장치를 누르세요'
+ const text=!active?'':keep?'② '+keep.cell+'에 합칠 이웃 장치 선택 · '+forgeCost+' G':'① 합체 후 남길 장치를 누르세요'
  if(hint.textContent!==text)hint.textContent=text
 }
 function drawFusion(){
@@ -214,8 +215,8 @@ function drawFusion(){
   const result=keep&&!fixed?designs[forgeType(keep,u)]:null
   const special=result&&masterOf({id:keep.id,core:u})
   const ink=fixed||special?'#ffd56d':result?result[2]:'#93f4ff'
-  const label=fixed?(compact?'✓':'✓ '+u.cell):special?'✦ 전설':result?result[5]:schools[schoolOf(u.id)]
-  deckMark(u.x,u.y+22,label,ink,compact?1.26:1)
+  const label=fixed?(compact?'✓':'✓ '+u.cell):special?'전설':result?result[5]:schools[schoolOf(u.id)]
+  deckMark(u.x,u.y+22,label,ink,compact?1.26:1,!!special)
  }
  end()
 }

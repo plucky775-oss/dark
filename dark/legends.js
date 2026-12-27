@@ -337,6 +337,36 @@ function humanBoot({ax,ay,shin,foot},draw){
  c.beginPath();c.rect(-16,-2.7,32,10);c.clip();draw()
  end()
 }
+// Seolhwi's painted gorget includes an opaque lining. Seat the neck
+// inside its silver rim, with the nape and throat following the head.
+function seolhwiNeck(y,tilt){
+ const dx=-5*sin(tilt),top=y+4.1
+ const skin=c.createLinearGradient(-3.6,-7,2.3,-8.3)
+ skin.addColorStop(0,'#785267')
+ skin.addColorStop(.38,'#af7474')
+ skin.addColorStop(.8,'#edb8a5')
+ skin.addColorStop(1,'#ffe2d0')
+ begin()
+ c.beginPath()
+ c.moveTo(-3.16+dx,top)
+ c.bezierCurveTo(-2.9+dx,-8.45,-2.43,-7.39,-3.13,-6.37)
+ c.quadraticCurveTo(-1.8,-5.61,.93,-5.25)
+ c.lineTo(1.26,-4.53)
+ c.lineTo(2.46,-5.34)
+ c.bezierCurveTo(1.92,-6.94,1.74+dx,-8.5,2.12+dx,top)
+ c.closePath()
+ paint(skin,'#653948',.2)
+ c.clip()
+ // Cool shadow under the jaw and reflected light from the silver rim.
+ const shadow=c.createLinearGradient(-.5,y+5.5,-1.36,y+8.8)
+ shadow.addColorStop(0,'#4d273cdb')
+ shadow.addColorStop(1,'#79394100')
+ c.fillStyle=shadow;c.fillRect(-5,top,10,8)
+ path('M-2.73 -9.4 Q-1.61 -6.8 .43 -5.14 Q-2.04 -6.55 -2.73 -9.4','#ffccb34d',null)
+ path('M1.65 -8.18 Q1.77 -6.18 2.33 -5.43 L1.84 -5.4Z','#ffe3cd9c',null)
+ ln('#d2d7f096',.18,-2.98,-6.42,-1.55,-5.91,.93,-5.35)
+ end()
+}
 function hero(id,t,p,move,wind,a,fast){
  const i=id-73,col=hcols[heroIndex(id)],heavy=i==0,knight=i==5
  const near=c.getTransform().a**2>3.5
@@ -367,7 +397,7 @@ function hero(id,t,p,move,wind,a,fast){
  }
  leg(1);leg(-1)
  begin(dx,shoulder+bob,tilt)
- const headY=[-9.6,-9.1,-8.95,-8.7,-9.1,-12.35][i]
+ const headY=[-9.6,-9.1,-8.95,-8.7,-9.1,-14.7][i]
  begin(0,headY,-tilt*.74+.028*breath)
  locks(i,t,move,a)
  end()
@@ -463,15 +493,15 @@ function hero(id,t,p,move,wind,a,fast){
  arm(1,right,false,true)
  arm(-1,left,true,false)
  // The neck is attached at the gorget and follows the shoulder rotation.
- let neck=i===3?'#352049':i===0?'#883c23':'#bb745e'
- if(knight){
-  // Extend the neck into the fur collar and keep it under the moving jaw.
-  path('M-2.9 -10L2.1 -10 1.85 -5 4 1 -4.2 1 -2.25 -5Z',grad('#603950','#e4a589',-8,-3),'#352033',.38)
-  ln('#f8c5a5',.34,1.42,-6.65,1.4,-4.1,2,-3)
- }else path('M-3 -8L2 -8 1.6 -4 4 1 -4 1 -2 -4Z',grad('#4c2c41',neck,-8,0),'#2d1626',.48)
+ const faceY=headY+.23*breath,faceTilt=-tilt*.74+.028*breath
+ if(!knight){
+  const neck=i===3?'#352049':i===0?'#883c23':'#bb745e'
+  path('M-3 -8L2 -8 1.6 -4 4 1 -4 1 -2 -4Z',grad('#4c2c41',neck,-8,0),'#2d1626',.48)
+ }
  let bodyW=[54,41,44,41,41,47][i]
  sprite('suits',i,0,0,bodyW,heavy?44:47,256,85)
- begin(0,headY+.23*breath,-tilt*.74+.028*breath)
+ if(knight)seolhwiNeck(faceY,faceTilt)
+ begin(0,faceY,faceTilt)
  let head=[21.4,16.4,16.8,17.6,16.7,17.1][i]
  sprite('faces',i,0,0,head,head,[268,284,273,263,290,280][i],252)
  // Jewelry glints, periodic and offset from the idle breathing cycle.

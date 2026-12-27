@@ -200,6 +200,7 @@ function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
 function message(s,stay=false,ms=2200){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',ms)}
 function hud(){
  if(state==='ready'&&run.canRemember)rememberPreparation()
+ refreshTowerStats()
  if(anchor||quickUnit)refreshPlacement()
  if(lanes.length>1){
   const next=queue[spawned]
@@ -216,6 +217,31 @@ function hud(){
  $('go').textContent=({ready:run.continuing?'이어하기':run.resumed?'재도전 시작':'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 스테이지':'무한 모드',lost:'재도전'})[state]
 }
 let shopTab=0
+// Update the numbers in place when an automatic gift, perk, relic, or
+// temporary effect changes. Keep the selected card and mobile controls.
+let shopRange,shopAttack,shopUnit
+function refreshTowerStats(){
+ const factor=towerRangeScale()
+ if(factor!==shopRange){
+  shopRange=factor
+  for(const b of $('shop').querySelectorAll('.catalog button[data-id]')){
+   const id=+b.dataset.id,tiles=rangeTiles({id}),reach='사거리 '+tiles
+   const badge=b.querySelector('.cardRange')
+   badge.textContent=tiles
+   badge.classList.toggle('boosted',factor>1)
+   b.title=info(id)[0]+' · '+reach+' · '+info(id)[3]
+   b.setAttribute('aria-label',info(id)[0]+' · '+priceOf(id)+' G · '+reach)
+  }
+ }
+ const u=shopUnit
+ if(!u)return
+ const reach=range(u),interval=shotInterval(u.id-79)/overdriveRate(u)
+ const main=shotPower(u),second=u.core?shotPower(u.core):0
+ if(shopAttack?.reach===reach&&shopAttack.interval===interval&&shopAttack.main===main&&shopAttack.second===second)return
+ shopAttack={reach,interval,main,second}
+ const html=u.core?fusionStats(u,true):statText(u.id-79,u.lvl,u)
+ for(const node of document.querySelectorAll('.deviceStats'))node.innerHTML=html
+}
 function shop(){
  if(isTower(choice))shopTab=choice>=89?1:0
  if(isTower(focus?.id))shopTab=focus.id>=89?1:0
@@ -256,15 +282,19 @@ function shop(){
   let label=document.createElement('span')
   b.title=info(id)[0]+' · '+(b.disabled?'영웅 '+heroLimit+'명이 모두 출격 중입니다.':info(id)[3])
   label.innerHTML=info(id)[0]+'<small>'+(hero&&ally?'출격 중':b.disabled?'대기':priceOf(id)+' G')+'</small>'
+  if(!hero)label.insertAdjacentHTML('beforeend','<em class="cardRange" aria-hidden="true"></em>')
   b.append(pic(id),label);el.querySelector(hero?'.team':'.catalog').append(b)
  }
  let item=focus?.id??choice
+ shopUnit=isTower(item)&&!blastAim?focus||{id:item,lvl:1}:null
  if(isTower(item)){
   const label=el.querySelector('.buy')
   const tag=document.createElement('strong')
   tag.className='purpose';tag.style.color=tcols[item-79]
   tag.textContent=schools[schoolOf(item)]+' · '+specialties[item-79]
-  label.append(tag,(focus?.cell?focus.cell+' · ':'')+statText(item-79,focus?.lvl||1))
+  if(focus?.cell)tag.append(' · '+focus.cell+' Lv.'+focus.lvl)
+  label.append(tag)
+  label.insertAdjacentHTML('beforeend','<div class="deviceStats"></div>')
  }
  if(isHero(item))el.querySelector('.buy').textContent=info(item)[0]+' · '+info(item)[1]+'　'+affinityText(item)
  if(!focus?.core&&!blastAim)showPairGuide(el,item)
@@ -278,14 +308,17 @@ function shop(){
  el.append(priorities(u))
  const {cost}=forgeUpgrade(u)
  if(u.core){
-  const [title,desc,tint]=designs[u.design],master=masterOf(u),name=master?'✦ '+master.name:title
+  const [title,desc,tint]=designs[u.design],master=masterOf(u),name=master?sparkIcon+master.name:title
   const label=el.querySelector('.buy')
-  label.innerHTML='<strong class="purpose" style="color:'+tint+'">'+name+' · '+u.cell+'</strong>'+[u,u.core].map(v=>info(v.id)[0]+' Lv.'+v.lvl).join(' + ')
+  const tag=label.querySelector('.purpose')
+  tag.style.color=tint
+  tag.innerHTML=name
+  tag.append(' · '+u.cell)
   label.insertAdjacentHTML('afterend','<div class="pairGuide fusionDesc" style="border-color:'+tint+'">'+(master?title+' · '+desc+'<br>전설 증폭 · '+master.detail:desc)+'<small>합체 기술 5회 충전 후 장치를 눌러 증폭</small></div>')
  }
  
- if(cost&&!u.core)el.querySelector('.buy').append('　→　다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1))
- else if(!cost)el.querySelector('.buy').append('　·　최고 레벨')
+ if(cost&&!u.core)el.querySelector('.buy').append('다음 레벨 피해 '+powerAt(u.id-79,u.lvl+1))
+ else if(!cost)el.querySelector('.buy').append('최고 레벨')
  if(cost)line.append(button('강화 '+cost+' G',()=>{if(!improve(u))message('골드가 부족합니다')}))
  else if(salvoTier(u)){
   const load=button('',()=>{if(buySalvo(u))syncBlastButton()},'salvoKey')
@@ -294,7 +327,18 @@ function shop(){
   el.querySelector('.buy').append(' · 결전탄 15초간 사격 피해 +65%')
   line.append(load)
  }
- line.append(button('판매 '+Math.floor(u.value*.7)+'G',()=>{if(complete()||!allies.includes(u))return;if(mobile.enabled&&!window.confirm(info(u.id)[0]+' 판매를 확정할까요?'))return;coins+=Math.floor(u.value*.7);sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1);clearMode();focus=null;choice=79;shop();hud()}))
+ const refund=Math.floor(u.value*.7)
+ line.append(button('판매 '+refund+' G',()=>{
+  const sell=()=>{
+   if(complete()||!allies.includes(u))return
+   coins+=refund;sound.cue('coins',u.x);allies.splice(allies.indexOf(u),1)
+   clearMode();focus=null;choice=79;shop();hud()
+  }
+  if(mobile.enabled){
+   const name=u.core?forgeName(u):info(u.id)[0]
+   requestGameAction('장치 판매',name+' 판매',u.cell+'의 '+(u.core?'합체 장치를 구성하는 두 무기를 모두':'장치를')+' 판매하고 '+refund+' G를 돌려받습니다.','판매하기',sell)
+  }else sell()
+ }))
  }
  }
  if(!blastAim&&u.integrity<100){
@@ -313,6 +357,8 @@ function shop(){
  let s=stage.newEnemy
  el.insertAdjacentHTML('beforeend','<h3>'+s.name+'　·　'+s.role+'</h3><p>'+s.tip+'</p>'+(stage.boss?'<h3>'+stage.boss.name+'</h3><p>'+stage.boss.tip+(stage.wave===5?' 체력이 절반이 되면 빛나는 꽃봉오리 두 개를 차례로 누르세요.':'')+'</p>':''))
  }
+ shopRange=shopAttack=null
+ refreshTowerStats()
  updateDeck();refreshOrders();mobile.sync();syncBlastButton();syncHand()
 }
 function nearest(list,z){return list.reduce((a,b)=>!a||gap(b,z)<gap(a,z)?b:a,null)}
@@ -396,11 +442,28 @@ $('go').onclick=()=>{
  state=state=='live'?'pause':'live';message(state=='pause'?'일시정지':'',true);hud()
 }
 $('speed').onclick=()=>{tempo=tempo==1?2:tempo==2?3:1;$('speed').textContent=tempo+'×'}
+// Native modal focus trapping and Escape cancellation, styled like the council.
+const actionDialog=$('confirmAction')
+function requestGameAction(label,title,description,accept,apply){
+ if(actionDialog.open)return
+ $('actionLabel').textContent=label
+ $('actionTitle').textContent=title
+ $('actionDetail').textContent=description
+ $('actionAccept').textContent=accept
+ actionDialog.returnValue='cancel'
+ actionDialog.onclose=()=>{
+  actionDialog.onclose=null
+  if(actionDialog.returnValue==='confirm')apply()
+ }
+ sound.stop()
+ actionDialog.showModal()
+}
 $('restart').onclick=()=>{
- const question=run.endless?'무한 모드를 다시 시작할까요?':'스테이지 1부터 다시 시작할까요? 현재 배치와 골드는 초기화되고 별과 해금 기록은 유지됩니다.'
- if((allies.length||checkpoint||stage.wave>1||run.continuing||run.gift!==-1)&&!window.confirm(question))return
- if(run.endless)setup(60,true)
- else startChapter(1)
+ if(run.endless){
+  requestGameAction('무한 모드','처음부터 다시 시작할까요?','현재 배치와 골드를 초기화하고 1차 공세부터 시작합니다. 최고 기록은 유지됩니다.','다시 시작',()=>setup(60,true))
+ }else{
+  requestGameAction('새 게임','스테이지 1부터 시작할까요?','진행 중인 전투와 배치, 보유 골드가 초기화됩니다. 획득한 별과 해금 기록은 유지됩니다.','새 게임 시작',()=>startChapter(1))
+ }
 }
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
 function tick(dt){
@@ -563,7 +626,7 @@ function paintField(){
 }
 let glowTime=0
 function gameFrame(dt){
- if(mobile.menuOpen)return
+ if(mobile.menuOpen||actionDialog.open)return
  const playingNow=state==='live'&&!$('council').open
  if(state==='ready'&&!$('council').open)fieldTime+=dt
  if(playingNow){
