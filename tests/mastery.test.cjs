@@ -183,3 +183,41 @@ test('All terrains supply valid lanes to the final roster and rotating endless b
       && queue.filter(e=>e.id===61).length===1
   })`),true)
 })
+
+test('The last regions share wave boundaries, preserve boss HP and taper the escort budget',()=>{
+  const play=load(savedGame())
+  play('const sat=x=>min(1,max(0,x))')
+  const budget=(n,r)=>play('stage=waves['+(n-1)+'];stage.baseHp*strength('+r+',false)')
+  for(let region=8;region<=12;region++){
+    const start=5*region-4
+    let prev=budget(start,1)
+    for(let n=start;n<start+5;n++){
+      assert.ok(Math.abs(budget(n,1)-prev)<1e-7)
+      for(let r=2;r<=5;r++){
+        const next=budget(n,r)
+        assert.ok(next>prev)
+        prev=next
+      }
+      assert.equal(play('strength(5,true)'),1)
+    }
+    const ratio=prev/budget(start,5)
+    assert.ok(Math.abs(ratio-(8.1-Math.max(0,region-9)*.95/3))<1e-7)
+  }
+})
+
+test('Endless growth starts at the fifth assault, slows at 20 and 35 and ignores player levels',()=>{
+  const play=load(savedGame())
+  play('const sat=x=>min(1,max(0,x));run.endless=true')
+  for(let r=1;r<=5;r++)assert.ok(play('strength('+r+',false)===openingStrength(60,'+r+')'))
+  for(const boss of [true,false]){
+    const values=Array.from({length:61},(_,i)=>play('strength('+(i+5)+','+boss+')'))
+    for(let i=1;i<values.length;i++){
+      const ratio=values[i]/values[i-1]
+      const growth=i<=15?(boss?1.12:1.135):i<=30?1.095:1.075
+      assert.ok(Math.abs(ratio-growth)<1e-9)
+    }
+    play('training.levels.fill(30);training.hammer=4')
+    assert.equal(play('strength(30,'+boss+')'),values[25])
+    play('training.levels.fill(5);training.hammer=0')
+  }
+})

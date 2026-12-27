@@ -242,10 +242,6 @@ const humanSteps=[
  {rate:1.69,step:29,reach:43,lane:2.6,axis:0.049,heel:-0.2,toe:8.6,sole:3.3,nearArm:7.5,farArm:-1.9}  // Aurel
 ]
 const humanFieldStride=i=>i===0?46:50
-function stepEase(x){
- x=min(1,max(0,x))
- return x*x*(3-2*x)
-}
 // Original pose keys at 5% of a stride. Timing informed by Fukuchi et al.
 // (PeerJ 2018, doi:10.7717/peerj.4640). Hold the rear leg straight through
 // opposite heel strike for a clear silhouette, then fold it for the pass.
@@ -367,17 +363,22 @@ function seolhwiNeck(y,tilt){
  ln('#d2d7f096',.18,-2.98,-6.42,-1.55,-5.91,.93,-5.35)
  end()
 }
-function hero(id,t,p,move,wind,a,fast){
+function hero(id,t,p,move,wind,a,fast,u=-1){
  const i=id-73,col=hcols[heroIndex(id)],heavy=i==0,knight=i==5
  const near=c.getTransform().a**2>3.5
  const cloth=['#572415','#3c52a3','#561027','#461477','#0a5942','#233774'][i]
  const gait=humanGait(i,p,move,fast)
- const breath=sin(t*3+i*.62),bob=.78*breath*(1-.72*move)+gait.bob+wind*2.1+a*1.5
- const tilt=gait.lean+(heavy?.14:knight?.125:.11)*a-.092*wind
+ // Hips lead the weapon, shoulders follow, then the elbow absorbs the recoil.
+ const drive=accentBeat(u,.18,.375,.74),settle=accentBeat(u,.47,.66,.97)
+ const cut=accentBeat(u,.34,.525,.84),loose=accentBeat(u,.37,.465,.76)
+ const breath=sin(t*3+i*.62)
+ const bob=.78*breath*(1-.72*move)+gait.bob+wind*(heavy?4:2.1)+a*1.5+
+  [2.6*drive,-4*a,4.3*cut,2.3*drive,-1.5*drive,2.2*drive][i]-settle
+ const tilt=gait.lean+[.18,.055,.16,.13,.018,.115][i]*a-.092*wind+.044*drive-.057*settle
  const wide=heavy?1.3:knight?1.1:1
  const shoulder=heavy?-64:-73,hip=heavy?-39:-46
  // Transfer weight over the front leg. The planted feet keep their anchors.
- const dx=(a*(heavy?7:i===2||knight?8:5.5)-wind*(knight?4:3))+gait.shift
+ const dx=gait.shift+[7,3,6,6,2,8][i]*a-wind*(knight?5:3)+2.2*drive-2.1*settle
  rune(i,t,a,near)
  halo(0,-48,52,col,.19+.04*breath)
  angelWings(i,dx-3,shoulder+bob+7,t,move,wind,a)
@@ -404,20 +405,48 @@ function hero(id,t,p,move,wind,a,fast){
  end()
  // Hand targets in shoulder-local space.
  const {swing,turn}=gait,f=sin(t*3.1)
- let left=[[-17+6*a,24-7*wind],[ -17+6*a,24-8*wind],[1+17*a-7*wind,25-17*wind-8*a],[-14-3*wind+11*a,23-15*wind-7*a],[15-18*wind,12-8*wind-5*a],[0+16*a-8*wind,22-8*wind-10*a]][i]
- let right=[[19+9*a,20-7*wind],[24+6*a,13-8*wind-5*a],[19+5*a,24+2*f],[21+8*a,15-3*wind-9*a],[33+4*wind+5*a,10-6*wind],[19+12*a-5*wind,15-8*wind-10*a]][i]
- // The near arm advances with the far leg. Carry the bow and spear as
- // a single unit, with the free arms following a wider pendulum arc.
+ let left,right
+ if(heavy){
+  left=[-17+6*a-11*drive,24-7*wind]
+  right=[19+11*a-9*wind-4*settle,20-12*a-6*wind+4*settle]
+ }else if(i===1){
+  left=[-17+16*drive,24-11*wind-10*drive]
+  right=[24+10*a-9*wind,13-14*wind-6*a+5*settle]
+ }else if(i===2){
+  left=[1+14*a-9*wind-4*settle,25-27*wind-14*a+9*cut]
+  right=[19-12*drive,24+2*f-10*wind]
+ }else if(i===3){
+  left=[-14+19*cut,23-12*wind-21*cut]
+  right=[21+10*a-10*wind,15-8*wind-10*a+12*cut]
+ }else if(i===4){
+  left=[15-18*wind,12-8*wind-5*a]
+  right=[33+3*wind+3*a,10-10*wind-8*a]
+ }else{
+  left=[16*a-12*wind-3*settle,22-8*wind-10*a]
+ }
+ // Move the lead hand with the far leg, then solve the other hand from
+ // the same spear shaft. The archer keeps her fingertips on the string.
  const arc=swing*swing
  left[0]+=swing*humanSteps[i].nearArm
- right[0]+=swing*humanSteps[i].farArm
  left[1]-=arc*(i===4||knight?.6:1.65)+.65*swing
- right[1]-=arc*(i===2||i===3?1.35:.6)+(i===4?.65:-.45)*swing
- if(i==5){
-  let angle=.99-.31*wind+.55*a+.06*f
-  right=[left[0]+19*sin(angle),left[1]-19*cos(angle)]
+ const spear=.99-.45*wind+.44*a+.06*f*(1-a)-.12*settle
+ if(knight){
+  const grip=19+4*wind-3*a
+  right=[left[0]+grip*sin(spear),left[1]-grip*cos(spear)]
+ }else{
+  right[0]+=swing*humanSteps[i].farArm
+  right[1]-=arc*(i===2||i===3?1.35:.6)+(i===4?.65:-.45)*swing
  }
  left[1]+=breath;right[1]+=knight?breath:breath*(i===4?2*move-1:-1)
+ // Keep the fingertips on the string in bow space up to the release.
+ const bow=.1+.04*f-.075*wind-.14*a
+ const nock=-15-23*accentBeat(u,0,.34,.42)+3*loose
+ if(i===4&&u>=0){
+  const pull=stepEase(u/.15)*(1-stepEase((u-.36)/.055))
+  const reach=nock*pull-39*(1-pull)
+  left[0]+=(right[0]+reach*cos(bow)-left[0]) * max(pull,loose)-6*loose
+  left[1]+=(right[1]+reach*sin(bow)-left[1]) * max(pull,loose)
+ }
  function arm(k,hand,upper,lower){
   let sx=k*((heavy?17:knight?13:11)-1.65*turn),sy=4+.36*k*turn
   let [x,y]=hand,ex=(x+sx)/2,ey=(y+sy)*.5
@@ -440,12 +469,14 @@ function hero(id,t,p,move,wind,a,fast){
    end()
   }
  }
- function blade(x,y,angle,size,key){
+ function blade(x,y,angle,size,key,reverse=false){
   begin(x,y,angle)
   let tip=size*.69
-  if(a>.06&&!reducedMotion()){
+  const slash=reverse?cut:accentBeat(u,.265,.423,.64)
+  if(slash>.06){
    c.save()
-   c.globalAlpha*=a*.75
+   if(reverse)c.scale(-1,1)
+   c.globalAlpha*=slash*.86
    c.globalCompositeOperation='lighter'
    for(let j=0;j<9;j++){
     let start=-PI/2-(key==2?1.43:1.09),finish=-PI/2
@@ -472,20 +503,26 @@ function hero(id,t,p,move,wind,a,fast){
   star(0,-tip*.99,1.6+sin(t*6),col,t*.4);end()
  }
  arm(1,right,true,false)
- if(i==3)blade(...right,1.32+f*.1-.83*wind+.26*a,40,3)
+ if(i==3)blade(...right,1.32+f*.1-1.49*wind+.74*a+.36*cut,40,3)
  if(i==4){
-  begin(...right,.1+.04*f-.1*wind)
+  begin(...right,bow)
   c.save()
   c.clip(new Path2D('M-25 -39 L-9 -38 L-5 -30 L6 -23 L6 25 L-7 30 L-10 38 L-26 38 L-28 28 L-16 16 L-15 -26 L-23 -30 Z'))
   sprite('relics',4,0,0,85,80,318,239)
   end()
-  let nock=-15-21*wind
   ln('#ffefaa',.36,-13,-28,nock,0,-13,24)
-  if(a<.5){ln('#d3ffe5',.62,nock,0,nock+51,0);gem(nock+51,0,2,col)}
+  if(u<0||u<.42||u>.84){ln('#d3ffe5',.62,nock,0,nock+51,0);gem(nock+51,0,2,col)}
   star(1,-19,2.4,col,t);end()
  }
  if(i==1){
   let x=right[0]+3,y=right[1]-16+1.9*sin(t*3.8)
+  if(u>=0)for(let k=0;k<3;k++){
+   const q=k*TAU/3+u*8,r=20+7*wind-14*a
+   begin(x,y,q,.93,.56)
+   c.globalAlpha*=max(a,wind)
+   path('M0 -'+r+' Q'+r+' -'+r+' '+r+' 0 Q'+(r-4)+' -'+(r-3)+' 0 -'+r,col,null)
+   el(0,-r,2,2,cream,null);end()
+  }
   halo(x,y,23,col,.66)
   begin(x,y,t*.76,.99,.33);el(0,0,16,16,null,'#b4f3ff',.4);end()
   sprite('relics',1,x,y,29,29,256,237)
@@ -509,17 +546,16 @@ function hero(id,t,p,move,wind,a,fast){
  const shine=max(0,sin(t*2.4+i))**9
  if(shine>.01)star([-.6,-2,-2,-3,-3,.7][i],[-3,-4,-2,-5,-2,-4][i],shine*1.21,cream,t*.4)
  end()
- if(i==2)blade(...left,1.02+.035*f-1.24*wind+1.17*a,81,2)
- if(i==3)blade(...left,-1.8-.24*f+.84*wind-.65*a,40,3)
+ if(i==2)blade(...left,1.02+.035*f-1.57*wind+.91*a+.52*cut,81,2)
+ if(i==3)blade(...left,-1.8-.24*f-.65*wind-3.38*cut,40,3,true)
  if(i==5){
-  let angle=.99-.31*wind+.55*a+.06*f
-  begin(...left,angle)
+  begin(...left,spear)
   sprite('relics',5,0,0,94,103,256,314)
   halo(0,-48,15,'#47afff',.38);star(0,-62,3,col,t*.4);end()
  }
  arm(-1,left,false,true)
  if(i===0){
-  begin(...right,.13+.04*f-.18*a)
+  begin(...right,.13+.04*f-.35*wind-.26*a+.18*settle,1-.24*wind+.07*drive,1)
   halo(0,0,29,'#ffa02c',.35)
   sprite('relics',0,2,0,58,56,256,256)
   star(2,-16,3,cream,t);end()

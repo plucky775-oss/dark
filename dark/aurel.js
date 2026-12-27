@@ -62,13 +62,14 @@ function sunMail(sx,sy,ex,ey,w){
  }
  end()
 }
-function drawAurel(t,p,move,wind,thrust,fast){
+function drawAurel(t,p,move,wind,thrust,fast,u=-1){
+ const stepIn=accentBeat(u,.14,.375,.65),brace=accentBeat(u,.42,.555,.93)
  const gait=humanGait(6,p,move,fast)
  const near=abs(c.getTransform().a)>1.85
  if(!near)c.imageSmoothingQuality='medium'
  const breath=sin(2.55*t),step=gait.swing
- const x=thrust*5.2-wind*1.75+gait.shift
- const bob=gait.bob+wind*1.32+thrust*1.2
+ const x=thrust*5.2-wind*3.5+gait.shift+3.4*stepIn-1.8*brace
+ const bob=gait.bob+wind*2.4+thrust*1.2+2.2*brace
  const y=-72+bob+.56*breath*(1-.72*move)
  const lean=gait.lean+.11*thrust-.056*wind+.012*sin(2.55*t-.45)
  const headY=-10.24+.14*breath
@@ -94,8 +95,8 @@ function drawAurel(t,p,move,wind,thrust,fast){
  solarCorona(t,thrust,near)
  end()
  // The far hand stays locked to the shaft. The near arm counterbalances.
- const angle=.129+.021*sin(t*2.55-.32)+move*.163-.115*wind+1.251*thrust
- const handX=24.3+humanSteps[6].farArm*step-4.2*wind+13.2*thrust
+ const angle=.129+.021*sin(t*2.55-.32)+move*.163-.405*wind+1.251*thrust+.14*brace
+ const handX=24.3+humanSteps[6].farArm*step-9.2*wind+13.2*thrust-4*brace
  const handY=15.1-.5*breath-1.6*move+.65*step-.55*step*step-5.2*wind-11.25*thrust
  function elbow(sx,sy,fx,fy,dir){
   const vx=fx-sx,vy=fy-sy,d=max(1,hypot(vx,vy))
@@ -125,8 +126,8 @@ function drawAurel(t,p,move,wind,thrust,fast){
   halo(1.2,-.48,2.6,'#ff8a17',.4+.29*thrust)
  }
  end()
- const leftX=-17+humanSteps[6].nearArm*step-6.3*thrust+4.5*wind
- const leftY=28.4-2.4*step*step-.5*step-2.1*wind-1.65*thrust
+ const leftX=-17+humanSteps[6].nearArm*step-8.3*thrust+9.5*wind
+ const leftY=28.4-2.4*step*step-.5*step-10.1*wind-5.65*thrust
  const [lx,ly]=elbow(-13+shoulder,3,leftX,leftY,1)
  sunMail(-13+shoulder,3,lx,ly,8.3)
  forearm(lx,ly,leftX,leftY)

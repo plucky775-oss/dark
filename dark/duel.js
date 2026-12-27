@@ -16,6 +16,8 @@ const omens=[
 ]
 function duelTier(j){return j<3?0:j<6?1:j<10?2:3}
 const exposed=e=>e.weakUntil>clock
+// The last three bosses give the shortest opening. Reward a timed counter.
+const exposurePercent=id=>id>=70?40:25
 const goldWindow=e=>!!e?.omen&&clock>=e.omen.open&&clock<e.omen.end
 function forecastBlow(e,tier){
  const [name,desc,kind,count]=omens[e.id-61]
@@ -39,6 +41,7 @@ function counterBlow(e,skill=false){
  return true
 }
 function landBlow(e){
+ combatArt.brace(e)
  const {kind,targets,name}=e.omen
  e.omen=null;e.nextOmen=clock+7
  const group=friends(e,215).filter(v=>!v.boss).slice(0,5)

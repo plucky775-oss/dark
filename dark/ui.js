@@ -204,7 +204,7 @@ function showUnitNotes(id){
   }
   if(id>=63){
    const [cast,threat]=omens[id-61]
-   $('notes').innerHTML+='<div class="ultNote"><b>강공 · '+cast+'</b>'+threat+' · 금빛 약점을 누르거나 지휘 낙뢰로 차단하세요. 5초 동안 피해가 25% 늘어납니다.</div>'
+   $('notes').innerHTML+='<div class="ultNote"><b>강공 · '+cast+'</b>'+threat+' · 금빛 약점을 누르거나 지휘 낙뢰로 차단하세요. 5초 동안 피해가 '+exposurePercent(id)+'% 늘어납니다.</div>'
   }
   const speed=marchRate[id-61]
   if(speed>1)$('notes').innerHTML+='<div class="ultNote"><b>진격 · 캠페인</b>경로의 절반까지 이동 속도 +'+Math.round(100*(speed-1))+'%</div>'
@@ -338,6 +338,9 @@ function drawScene(dt){
   const trigger=p<.6?p*.66:.4+(p-.6)*.61
   if(p>=.24&&p-dt<.24)sound.creature(id,480)
   const x=id===72?483:501,size=(id===72?4.12:monsterScale(id)*.93)*(1+zoom)
+  begin(x,300)
+  c.globalAlpha*=.7*(reducedMotion()?1:sat(p*3)*sat((4.7-p)*2))
+  bossArt.seal(id,reducedMotion()?0:p,232+zoom*140,color);end()
   begin(x,id===72?564:508,0,id===72?size:3.73)
   ascendedArt({id,x:0,y:0},time,p);end()
   unit(id,x,id===72?564:516,size,time,phase,0,trigger,1,-.35,3,0,id===72?{phase:2}:null)
@@ -354,7 +357,7 @@ function drawScene(dt){
  let motion=mode==0?(clock<1.1?1:clock<3.6?2:3):basic?3:mode
  const period=basic?1.9:1.5
  let action=(mode===0?clock-3.6:time)%period
- let trigger=motion===3?action/.97:-1
+ let trigger=motion===3?(isHero(id)?action*1.3:action/.97):-1
  if(trigger>1)trigger=-1
  const gait=humanHero(id)?humanSteps[heroIndex(id)]:id===72?noxStep:marchSteps[id]
  walk+=((motion===2?1:0)-walk)*(1-exp(-dt*9))
@@ -371,6 +374,7 @@ function drawScene(dt){
  let color=info(id)[5]
  halo(x,y-86,200,color,.16)
  unit(id,x,y,s,time,phase,walk,trigger,1,-.4+.38*walk*sin(time*3),3)
+ if(basic&&isHero(id))heroArt.gallery(id,x,y,s,trigger,time)
  if(motion===3&&action>=.32&&action-dt<.32){
   if(basic)sound.previewAttack(id,Math.floor(time/period)%3)
   else if(id>=73)sound.skill(id,430,610)

@@ -66,20 +66,35 @@ const cols=('77cf16 f56a23 c37a3c 9e43cb 885526 8391b8 f7a334 8b573b e31552 b39d
 const ids=(i,...a)=>a.includes(i)
 // Arms accelerate through release and settle more slowly than the wind-up.
 // The release apex (~.42) tracks the hero projectile's .31s delay at 1.3×.
+// Draw, release, finish of the follow-through, return to guard.
+// Keep the impact in the same simulation tick even on the quicker rigs.
+const attackBeats=[
+ [.25,.43,.52,.89], [.21,.43,.53,.98], [.26,.44,.56,1],
+ [.20,.39,.43,.80], [.24,.41,.50,.88], [.265,.42,.49,.92],
+ [.245,.43,.55,.97], [.18,.39,.46,.83], [.24,.42,.50,.95],
+ [.20,.40,.47,.88], [.26,.44,.56,.98], [.23,.43,.52,.96], [.27,.45,.59,1]
+]
+function stepEase(x){
+ x=min(1,max(0,x))
+ return x*x*(3-2*x)
+}
 function attackPose(id,u){
  if(u<0||u>=1)return [0,0]
- const apex=id===73?.45:id===76?.395:.42
- const draw=id===76?.2:id===78?.265:.24
+ const [draw,apex,hold,finish]=attackBeats[heroIndex(id)]
  const wind=u<draw?stepEase(u/draw):1-stepEase((u-draw)/(apex-draw))
- const strike=u<apex?stepEase((u-draw)/(apex-draw)):1-stepEase((u-apex)/(1-apex))
+ const strike=u<apex?stepEase((u-draw)/(apex-draw)):1-stepEase((u-hold)/(finish-hold))
  return [wind,strike]
+}
+function accentBeat(u,start,peak,finish){
+ return u<peak?stepEase((u-start)/(peak-start)):1-stepEase((u-peak)/(finish-peak))
 }
 function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=null){
  let u=attack,wind=u>=0&&u<.4?sin(PI*u/.4):0,a=u>=.28&&u<=1?pow(sin(PI*pow((u-.28)/.72,.58)),2):0
- if(humanHero(id)&&!reducedMotion())[wind,a]=attackPose(id,u)
+ const action=isHero(id)&&u>=0&&u<1&&!reducedMotion()
+ if(action)[wind,a]=attackPose(id,u)
  begin(x,y,0,size)
  shadow(0,1,id>=73?24:30,.58)
- if(stateData&&id<=72)combatArt.react(stateData,hit)
+ const impact=stateData&&(id<=72||isHero(id))&&combatArt.react(stateData,hit)
  if(isTower(id))tower(id,t,ang,level,u)
  else {
   c.scale(face,1)
@@ -88,24 +103,23 @@ function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=n
    const idx=heroIndex(id),[wx,wy,hx,hy]=guardianPose(g.boss,t,p,m,wind,a)
    halo(0,-33,48,g.color,.38)
    el(0,-2,23,6,null,g.color,1.8)
-   begin(0,0,0,.78)
+   // Airborne guardians bank into their dive. Heavy guardians pivot at
+   // the feet, with the antlers or paws leading the return to guard.
+   const dive=action?accentBeat(u,.29,.48,.82):0
+   const lift=action?accentBeat(u,0,.23,.44):0
+   const bank=[.18,-.10,.13,.14,-.09,.085][id-100]
+   begin(id<=102?4*dive:0,id<=102?6*dive-5*lift:0,bank*(dive-.65*lift),.78)
    angelWings(idx,wx,wy,t,m,wind,a)
    monster(g.boss,t,p,m,wind,a,u,null,true)
    angelRing(idx,hx,hy,t,wind,a)
    end()
    gem(0,-4,5,g.color,1.35)
   }
-  else if(id===99)drawAurel(t,p,m,wind,a,!!stateData?.dest)
-  else if(id>=73)hero(id,t,p,m,wind,a,!!stateData?.dest)
+  else if(id===99)drawAurel(t,p,m,wind,a,!!stateData?.dest,action?u:-1)
+  else if(id>=73)hero(id,t,p,m,wind,a,!!stateData?.dest,action?u:-1)
   else monster(id,t,p,m,wind,a,u,stateData)
-  if(id>=73&&id!==99&&u>.38&&u<.84){
-   begin(13,-36,-.75+3*(u-.38))
-   c.globalAlpha*=sin((u-.38)/.46*PI)
-   let col=hcols[heroIndex(id)]
-   if(id!=75&&id!=76)halo(18,0,19,col,.42)
-   end()
-  }
+  if(action)heroArt.release(id,u)
  }
- if(hit>0)halo(0,-31,39,'#ff7642',hit*(reducedMotion()?.22:.56))
+ if(hit>0)halo(0,-31,39,impact||'#ff7642',hit*(reducedMotion()?.22:.56))
  end()
 }

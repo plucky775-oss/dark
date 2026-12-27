@@ -104,7 +104,7 @@ function perish(e,suicide=false,blast=null){
    sound.creature(i,e.x)
    if(!run.endless&&stage.boss&&i===60+chapterOf(stage.wave)&&state==='live'&&hp>0){
     run.bossSlain=true
-    finishBattle(true)
+    finishBattle(true,e)
     return
    }
   }
@@ -377,6 +377,7 @@ function prepare(e,duration){
  e.anim=0
 }
 function release(e){
+ combatArt.brace(e)
  let {targets,charge}=e.cast
  sound.cue(charge?'rush':'alert',e.x,.65,.91+(e.id%4)*.07)
  e.cast=null;e.anim=.42
@@ -425,7 +426,7 @@ function bossStep(e,dt){
 function heroCast(u,at){
  if(repairing(u))return
  let id=u.id,color=hcols[heroIndex(id)]
- u.skill=heroes[heroIndex(id)][4]*(run.gear===8?.82:1);u.anim=0;u.face=at.x<u.x?-1:1
+ u.skill=heroes[heroIndex(id)][4]*(run.gear===7?.82:1);u.anim=0;u.face=at.x<u.x?-1:1
  sound.skill(id,u.x,at.x)
  emit(id,u,at,1.2)
  if(id===73||id===75){
@@ -507,15 +508,16 @@ function allyStep(u,dt){
  if(u.core)extraVolley(u,e,near,dt)
  if(run.bossSlain||!e||e.hp<=0)return
  let theta=atan2(e.y-(e.boss?35:19)-(u.y+(hero?-33:pivot(id-79,u.lvl)*turretSize(u))),e.x-u.x),delta=theta-u.ang
- u.ang+=atan2(sin(delta),cos(delta))*(1-exp(-dt*17));u.face=e.x<u.x?-1:1
+ u.ang+=atan2(sin(delta),cos(delta))*(1-exp(-dt*17))
+ if(!hero||u.anim>=.51||u.cd<=0)u.face=e.x<u.x?-1:1
  if(!hero){
   if(u.cd<=0&&(!aimed(id-79)||abs(atan2(sin(theta-u.ang),cos(theta-u.ang)))<=.18))fireTower(u,e,near)
   return
  }
  if(u.auto&&u.skill<=0)heroCast(u,e)
  if(run.bossSlain||u.cd>0||e.hp<=0)return
- u.cd=(run.gear===9?.84:1)*(u.rank===2?.84:1);u.anim=0
- shots.push({x:u.x,y:u.y-39,origin:u,wait:.31,to:e,color:hcols[heroIndex(id)],id,life:.26,span:.26,level:1,power:40})
+ u.cd=(run.gear===8?.84:1)*(u.rank===2?.84:1);u.anim=0
+ shots.push({x:u.x,y:u.y,face:u.face,origin:u,wait:.31,to:e,color:hcols[heroIndex(id)],id,life:.26,span:.26,level:1,power:40})
 }
 function fieldStep(e,dt){
  let blocked=false,inside=false,ice=false
