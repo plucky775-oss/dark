@@ -15,8 +15,8 @@ const fieldGuide=(()=>{
  function spotlight(target,title,body,action,apply){
   return {target,title,body,action,apply}
  }
- const device=()=>mobile.enabled?'#pModes [data-pane="build"]':'#shop .catalog'
- const hero=()=>mobile.enabled?'#pModes [data-pane="party"]':'#shop .team'
+ const device=()=>mobile.enabled?'#pModes [data-pane="build"]':'#devicesTab'
+ const hero=()=>mobile.enabled?'#pModes [data-pane="party"]':'#heroesTab'
  const skill=()=>mobile.enabled?'#pModes [data-pane="cast"]':hero()
  const tower=()=>towerList().find(u=>u===focus)||towerList()[0]||device()
  const partner=()=>candidates(fusion?.keep).find(u=>u!==fusion?.keep)||'#forge'
@@ -26,9 +26,9 @@ const fieldGuide=(()=>{
   ['배치와 전투','골드 · 설치 · 시작과 일시정지',[
    spotlight('#hp','파란 결정을 지켜요','길 끝에 적이 도착하면 하트가 줄어요. 하트가 하나라도 남은 채 보스를 쓰러뜨리면 승리해요.'),
    spotlight('#cash','골드는 어디에 쓸까요?','적을 처치하면 골드가 쌓여요. 새 유닛을 배치하거나 이미 세운 장치를 강화할 때 써요.'),
-   spotlight(device,'장치는 길 옆에 설치해요','장치를 고르고 빈 육각 칸을 누르세요. 원 안에 길이 많이 들어오면 좋은 자리예요. 설치를 눌러 확정해요.'),
-   spotlight(control('gridMode'),'설치할 칸이 안 보일 때',whenMerging('격자를 켜면 빈자리가 보여요. 설치 전에 다른 칸을 눌러 위치를 바꿀 수도 있어요.')),
-   spotlight('#go','전투 시작과 일시정지','한 명 이상 배치한 뒤 시작하세요. 전투 중에 이 버튼을 다시 누르면 잠시 멈출 수 있어요.'),
+   spotlight(device,'장치는 길 옆에 설치해요','장치 탭에서 카드를 고르면 설치할 칸이 보여요. 길이 사거리 안에 많이 들어오는 육각 칸을 누르고 설치하세요.'),
+   spotlight(control('gridMode'),'설치할 칸이 안 보일 때',whenMerging('전투가 시작되면 격자가 자동으로 숨고, 카드를 고르면 다시 보여요. 이 버튼을 누르면 직접 켜고 끌 수 있어요.')),
+   spotlight('#go','전투 시작과 일시정지','유닛을 배치하고 시작하세요. 능력을 고르지 않으면 추천 능력이 적용돼요. 전투 중에 다시 누르면 잠시 멈춰요.'),
    spotlight('#speed','편한 속도로 조절해요','누를 때마다 1배, 2배, 3배로 바뀌어요. 적이 몰려올 때는 1배로 돌아와 천천히 지휘하세요.')
   ]],
   ['장치 강화와 합체','레벨 · 합체 순서 · 증폭',[
@@ -36,12 +36,13 @@ const fieldGuide=(()=>{
    spotlight('#forge','이웃한 두 장치를 하나로','두 장치를 바로 옆 칸에 설치하고 80 G를 남겨 두세요. 합체를 누르고 남길 장치부터 고르세요.'),
    spotlight(partner,'먼저 누른 자리에 남아요','빛나는 이웃을 두 번째로 누르면 첫 장치 자리에서 두 무기가 함께 공격해요. 이 안내에서는 합체되지 않아요.'),
    spotlight(()=>towerList().find(u=>u.core)||'#forge','충전이 끝나면 증폭','합체 기술이 5번 발동하면 장치를 누르고 증폭을 쓸 수 있어요. 적이 사거리 안에 들어올 때가 기회예요.'),
+   spotlight('#pMenu','전투 메뉴를 열어요','전투 준비 항목에서 조합표를 찾아보세요.'),
    spotlight('#codex','조합을 미리 확인해요','조합표에서 두 장치를 합치면 어떤 기술을 얻는지 살펴보세요. 유닛 도감의 합체 탭에서도 시험할 수 있어요.')
   ]],
   ['영웅과 스킬','출격 · 자동 시전 · 궁극기',[
-   spotlight(hero,'영웅은 길 위에 배치해요','영웅을 고르고 푸른 칸을 누른 뒤 출격을 확정해요. 한 명에 200 G, 한 스테이지에 최대 두 명까지 출격해요.'),
-   spotlight(skill,'처음엔 자동으로 두세요',()=>mobile.enabled?'스킬 탭에서 자동과 수동을 바꿀 수 있어요. 수동일 때는 스킬 이름을 누르고 목표를 지정해요.':'전장에서 영웅을 누르면 스킬 버튼이 나와요. 일반 스킬은 자동으로 쓰고, 원할 때 수동으로 바꿀 수 있어요.'),
-   spotlight(()=>deployedHeroes()[0]||skill(),'궁극기는 직접 눌러요','영웅이 성장하고 충전이 끝나면 몸이 반짝여요. 적이 모였을 때 그 영웅을 누르면 궁극기가 발동해요.')
+   spotlight(hero,'영웅은 길 위에 배치해요','영웅 탭에서 카드를 고르고 길 위의 푸른 칸을 누르세요. 출격 비용은 200 G이고 두 명까지 함께 싸울 수 있어요.'),
+   spotlight(skill,'처음엔 자동으로 두세요',()=>mobile.enabled?'스킬 탭에서 자동과 수동을 바꿀 수 있어요. 수동일 때는 스킬 이름을 누르고 목표를 지정해요.':'영웅 탭에서 출격 중인 영웅을 누르면 스킬 버튼이 나와요. 자동을 눌러 수동으로 바꿀 수 있어요.'),
+   spotlight(()=>deployedHeroes()[0]||skill(),'궁극기는 직접 눌러요','최종 진화한 영웅이 반짝이면 그 영웅을 눌러 발동해요. 유닛 도감에서 영웅을 고르고 궁극기를 누르면 미리 볼 수 있어요.')
   ]],
   ['위기 대처','지휘 기술 · 신의 손길 · 지원',[
    spotlight(()=>mobile.enabled?skill():'#pMenu','지휘 기술은 어디에 있나요?',()=>mobile.enabled?'스킬 탭을 열면 낙뢰, 빙하, 과충전이 보여요. 지휘력 한 칸을 써서 원하는 곳에 사용해요.':'전투 메뉴에서 지휘 기술을 고르고 전장을 누르세요. 시간이 지나면 지휘력이 최대 두 칸까지 차요.'),
@@ -50,11 +51,12 @@ const fieldGuide=(()=>{
    spotlight('#supportKey','세 번째 웨이브부터 지원','지원 버튼이 켜지면 결전탄을 장전할 수 있어요. 사용할 수 있는 장치와 필요한 골드를 먼저 확인하세요.')
   ]],
   ['전투 준비와 성장','특수 능력 · 장비 · 특성',[
+   spotlight('#pMenu','전투 준비는 메뉴에서','능력과 장비, 특성은 전투 준비에 모여 있어요. 메뉴를 연 동안 전투가 멈춰요.'),
    spotlight('#blessing','이번 스테이지의 능력','전투를 시작하기 전에 세 가지 중 하나를 고르세요. 고르지 않고 시작하면 추천 능력이 자동으로 적용돼요.'),
    spotlight('#relic','보스를 쓰러뜨려 얻는 장비','전투를 준비할 때 보유한 장비를 골라 장착하세요. 장비마다 다른 효과가 있어요.'),
    spotlight('#training','모은 별로 특성 강화','웨이브에서 얻은 별로 특성을 올려요. 전투 전에 무료로 초기화하고 다시 나눠 쓸 수 있어요.'),
-   spotlight('#pMenu','전투 메뉴를 열어 보세요','강화 효과와 돌발 사건을 다시 읽거나 도감으로 이동할 수 있어요. 여기서 자동 강화도 켤 수 있어요.'),
-   spotlight('#pAuto','정신없을 땐 자동 강화','자동 강화를 켜면 전투 중에 뜨는 공세 강화 중 추천 효과가 바로 적용돼요. 장치 레벨은 직접 올려야 해요.')
+   spotlight('#pAuto','정신없을 땐 자동 강화','자동 강화를 켜면 전투 중에 뜨는 공세 강화 중 추천 효과가 바로 적용돼요. 장치 레벨은 직접 올려야 해요.'),
+   spotlight(()=>mobile.enabled?'#pMenu':'#shop .stageBrief summary','적 정보와 다음 보상',()=>mobile.enabled?'전투 메뉴 아래에서 적의 특징과 다음 보상을 확인해요. 새 게임도 전투 메뉴에 있어요.':'전장 정보를 펼치면 새로 등장하는 적의 특징과 다음 보상이 보여요. 새 게임은 전투 메뉴에서 시작해요.')
   ]]
  ]
  // Prefer a bend early on the route. Recompute for the randomly drawn map.
@@ -73,20 +75,15 @@ const fieldGuide=(()=>{
   playing=true
   const {pad,road,mortar}=plan()
   clearMode();choice=79;focus=null;mobile.reset();shop()
-  const pick=()=>find('#shop .team button:not([hidden])')
-  const party=()=>mobile.enabled&&!pick()?.offsetWidth?hero():'#shop .team button:not([hidden])'
-  // Opening the phone's hero tab already selects the first available card.
-  const chooseHero=()=>{
-   if(mobile.enabled&&!pick()?.offsetWidth)find(hero()).click()
-   else pick().click()
-  }
+  // Both layouts select the first available card when opening the hero tab.
+  const chooseHero=()=>find(hero()).click()
   const place=cell=>()=>deploy(cell.x,cell.y)
   const confirm=()=>confirmPlacement()
   start('첫 전투',[
    spotlight('#shop [data-id="79"]','먼저 연사 쇠뇌를 골라요','길 끝의 파란 결정을 지켜야 해요. 반짝이는 카드를 누르면 적을 자동으로 쏘는 쇠뇌를 선택해요.','쇠뇌 선택',()=>find('#shop [data-id="79"]').click()),
    spotlight(pad,'길 옆의 '+pad.key+' 칸을 눌러요','육각 칸에는 방어장치를 세워요. 길이 많이 보이는 자리를 골라 두었어요.','위치 선택',place(pad)),
    spotlight('#confirmPlace','원 안이 공격 범위예요','설치를 누르면 100 G를 쓰고 이 자리에 쇠뇌를 세워요. 일반 전투에서는 같은 칸을 한 번 더 눌러도 돼요.','설치 100 G',confirm),
-   spotlight(party,'이번에는 영웅이에요',()=>mobile.enabled?'영웅 탭을 눌러 첫 영웅을 선택해요. 영웅은 길 위에서 적을 공격해요.':'반짝이는 영웅 카드를 누르세요. 영웅은 길 위에서 싸우고 스킬도 자동으로 써요.','영웅 선택',chooseHero),
+   spotlight(hero,'이번에는 영웅이에요','영웅 탭을 눌러 첫 영웅을 선택해요. 영웅은 길 위에서 싸우고 스킬도 자동으로 써요.','영웅 선택',chooseHero),
    spotlight(road,'길 위의 푸른 칸을 눌러요','쇠뇌와 영웅이 같이 공격할 수 있도록 가까운 곳에 세워 볼게요.','위치 선택',place(road)),
    spotlight('#confirmPlace','출격을 확정해요','출격을 누르면 200 G를 사용해요. 적을 처치해서 모은 골드로 장치를 더 세울 수 있어요.','출격 200 G',confirm),
    spotlight('#go','이제 결정을 지켜요!','공격은 자동이에요. 급할 땐 이 버튼을 다시 눌러 멈추세요. 골드가 모이면 박격포 설치와 합체도 알려 드릴게요.','전투 시작',()=>{
@@ -187,7 +184,7 @@ const fieldGuide=(()=>{
   const s=steps[index],node=target()
   if(!node)return showHome()
   const el=node instanceof Element?node:board
-  // The phone stores equipment in a modal. Keep the guide on top, and
+  // Preparation controls live in a modal. Keep the guide on top, and
   // return the controls to their original container on rotation.
   if(menu.contains(el)&&!menu.open){
    dialog.close();mobile.showMenu(true);dialog.showModal()
@@ -217,12 +214,20 @@ const fieldGuide=(()=>{
   const x=fit(cx-width/2,w-width),y=fit(cy-height/2,h-height)
   spot.classList.toggle('cell',cell)
   Object.assign(spot.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'})
-  const tw=tip.offsetWidth,th=tip.offsetHeight,gap=17
+  tip.style.width=''
+  let tw=tip.offsetWidth,th=tip.offsetHeight
+  const gap=15
   let tx=fit(cx-tw/2,w-tw),ty
   if(h-y-height>th+gap+6)ty=y+height+gap
   else if(y>th+gap+6)ty=y-gap-th
   else{
-   tx=x>tw+gap?x-gap-tw:x+width+gap
+   const left=x,right=w-x-width
+   // A centered menu button on a short landscape phone leaves two narrow flanks.
+   if(max(left,right)<tw+gap+5){
+    tip.style.width=max(190,max(left,right)-gap-6)+'px'
+    tw=tip.offsetWidth;th=tip.offsetHeight
+   }
+   tx=left>right?x-gap-tw:x+width+gap
    ty=cy-th/2
   }
   tip.style.left=fit(tx,w-tw)+'px';tip.style.top=fit(ty,h-th)+'px'

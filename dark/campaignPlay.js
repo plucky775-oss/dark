@@ -316,10 +316,10 @@ function ultimate(u){
  if(id===75)fields.push({id,lane:center.lane,d:center.d,x:center.x,y:center.y,color:hcols[2],life:8})
  if(id===77){
   run.haste=10
-  for(let a of towerList()){a.stun=a.ink=0;emit(id,a,a,.62,'clean')}
+  for(let a of towerList()){a.stun=a.ink=0}
  }
- spectacle(ultimates[heroIndex(id)][0],center,id,id,165)
- emit(id,u,center,1.95);sound.invocation(id,center.x)
+ ultimateArt.cast(u,center,points)
+ sound.invocation(id,center.x)
  for(let f of points){
   if(run.bossSlain)break
   if(id===73)debuff(f,'stun',3)
@@ -333,7 +333,6 @@ function ultimate(u){
   if(id===103)f.shield=0
   if(id===104){debuff(f,'freeze',3);f.cracked=max(f.cracked,6)}
   if(id===105)debuff(f,'stun',2)
-  if(f!==center)emit(id,center,f,.57)
   damage(f,2*[88,48,158,114,50,66,94,122,46,48,290,79,62][heroIndex(id)],id,u,{direct:false})
  }
  hud();return true

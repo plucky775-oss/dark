@@ -1473,3 +1473,61 @@ body:has(#confirmAction[open]){overflow:hidden}
  #pocket #battleCue.nemesis b{font-size:13px;letter-spacing:0}
  #pocket #battleCue .crest .pic{width:30px;height:30px}
 }
+
+/* Keep the field actions in one strip. The roster never scrolls past a
+   second catalogue to reach the currently selected unit. */
+#battle #warbar{padding:7px 10px;gap:8px;flex-wrap:wrap}
+#battle .waveLabel{width:auto;flex:1;gap:8px;white-space:nowrap}
+#battle #limits{padding:0;gap:7px;min-height:0;background:none;border:0;margin-left:auto}
+#battle #limits button{min-height:39px;height:39px;padding-inline:10px}
+#battle #limits #pMenu{display:flex;gap:5px;justify-content:center;width:auto}
+#pTop #pMenu span{display:none}
+#battle #limits.merging{flex:auto}
+#battle #limits.merging #mergeHint{white-space:normal}
+#battle #prepareGift{background:#372d22;border-color:#90703e;color:#ffdd9a}
+#battle #defense{background:linear-gradient(165deg,#172139,#0e1524 84%);padding:12px}
+#rosterTabs{display:flex;margin:-12px -12px 13px;border-bottom:1px solid #37445e;background:#10192b}
+#rosterTabs button{display:flex;align-items:center;justify-content:center;flex:1;padding:12px 5px;min-height:53px;color:#b3c4dc;border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent;font-size:14px}
+#rosterTabs button:hover{background:#202c42}
+#rosterTabs button[aria-pressed=true]{color:#ffdb94;background:linear-gradient(#322a2333,#87582642);border-color:#eab96c}
+#rosterTabs :is(#party,#deckCount){padding:0;border:0;color:inherit;font:inherit}
+#defense #shop.heroPane :is(.catalog,.shopTabs),#defense #shop:not(.heroPane) .team{display:none}
+#defense #shop .grid{margin-top:0}
+#defense .shopTabs{margin-bottom:9px}
+#defense #shop .grid.team button{min-height:51px}
+#defense #shop .grid.team button:only-child{grid-column:1/-1;padding:8px;gap:12px;font-size:15px}
+#defense #shop .grid.team button:only-child .pic{width:58px}
+#defense #placeHint{padding:11px 12px;color:#ffe4aa;font-size:13px;font-weight:700;line-height:1.5;border-left:2px solid #f4c378;background:linear-gradient(110deg,#473522a8,#211e2b);margin-bottom:10px}
+#defense #shop .buy p{margin:7px 0;color:#c0cfe2}
+#defense .stageBrief{order:4;border-top:1px solid #36425a;font-size:13px;margin-top:4px}
+.stageBrief summary{cursor:pointer;padding:13px 2px 6px;color:#ffdc96;font-weight:bold}
+#shop .stageBrief summary small{display:inline;font-size:12px;font-weight:500;margin-left:10px;color:#b3c6da}
+.stageBrief[open] summary{padding-bottom:10px}
+#defense #shop .stageBrief .enemyNote{font-size:13px;line-height:1.65;color:#d0dced}
+#pBook .menuGroup{margin-top:15px}
+#pBook .menuGroup h3{margin:0 0 7px;font-size:13px;color:#ebca8d;letter-spacing:.4px}
+#pBook :is(#tools,#pNav){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#pBook #tools button{white-space:normal;word-break:keep-all}
+#pBook #pOptions{margin-top:0}
+#pBook #pSelect{border-top:1px solid #3f4b63;padding-top:12px;margin-top:16px}
+#pBook #record{color:#a8b6cb;font-size:12px}
+#pBook #pIntel:not(:empty){padding-top:10px;border-top:1px solid #364663;margin-top:14px}
+#pBook #pIntel p{margin:3px 0 8px}
+#pBook #pClose{max-width:42px}
+@media(max-width:1150px){
+ #battle #limits button{font-size:12px;padding-inline:7px}
+ #battle #limits{gap:5px}
+ #battle #limits #godHand{flex-basis:92px}
+ #battle #limits #pMenu span{display:none}
+ #battle #warbar .waveLabel{font-size:12px}
+ #battle #waveTicks{display:none}
+}
+@media(max-width:1024px){
+ #battle #warbar{padding-inline:7px}
+ #battle #limits{gap:4px}
+ #battle #limits #godHand{flex-basis:auto}
+ #battle #limits #gridMode{padding-inline:5px}
+ #battle #warbar .waveLabel{gap:5px}
+ #battle #warbar:has(#fronts:not([hidden])) #elapsed{display:none}
+ #battle #prepareGift{font-size:12px;padding-inline:7px}
+}

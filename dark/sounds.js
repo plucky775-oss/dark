@@ -431,7 +431,12 @@ const sound=(()=>{
   // Leave space for Ren's opening consonants and Igna's soft voice.
   cue('k'+id,target,prefs.voices?(id===76?.35:id===75?.45:.86):.86)
  }
+ // Match the crash to the ultimate, through the existing effects channel.
+ const impactLayers=[[4,.68],[3,.8],[1,.73],[2,1.08],[0,.91],[6,1.17],[6,.81],
+  [2,.74],[0,.74],[3,1.22],[4,.95],[6,1.32],[5,.86]]
  function invocation(id,x){
+  const [layer,pitch]=impactLayers[heroIndex(id)]
+  blastLayer(layer,x,.55,pitch,.23)
   const g=guardianOf(id)
   if(g){creature(g.boss,x);cue(g.cue,x,.86,.83);return}
   cue(id===99?'up':'k'+id,x,.68)
@@ -456,7 +461,7 @@ const sound=(()=>{
   }).catch(()=>{
    if(stamp!==invocationSerial)return
    voiceEnd=priority=0
-   note.textContent='필살기 음성을 불러오지 못했습니다.'
+   note.textContent='궁극기 음성을 불러오지 못했습니다.'
   })
  }
  // The seven impact layers and one isolated call occupy separate 2.5s slots.

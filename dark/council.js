@@ -215,9 +215,9 @@ function battleInfo(){
  $('infinity').disabled=!clears[60]
  $('infinity').textContent=run.endless?'일반 전장으로':'∞ 무한 모드'
  $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'스테이지 12 승리 후 열립니다'
- $('blessing').innerHTML=run.gift<0?sparkIcon+'능력 선택':gifts[run.gift][0]
+ $('blessing').innerHTML=run.gift<0?sparkIcon+'능력 선택':'능력 · '+gifts[run.gift][0]
  $('blessing').classList.toggle('bright',run.gift<0)
- $('relic').textContent=run.gear<0?'전설 장비 '+collection.owned.length:relics[run.gear][0]
+ $('relic').textContent=run.gear<0?'전설 장비 '+collection.owned.length:'장비 · '+relics[run.gear][0]
  $('roundLabel').textContent=run.endless?'∞ '+run.round+'차':'WAVE '+waveOf(stage.wave)+'/5 · 공세 '+run.round+'/5'
  $('waveTicks').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<=(run.endless?(run.round-1)%5:waveOf(stage.wave)-1)?'hot':'')+'"></i>').join('')
  updateTime()

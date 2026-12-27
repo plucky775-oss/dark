@@ -44,11 +44,11 @@ function grovePrompt(e){
 function showPairGuide(el,item){
  if(isHero(item))return
  const owned=new Set(towerList().flatMap(u=>[u.id,u.core?.id]))
- const options=crossfire.filter(x=>x.ids.every(id=>available(id)))
+ const options=crossfire.filter(x=>x.ids.includes(item)&&x.ids.every(id=>available(id)))
  const ready=x=>x.ids.every(id=>owned.has(id))
- const priority=x=>Number(x.ids.includes(item))*5+Number(ready(x))*2+Number(x.ids.some(id=>owned.has(id)))
+ const priority=x=>Number(ready(x))*2+Number(x.ids.some(id=>owned.has(id)))
  const link=options.sort((a,b)=>priority(b)-priority(a))[0]
- if(!link||(!link.ids.includes(item)&&(focus||!ready(link)&&allies.length)))return
+ if(!link)return
  const guide=document.createElement('div'),price=link.ids.reduce((sum,id)=>sum+priceOf(id),0)
  guide.className='pairGuide'+(ready(link)?' paired':'')
  const names=link.ids.map(id=>info(id)[0]).join(' + ')
