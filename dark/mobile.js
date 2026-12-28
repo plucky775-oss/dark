@@ -146,7 +146,7 @@ const mobile=(()=>{
  function status(){
   if(!enabled||!stage)return
   const title=$('pStage')
-  write(title.firstChild,(run.endless?'∞':chapterName(chapterOf(stage.wave)))+' · '+battleMap.map)
+  write(title.firstChild,(run.cycle>1?run.cycle+'회차 '+chapterOf(stage.wave)+'판':chapterName(chapterOf(stage.wave)))+' · '+battleMap.map)
   const side=$('fronts').hidden?'':$('fronts').textContent
   write(title.lastChild,$('roundLabel').textContent+(side?' · '+side:''))
   const armed=run.ops.armed

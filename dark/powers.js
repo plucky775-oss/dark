@@ -45,15 +45,14 @@ function proc(e,to=e,type=''){
 function spawn(id,d=0,extra=false,entry=null,lane=entry?.lane??0){
  const boss=id>60,stats=boss?{hp:1,speed:.5,gold:0,damage:10}:DATA.roles[waves[id-1].newEnemy.role]
  const round=entry?.round||run.round,elite=!!entry?.elite
- const profile=boss&&waves[(id-60)*5-1].boss
- const base=boss?(run.endless?profile.endlessHp:profile.hp):stage.baseHp*stats.hp
- const baseHP=Math.round(base*strength(round,boss)*(elite?1.55:1))
- // Denser campaign waves keep all squads and their bounties. Scale only
- // regular enemies, after determining the original formation bonuses.
+ // Only road monsters are giants. A boss summon, clone or treasure
+ // courier keeps its own rules and cannot trigger the boss victory.
+ const giant=run.cycle>1&&!boss&&!extra
+ const baseHP=Math.round(stage.baseHp*stats.hp*strength(round,boss)*(elite?1.55:1))
  const density=stage.wave===1?.59:.70
- const life=boss||run.endless?baseHP:max(1,Math.round(enemyHealth(baseHP,entry)*density))
+ const life=boss?bossHealth(id-60,run.cycle):giant?giantHealth():max(1,Math.round(enemyHealth(baseHP,entry)*density))
  let [x,y]=pos(d,lane)
- let e={id,x,y,d,lane,seq:++serial,round,elite,hp:life,max:life,stats,boss,extra,t:0,age:0,step:0,face:gateSide(lanes[lane].points[0])==='동쪽'?-1:1,anim:2,
+ let e={id,x,y,d,lane,seq:++serial,round,elite,hp:life,max:life,stats,boss,giant,extra,t:0,age:0,step:0,face:gateSide(lanes[lane].points[0])==='동쪽'?-1:1,anim:2,
   hit:0,freeze:0,stun:0,slow:0,wet:0,fire:0,fireCD:0,shield:0,cd:cycles[id]??Infinity,
   cast:null,rush:null,hidden:0,veil:id===16?3:0,count:0,armor:0,first:true,cracked:0,seed:(serial*2.37)%6,vel:0,
   phase:0,bank:0,egg:0,taunt:0,armored:0,haste:0,breeze:0,healing:0,rest:0,wing:0,
@@ -74,8 +73,11 @@ function spawn(id,d=0,extra=false,entry=null,lane=entry?.lane??0){
 function refund(e){
  if(e.bank){coins+=e.bank;e.bank=0;emit(58,e,e,1,'open');hud()}
 }
+// Repeated percentage heals on a large, continually pushed-back squad
+// can otherwise outheal the entire board indefinitely.
+const exhausted=e=>e.giant&&e.age>=60
 function heal(e,f,fraction){
- if(!live(f)||blocksHealing(f))return
+ if(!live(f)||blocksHealing(f)||exhausted(f)&&ids(e.id,29,48))return
  let actual=min(f.max-f.hp,f.max*fraction*(f.ailments?.[15]?.left>0?.5:1))
  f.hp+=actual
  if(actual>0)emit(e.id,e,f,.91,'heal')
@@ -104,7 +106,7 @@ function perish(e,suicide=false,blast=null){
   reward(e)
   if(e.boss){
    sound.creature(i,e.x)
-   if(!run.endless&&stage.boss&&i===60+chapterOf(stage.wave)&&state==='live'&&hp>0){
+   if(stage.boss&&i===60+chapterOf(stage.wave)&&state==='live'&&hp>0){
     run.bossSlain=true
     finishBattle(true,e)
     return
@@ -328,7 +330,7 @@ function activeMob(e){
  e.cd+=cycles[i]
  let pool=friends(e),target
  if(i===13){
-  target=pool.sort((a,b)=>a.shield/a.max-b.shield/b.max||ordered(a,b))[0]
+  target=pool.filter(f=>!exhausted(f)).sort((a,b)=>a.shield/a.max-b.shield/b.max||ordered(a,b))[0]
   if(target)grantShield(target,target.max*.25,true)
  }
  if(i===14)startRush(e,48,.41)
@@ -509,7 +511,7 @@ function allyStep(u,dt){
  let e=aim(u,near)
  if(u.core)extraVolley(u,e,near,dt)
  if(run.bossSlain||!e||e.hp<=0)return
- let theta=atan2(e.y-(e.boss?35:19)-(u.y+(hero?-33:pivot(id-79,u.lvl)*turretSize(u))),e.x-u.x),delta=theta-u.ang
+ let theta=atan2(e.y-(e.giant?30:e.boss?35:19)-(u.y+(hero?-33:pivot(id-79,u.lvl)*turretSize(u))),e.x-u.x),delta=theta-u.ang
  u.ang+=atan2(sin(delta),cos(delta))*(1-exp(-dt*17))
  if(!hero||u.anim>=.51||u.cd<=0)u.face=e.x<u.x?-1:1
  if(!hero){
@@ -558,7 +560,7 @@ function fieldStep(e,dt){
 // margins already have dedicated rush, freeze or shield mechanics.
 const marchRate=[1.32,1,1.08,1.12,1.18,1,1.06,1,1.12,1,1,1]
 function bossMarch(e){
- return !run.endless&&e.boss&&e.d<roadOf(e).length*.5?marchRate[e.id-61]:1
+ return e.boss&&e.d<roadOf(e).length*.5?marchRate[e.id-61]:1
 }
 function moveFactor(e){
  let i=e.id,f=(e.chill>0?(e.boss?.72:.55):e.slow>0?.75:1)*(e.tailwind||e.breeze>0?1.25:1)
@@ -623,7 +625,7 @@ function enemyStep(e,dt){
  // Measure a full step in map units so the planted foot follows the road.
  const gait=i===72?noxStep:marchSteps[i]
  const halfStep=gait?gait.step:ids(i,6,25,61,66)?18:i==7&&e.t<4?75:parts[i][0]==='beasts'?24:22
- const scale=gait?enemyScale(e)*(i===72?noxFrame(e).x:fieldArtScale(mobile.projection)):e.boss?bossArtScale(e):.68
+ const scale=gait?enemyScale(e)*(i===72?noxFrame(e).x:fieldArtScale(mobile.projection)):e.boss?bossArtScale(e):e.giant?enemyScale(e):.68
  e.step+=(dt*e.vel+max(0,min(extra,dt*120)))*PI/(halfStep*scale)
  let [x,y]=pos(e.d,e.lane),[fx]=pos(e.d+8,e.lane)
  if(abs(fx-x)>1)e.face=fx<x?-1:1

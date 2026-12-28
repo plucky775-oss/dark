@@ -230,33 +230,27 @@ button:disabled{opacity:.53;cursor:default}
 #choices.relic button{padding:10px;gap:7px}
 #choices.relic strong{font-size:14px}
 #choices.relic small{font-size:12px}
-#choices.infinite{grid-template-columns:minmax(0,1fr)}
-#choices.infinite nav{display:flex;margin:0;height:auto;gap:6px}
-#choices.infinite nav button{padding:7px 14px;font-size:14px}
-#choices.infinite nav [aria-pressed=true]{color:#ffe4a2;border-color:#cfa35e;background:#382e25}
-#choices.infinite section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;gap:8px;padding:3px;overflow-y:auto;overscroll-behavior:contain;max-height:clamp(90px,88dvh - 295px,394px)}
-#choices.infinite section button{padding:9px;gap:10px}
-#choices.infinite section svg{width:30%;height:auto;padding:4px;border:1px solid #475775;background:#0b1120;border-radius:6px}
-#choices.infinite section strong{font-size:15px}
-#choices.infinite section :is(small,em){font-size:12px}
-#choices.infinite section .chosen{border-color:#ffd786;box-shadow:inset 3px 0 #ffd786}
-#choices.infinite + #after{display:flex;align-items:center;justify-content:flex-end;gap:8px}
-#choices.infinite + #after .prime{margin:0;flex:1;max-width:330px}
-@media(max-width:655px){
- #choices.infinite section{grid-template-columns:minmax(0,1fr)}
- #choices.infinite + #after button{padding-inline:7px;font-size:13px}
+#choices.journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#choices.journey button{min-width:0;padding:10px 14px}
+#choices.journey b{color:#96a9c6;font:600 14px monospace}
+#choices.journey strong{font-size:14px;word-break:keep-all}
+#choices.journey em{font-variant-numeric:tabular-nums}
+#choices .mapGems{display:flex;gap:8px;margin:7px 2px 1px}
+.mapGems i{width:8px;height:8px;border:1px solid #72809b;transform:rotate(45deg);background:#0e1424}
+.mapGems .seen{background:#eab164;border-color:#ffe2a6}
+.mapGems .here{background:#87faff;border-color:white;box-shadow:0 0 8px #3ec4ee}
+@media(max-width:610px){
+ #choices.journey{gap:5px}
+ #choices.journey button{padding:8px;gap:7px}
+ #choices.journey strong{font-size:12px}
+ #choices.journey em{display:none}
+ #choices.journey b{font-size:11px}
 }
 @media(max-height:510px){
- #council:has(.infinite){padding:12px 18px;max-height:96dvh}
- #council:has(.infinite) :is(#kicker,#lead){font-size:11px;margin:3px 0}
- #council:has(.infinite) #cTitle{margin:0;font-size:17px}
- #choices.infinite{gap:4px}
- #choices.infinite nav button{padding:4px 12px;font-size:12px}
- #choices.infinite section{max-height:max(72px,96dvh - 199px)}
- #choices.infinite section button{padding:5px 8px}
- #choices.infinite section svg{max-width:76px}
- #choices.infinite + #after{margin-top:6px}
- #choices.infinite + #after .prime{padding-block:7px}
+ #choices.journey{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #choices.journey button{padding:6px;gap:5px}
+ #choices.journey em{display:none}
+ #choices.journey strong{font-size:12px}
 }
 #choices.gift{grid-template-columns:repeat(3,minmax(0,1fr))}
 #choices.gift button{align-items:center;text-align:center;flex-direction:column;padding:22px 14px 16px;background:radial-gradient(ellipse at top,#394563,#19213a 68%);border-color:#7c6d57}
@@ -1649,7 +1643,7 @@ body:has(#confirmAction[open]){overflow:hidden}
 html:not(.playingPhone) #pGallery{display:none}
 html:not(.playingPhone) #pNav #pAtlas{grid-column:1/-1}
 #pBook #menuPause:not([hidden]){display:inline-block;margin-top:3px;color:#9be8db;font-size:12px;font-weight:700}
-#pBook #infinity{display:grid;justify-items:center;align-content:center;gap:3px;white-space:normal}
-#pBook #infinity #record{margin:0;color:#c1cbdd;word-break:keep-all;white-space:normal;font-size:11px}
-#pBook #infinity:disabled{opacity:1;color:#a9b3c7;border-color:#404a61;background:#182135}
+#pBook #journey{display:grid;justify-items:center;align-content:center;gap:3px;white-space:normal}
+#pBook #journey #record{margin:0;color:#c1cbdd;word-break:keep-all;white-space:normal;font-size:11px}
+#pBook #journey:disabled{opacity:1;color:#a9b3c7;border-color:#404a61;background:#182135}
 #pBook #restart{align-self:center}

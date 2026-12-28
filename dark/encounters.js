@@ -58,10 +58,12 @@ function encounterStep(){
  run.events.shift()
  const l=lanes[ev.lane]
  if(ev.i===0){
-  const count=stage.wave===1?2:3+Math.floor(stage.wave/26)
+  const count=run.cycle>1?1:stage.wave===1?2:3+Math.floor(stage.wave/26)
   for(let j=0;j<count;j++){
    const v=spawn(stage.wave===1?1:2,j*36,true,null,ev.lane)
-   v.raid=true;v.hp=v.max=Math.round(v.max*(stage.wave===1?1:1.35))
+   v.raid=true
+   if(run.cycle>1){v.giant=true;v.hp=v.max=giantHealth()}
+   else v.hp=v.max=Math.round(v.max*(stage.wave===1?1:1.35))
   }
   message(gateSide(l.points[0])+' 기습 · '+count+'마리 접근 중')
   sound.cue('rush',l.points[0][0])
@@ -133,7 +135,7 @@ const formDetails=[
 // Keep the hunt, rift and boss slots distinct even on multi-gate maps.
 function planHeralds(){
  const tier=duelTier(chapterOf(stage.wave)),wave=waveOf(stage.wave)
- if(!tier||wave===1||run.endless)return
+ if(!tier||wave===1)return
  const slots=tier===1?[3]:tier===2?[1,3]:[1,3,5]
  for(const r of slots){
   if(r===5&&wave===5)continue
@@ -149,7 +151,7 @@ const signalBearer=()=>foes.find(e=>e.banner&&live(e))
 const bannerPoint=e=>({x:max(38,min(922,e.x)),y:e.y<101?e.y+48:e.y-78})
 function raiseBanner(e,signal){
  const {tier,rush}=signal
- e.hp=e.max=Math.round(e.max*(1.65+tier*.25))
+ if(!e.giant)e.hp=e.max=Math.round(e.max*(1.65+tier*.25))
  e.banner={rush,tier,end:clock+16-tier}
  sound.cue('alert',e.x,.59,1.18)
 }
@@ -187,7 +189,7 @@ function soundHorn(e){
 // Group loading is a shortcut for ordinary shots, with the exact same price,
 // damage and cooldown. Never charge for an idle gun or silently change a quote.
 const frostPrice=260,frostSeconds=8,frostCooldown=35
-const supportTier=()=>!run.endless&&waveOf(stage.wave)>=3
+const supportTier=()=>waveOf(stage.wave)>=3
 const frostWait=()=>max(0,Math.ceil((run.ops.frostAt||0)-clock-1e-7))
 const frostTargets=()=>foes.filter(e=>live(e)&&!e.boss&&!e.treasure)
 function canFrost(){

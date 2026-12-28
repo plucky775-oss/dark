@@ -36,8 +36,7 @@ const combatArt=(()=>{
   el.hidden=false;el.style.opacity=0
  }
  function startWave(){
-  announce(run.endless?'무한 모드  /  결정의 기억':chapterName(chapterOf(stage.wave))+'  /  '+battleMap.map,
-   run.endless?'공세 '+run.round:'WAVE '+waveOf(stage.wave)+'  /  5')
+  announce(stageTitle()+'  /  '+battleMap.map,'WAVE '+waveOf(stage.wave)+'  /  5')
  }
  function boss(e){
   bossArt.enter(e)
@@ -52,7 +51,7 @@ const combatArt=(()=>{
    return
   }
   if(!special&&labels.length>=6)return
-  const top=e.y-(e.id===72?noxFrame(e).bar:e.boss?112*bossSize(e):59)
+  const top=e.y-(e.id===72?noxFrame(e).bar:e.boss?112*bossSize(e):e.giant?78:59)
   const side=e.x>480?-1:1
   const step=mobile.enabled?41:34
   const base=max(step,top-19)
@@ -131,35 +130,22 @@ const combatArt=(()=>{
   if(e.boss){
    banner=null;$('battleCue').hidden=true
    bossArt.fall(e)
-   if(!run.endless)return
+   return
   }
   if(e.treasure||e.egg||reducedMotion())return
   const f=reactions.get(e)
   if(falls.length>=7)falls.shift()
-  falls.push({e,at:time,life:e.boss?.78:.39,dir:f?cos(f.dir):-e.face,col:f?.col||gold})
+  falls.push({e,at:time,life:.39,dir:f?cos(f.dir):-e.face,col:f?.col||gold})
  }
  function remnants(){
   if(reducedMotion())return
   for(const {e,at,life,dir,col} of falls){
-   const p=(time-at)/life,r=e.boss?2:1,z=mobile.projection
+   const p=(time-at)/life,r=e.giant?1.5:1,z=mobile.projection
    const frame=e.id===72?noxFrame(e):null
    const art=fieldArtScale(z)
    begin(e.x,e.y,0,frame?.x??art,frame?.y??art/z)
    // The defeated rig tips from the feet, disappearing behind a rising
    // curtain of embers. It has already left the targeting list.
-   if(e.boss){
-    begin(0,-36,0,1,.36)
-    c.globalAlpha=1-p
-    const r=110*(1-(1-p)**3)
-    el(0,0,r,r,null,gold,5*(1-p))
-    el(0,0,r*.86,r*.86,null,cream,2)
-    for(let k=0;k<14;k++){
-     begin(0,0,k*TAU/14)
-     poly('#ffdf8499',r*.45,-3,r*(1.1+.2*sin(k*3)),0,r*.45,3)
-     end()
-    }
-    end()
-   }
    if(p<.68){
     begin(0,0,dir*.52*p)
     const y=-(p**2)*185*r

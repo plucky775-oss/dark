@@ -95,7 +95,7 @@ function refreshPlacement(){
  key.hidden=!u;ok.hidden=!!u
  $('quickFuse').hidden=!u||!!u.core
  $('quickPulse').hidden=!u?.core
- $('quickSalvo').hidden=!u||run.endless||!!forgeUpgrade(u).cost
+ $('quickSalvo').hidden=!u||!!forgeUpgrade(u).cost
  if(panel.hidden)return
  panel.setAttribute('aria-label',u?'방어장치 관리':'유닛 배치')
  $('cancelPlace').setAttribute('aria-label',u?'메뉴 닫기':'배치 취소')

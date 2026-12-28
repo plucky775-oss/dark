@@ -19,9 +19,14 @@ function readCampaign(){
  try{
   const s=JSON.parse(localStorage.getItem(campaignSlot))
   if(!s)return null
+  // Old checkpoints were always ordinary campaign battles.
+  s.cycle??=1
+  if(!Number.isInteger(s.cycle)||s.cycle<1||s.cycle>cycleCount||s.cycle>1&&!clears[60])return null
+  if(s.replay&&(s.replay!==true||s.cycle!==cycleCount||exploredCount()!==waves.length))return null
+  if(s.finished)return clears[60]&&exploredCount()===waves.length&&Number.isInteger(s.map)&&waves[s.map-1]?s:null
   const n=s.next??s.wave
   if(!Number.isInteger(n)||!waves[n-1]||n>1&&!clears[n-1])return null
-  if(s.next!==undefined)return waveOf(n)===1&&n>1?s:null
+  if(s.next!==undefined)return waveOf(n)===1&&(n>1||s.cycle>1)?s:null
   if(!Number.isInteger(s.map)||!waves[s.map-1]||chapterOf(n)!==chapterOf(s.map)||
      !Number.isSafeInteger(s.coins)||s.coins<0||!Number.isInteger(s.hp)||s.hp<1||s.hp>10||
      !Number.isFinite(s.clock)||s.clock<0||!Number.isFinite(s.carry)||!Number.isFinite(s.ops?.energy)||
@@ -35,17 +40,23 @@ function readCampaign(){
   return s
  }catch{return null}
 }
+function restoreConquest(map,cycle){
+ setup(chapterOf(map)*5,cycle,map)
+ state='won';run.finished=true;run.round=5
+ queue=[];run.incomingBoss=null;run.events=[];run.rifts=[]
+ showWave();hud()
+ message('60개 전장 정복 완료 · 전장 일지에서 여정을 돌아보세요.',true)
+ return true
+}
 function resumeCampaign(){
  const saved=readCampaign()
  if(saved){
+  if(saved.finished)return restoreConquest(saved.map,saved.cycle)
   // Badges are cosmetic only. A save can never grant units through this field.
-  recentPrizes=Array.isArray(saved.recruits)?saved.recruits.filter(id=>available(id)&&needs.get(id)===chapterOf(saved.next??saved.wave)-1):[]
+  recentPrizes=Array.isArray(saved.recruits)?saved.recruits.filter(id=>available(id)&&needs.get(id)===(chapterOf(saved.next??saved.wave)-1||chapterCount)):[]
   if(saved.next){
-   startAt(saved.next)
-   message(waveLabel(saved.next)+' · 다음 스테이지를 준비하세요')
-   return true
-  }
-  if(setup(saved.wave,false,saved.map,saved)){
+   if(startAt(saved))return true
+  }else if(setup(saved.wave,saved.cycle,saved.map,saved)){
    run.continuing=true
    hud()
    if(run.heroRefund)message('영웅 '+heroLimit()+'명 유지 · 초과 출격비 '+run.heroRefund+' G 반환',false,5000)
@@ -53,17 +64,21 @@ function resumeCampaign(){
    return true
   }
  }
- return startChapter(1)
+ // Before 1.41 the last victory removed the campaign slot entirely.
+ if(clears[60]){
+  const stop=nextStop(waves.length,1)
+  return stop?startAt(stop):restoreConquest(waves.length,cycleCount)
+ }
+ return startAt({next:1,cycle:1})
 }
 let battleMap,checkpoint=null
 const waveStars=()=>hp===10?3:hp>=6?2:1
 function refreshChapter(){
  const j=chapterOf(stage.wave)
- $('chapterLabel').textContent=run.endless?'∞ 무한 모드':chapterName(j)+' · '+stage.region
- $('chapterScore').textContent=run.endless?'최고 '+collection.best+'차':'★ '+chapterStars(j)+' / 15'
+ $('chapterLabel').textContent=run.cycle>1?stageTitle():chapterName(j)+' · '+stage.region
+ $('chapterScore').textContent=run.cycle>1?'전장 '+exploredCount()+' / '+waves.length:'★ '+chapterStars(j)+' / 15'
 }
 function saveStage(preparing=false){
- if(run.endless)return
  const {options,gift,gear,perks,lastPerk,picks,carry,ops,combo,kills}=run
  // Never serialize an enemy reference, aim preview or transient projectile.
  const clean=u=>{
@@ -72,7 +87,7 @@ function saveStage(preparing=false){
   if(dest)Object.assign(v,{x:dest.x,y:dest.y,cell:dest.cell})
   return v
  }
- const data=JSON.stringify({preparing,longCooldowns:true,map:battleMap.wave,wave:stage.wave,coins,hp,clock,
+ const data=JSON.stringify({preparing,cycle:run.cycle,replay:run.replay,longCooldowns:true,map:battleMap.wave,wave:stage.wave,coins,hp,clock,
   recruits:recentPrizes,units:allies.map(clean),earned:run.earned,options,gift,gear,perks,lastPerk,picks,carry,combo,kills,
   draft:run.draft,waiting:run.waiting,ops:{...ops,fx:[],armed:-1}})
  if(!preparing)checkpoint=data
@@ -113,30 +128,39 @@ function restoreStage(s){
  run.resumed=!s.preparing
  return true
 }
-function startChapter(j){
- // Only the current boss victory advances the campaign. Stars are rewards,
- // not permission to skip ahead in another run.
- if(j!==1&&(!stage||run.endless||state!=='won'||!stage.boss||j!==chapterOf(stage.wave)+1||j>chapterCount))return false
- return startAt(chapterStart(j))
-}
-function startAt(n){
- if(!setup(n,false,n+Math.floor(Math.random()*5)))return false
- if(n===1){recentPrizes=[];writeCampaign(null)}
- else saveStage(true)
+function startAt({next:n,cycle,replay=false}){
+ const j=chapterOf(n),unknown=unknownMaps(j)
+ // A new game does not reroll a previously visited first-lap map into a
+ // free discovery. Consecutive laps only visit unexplored battlefields.
+ const known=chapterMaps(j).filter(w=>discoveries.has('maps',w.wave))
+ const pool=replay||cycle===1&&known.length?known:unknown
+ if(!pool.length)return false
+ const map=pool[Math.floor(Math.random()*pool.length)]
+ if(!setup(n,cycle,map.wave,null,replay))return false
+ saveStage(true)
+ if(cycle>1)message(stageTitle()+' · 중간보스급 몬스터 체력 '+giantHealth().toLocaleString('ko-KR'),false,5200)
  return true
 }
 function retryWave(){
- if(run.endless)return setup(60,true,battleMap.wave)
  if(checkpoint){
   const s=JSON.parse(checkpoint)
-  if(setup(s.wave,false,s.map,s))return
+  if(setup(s.wave,run.cycle,s.map,s))return
  }
- setup(chapterStart(chapterOf(stage.wave)),false,battleMap.wave)
+ restartStage()
+}
+function restartStage(){
+ setup(chapterStart(chapterOf(stage.wave)),run.cycle,battleMap.wave,null,run.replay)
+ saveStage(true)
 }
 function nextBattle(){
- if(state!=='won'||run.endless||!stage.boss)return false
- if(stage.wave===60)return openCouncil('infinite')
- return startChapter(chapterOf(stage.wave)+1)
+ if(state!=='won')return false
+ if(run.finished)return openCouncil('journey')
+ if(!stage.boss||!run.destination)return false
+ return startAt(run.destination)
+}
+function advanceLabel(){
+ if(run.finished)return '전장 일지'
+ return run.destination?.cycle>run.cycle?run.destination.cycle+'회차 시작':'다음 스테이지'
 }
 function carryWave(stars){
  const justWon=waveOf(stage.wave)
@@ -164,15 +188,15 @@ function carryWave(stars){
 }
 function showWave(){
  refreshChapter()
- $('restart').textContent=run.endless?'다시 시작':'새 게임'
- $('restart').title=run.endless?'무한 모드 다시 시작':'스테이지 1부터 새로 시작'
+ const restartHere=run.cycle>1&&!run.finished
+ $('restart').textContent=run.finished?'최고 난이도 재도전':restartHere?'스테이지 재시작':'새 게임'
+ $('restart').title=run.finished?'5회차 난이도로 12개 스테이지 다시 도전':restartHere?'같은 전장에서 다시 시작':'스테이지 1부터 새로 시작'
  $('landName').textContent=battleMap.map
- $('map').setAttribute('aria-label',(run.endless?'무한 모드':waveLabel(stage.wave))+' · '+battleMap.map+' · '+gateNotes(battleMap)+'에서 적 진입')
+ $('map').setAttribute('aria-label',stageTitle()+' · WAVE '+waveOf(stage.wave)+' · '+battleMap.map+' · '+gateNotes(battleMap)+'에서 적 진입')
 }
-function setup(n,endless=false,mapId=n,saved=null){
- if(!Number.isInteger(mapId)||!waves[mapId-1]||endless&&!clears[60])return false
- // Endless always uses the final encounter. Only the terrain and roads vary.
- if(endless)n=60
+function setup(n,cycle=1,mapId=n,saved=null,replay=saved?.replay===true){
+ if(!Number.isInteger(cycle)||cycle<1||cycle>cycleCount||cycle>1&&!clears[60]||
+    !Number.isInteger(n)||!waves[n-1]||!Number.isInteger(mapId)||chapterOf(n)!==chapterOf(mapId))return false
  if($('council').open)$('council').close()
  if($('outcome').open)$('outcome').close()
  sound.stop()
@@ -180,9 +204,9 @@ function setup(n,endless=false,mapId=n,saved=null){
  resetBoardUI();bossArt.reset();combatArt.reset();ultimateArt.reset();fieldGuide.reset()
  stage=waves[n-1];battleMap=waves[mapId-1];bg=buildLand(battleMap);fieldTime=0
  lanes=roadsFor(battleMap);mapCells()
- foes=[];allies=[];shots=[];fields=[];coins=stage.startGold;hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
+ foes=[];allies=[];shots=[];fields=[];coins=startingGold(stage,cycle,lanes.length);hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
  checkpoint=null
- initRun(endless)
+ initRun(cycle,replay)
  if(saved&&!restoreStage(saved))return false
  discoveries.add('maps',battleMap.wave)
  for(const u of allies)if(u.core)recordForge(u)
@@ -197,8 +221,8 @@ function setup(n,endless=false,mapId=n,saved=null){
 }
 // Preserve edits made on the preparation board, never partial-wave kills or spending.
 function rememberPreparation(){
- if(!stage||state!=='ready'||run.endless)return
- if(stage.wave>1||allies.length||run.gift!==-1||checkpoint||coins!==stage.startGold||run.continuing)
+ if(!stage||state!=='ready')return
+ if(stage.wave>1||run.cycle>1||allies.length||run.gift!==-1||checkpoint||coins!==stage.startGold||run.continuing)
   saveStage(!run.resumed)
 }
 window.addEventListener('pagehide',rememberPreparation)
@@ -220,8 +244,8 @@ function hud(){
   $('fronts').textContent=text
   $('fronts').classList.toggle('bossGate',!!warning)
  }
- battleInfo();$('cash').textContent=coins+' G';$('hp').textContent='♥ '+hp+' / 10';$('progress').textContent='출현 '+spawned+' / '+queue.length
- $('go').textContent=({ready:run.continuing?'이어하기':run.resumed?'재도전 시작':'전투 시작',live:'일시정지',pause:'계속',won:stage.wave<60?'다음 스테이지':'무한 모드',lost:'재도전'})[state]
+ battleInfo();$('cash').textContent=coins+' G';$('hp').textContent='♥ '+hp+' / 10';$('progress').textContent=run.finished?'전장 정복 완료':'출현 '+spawned+' / '+queue.length
+ $('go').textContent=({ready:run.continuing?'이어하기':run.resumed?'재도전 시작':'전투 시작',live:'일시정지',pause:'계속',won:advanceLabel(),lost:'재도전'})[state]
 }
 let shopTab=0
 function placementHint(id){
@@ -511,10 +535,15 @@ function requestGameAction(label,title,description,accept,apply){
  actionDialog.showModal()
 }
 $('restart').onclick=()=>{
- if(run.endless){
-  requestGameAction('무한 모드',battleMap.map+'에서 다시 시작할까요?','현재 배치와 골드를 초기화하고 1차 공세부터 시작합니다. 최고 기록은 유지됩니다.','다시 시작',retryWave)
+ if(run.finished){
+  requestGameAction('최고 난이도 재도전','스테이지 1부터 다시 도전할까요?','5회차 난이도로 열두 지역을 다시 방어합니다. 별과 특성, 전장 기록은 유지됩니다.','재도전 시작',()=>{
+   recentPrizes=[]
+   startAt({next:1,cycle:cycleCount,replay:true})
+  })
+ }else if(run.cycle>1){
+  requestGameAction('스테이지 재시작',battleMap.map+'에서 다시 시작할까요?','현재 배치와 골드를 초기화하고 같은 회차의 WAVE 1부터 시작합니다.','다시 시작',restartStage)
  }else{
-  requestGameAction('새 게임','스테이지 1부터 시작할까요?','진행 중인 전투와 배치, 보유 골드가 초기화됩니다. 획득한 별과 해금 기록은 유지됩니다.','새 게임 시작',()=>startChapter(1))
+  requestGameAction('새 게임','스테이지 1부터 시작할까요?','진행 중인 전투와 배치, 보유 골드가 초기화됩니다. 획득한 별과 해금 기록은 유지됩니다.','새 게임 시작',()=>{recentPrizes=[];startAt({next:1,cycle:1})})
  }
 }
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
@@ -546,13 +575,12 @@ function tick(dt){
   if(complete())return
  }}
  shots=shots.filter(s=>s.life>0);foes=foes.filter(f=>f.hp>0)
- if(run.endless&&hp>0&&spawned===queue.length&&!foes.length){newDepth();return}
  if(hp<=0||spawned===queue.length&&!foes.length)finishBattle(hp>0)
 }
 function finishBattle(won,defeated=null){
  if(state!=='live')return
  const stars=won?waveStars():0
- if(won&&!run.endless&&waveOf(stage.wave)<5)return carryWave(stars)
+ if(won&&waveOf(stage.wave)<5)return carryWave(stars)
  run.hunts=[];run.masterFx=null
  run.blasts=[];run.draft=null;run.waiting=0;state=won?'won':'lost'
  if(run.bossSlain){
@@ -562,14 +590,18 @@ function finishBattle(won,defeated=null){
  }
  clearMode();focus=null;choice=79
  const before=embers()
- if(won&&!run.endless){
+ if(won){
   recordVictory(stars)
   checkpoint=null
   // Closing the result before pressing Next must not repeat a defeated boss.
-  writeCampaign(stage.wave===waves.length?null:JSON.stringify({next:stage.wave+1,recruits:recentPrizes}))
- }else if(!won)grantEffort()
+  run.destination=nextStop(stage.wave,run.cycle,run.replay)
+  run.finished=!run.destination
+  writeCampaign(JSON.stringify(run.finished?{finished:true,cycle:run.cycle,map:battleMap.wave}:
+   {...run.destination,recruits:recentPrizes}))
+  showWave()
+ }else grantEffort()
  run.emberReward=embers()>before
- shop();message(won?chapterName(chapterOf(stage.wave))+' 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
+ shop();message(won?stageTitle()+' 클리어　'+'★'.repeat(stars):'패배　·　결정이 파괴되었습니다',true);hud()
  const finisher=won&&run.lastStrike?.life>1
  const reveal=()=>{
   hud();presentResult(won,stars)
@@ -578,7 +610,7 @@ function finishBattle(won,defeated=null){
  if(won&&run.bossSlain&&defeated)bossArt.finish(defeated,reveal)
  else{bossArt.reset();reveal()}
 }
-const enemyScale=u=>u.boss?bossArtScale(u):u.rankType==='captain'?1.05:u.elite?.82:.68
+const enemyScale=u=>u.boss?bossArtScale(u):u.giant?1.08:u.rankType==='captain'?1.05:u.elite?.82:.68
 const heroScale=u=>.77+.042*u.rank
 const fieldArtScale=projection=>projection>1.01?min(1.14,Math.sqrt(projection)):1
 const heroStepDistance=u=>humanFieldStride(heroIndex(u.id))*heroScale(u)*fieldArtScale(mobile.projection)
@@ -653,8 +685,8 @@ function paintField(){
  }
  if(framing||projection>1.01)end()
  if(enemy){
- const size=bossSize(u),w=u.boss?68*bossMagnification:31
- const clearance=u.id===33?max(59,88*s):59
+ const size=bossSize(u),w=u.boss?68*bossMagnification:u.giant?46:31
+ const clearance=u.id===33?max(59,88*s):u.giant?78:59
  const y=max(10,u.y-(framing?.bar??(u.boss?112*size:clearance))),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
  if(u.fromRift)gem(u.x-22,y,5,'#de90ff',1.35)
  if(u.elite)gem(u.x-38,y,4,'#ffb246',1.5)

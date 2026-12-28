@@ -1,4 +1,4 @@
-// Tier 1 uses best stars and first defeats. Replays and endless defenses
+// Tier 1 uses best stars and first defeats. Replays and return waves
 // fund tier 2, then the hammer. Reallocating ranks never mints new points.
 const traitKey='dark-defense-talents-v1'
 const traits=[
@@ -92,7 +92,7 @@ function study(i,count=1){
  return true
 }
 function grantEffort(){
- if(run.endless||run.round<2||training.effort.includes(stage.wave))return
+ if(run.round<2||training.effort.includes(stage.wave))return
  training.effort.push(stage.wave);saveTraining()
  run.earned++
 }
@@ -288,7 +288,7 @@ function improve(a){
 // A charge is paid once per emplacement. Projectiles snapshot the bonus
 // when fired, so selling or merging a battery cannot multiply its duration.
 const salvoPrice=220,salvoTime=15,salvoCooldown=30
-const salvoTier=u=>isTower(u?.id)&&!run.endless&&waveOf(stage.wave)>=3&&u.lvl===5&&(!u.core||u.core.lvl===5)
+const salvoTier=u=>isTower(u?.id)&&waveOf(stage.wave)>=3&&u.lvl===5&&(!u.core||u.core.lvl===5)
 const salvoWait=u=>max(0,Math.ceil((u.salvoAt||0)-clock-1e-7))
 const salvoLeft=u=>max(0,Math.ceil((u.salvoUntil||0)-clock-1e-7))
 function canSalvo(u){

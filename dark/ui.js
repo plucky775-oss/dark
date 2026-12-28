@@ -35,7 +35,7 @@ function groupIds(g){
 function info(id){
  if(isTower(id)){let [name,g,d,r,s,desc]=towers[id-79];return [name,g+' G','사거리 '+s+'칸',desc,r+'초마다 공격',tcols[id-79]]}
  if(id>72){let [name,type,sk,desc]=heroes[heroIndex(id)];return [name,type+' 속성',sk,desc,'',hcols[heroIndex(id)]]}
- if(id>60){let w=waves[(id-60)*5-1];return [w.boss.name,chapterName(chapterOf(w.wave))+' 보스',powerNames[id],w.boss.skill,'체력 '+w.boss.hp,'#ffb881']}
+ if(id>60){let w=waves[(id-60)*5-1];return [w.boss.name,chapterName(chapterOf(w.wave))+' 보스',powerNames[id],w.boss.skill,'체력 '+bossHealth(id-60,run?.cycle||1),'#ffb881']}
  let e=waves[id-1].newEnemy;return [e.name,waveLabel(id)+' · '+e.role,powerNames[id],e.skill,'기본 보상 '+DATA.roles[e.role].gold+' G',shade(cols[id-1],104)]
 }
 let displayLevel=5,forgeTime=1,growing=false

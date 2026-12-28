@@ -46,7 +46,7 @@ function linkHit(e,id,level){
 // his normal summon cycle. No extra monsters or permanent HP are added.
 const groveDuration=12
 function awakenGrove(e){
- if(stage.wave!==5||run.endless||e.id!==61||state!=='live')return
+ if(stage.wave!==5||e.id!==61||state!=='live')return
  const x=min(792,max(168,e.x)),y=min(412,max(150,e.y-12))
  const towers=towerList().sort((a,b)=>gap(e,a)-gap(e,b))
  e.grove={start:clock,floor:e.hp*.55,nodes:[-1,1].map((dir,i)=>({

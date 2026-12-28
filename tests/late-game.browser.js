@@ -22,13 +22,13 @@ async function run(){
         for(const name of Object.keys(api))api[name]=()=>{}
       }
       shop=hud=message=effect=emit=presentResult=()=>{}
-      function battle(endless,level,hammer=0,counter=false){
+      function battle(returning,level,hammer=0,counter=false){
         let seed=603
         Math.random=()=>((seed=1664525*seed+1013904223>>>0)/4294967296)
         training.levels.fill(level); training.hammer=hammer
-        setup(60,endless,60)
+        setup(60,returning?5:1,60)
         run.gear=5; run.gift=1; run.perks=[0,1,4,8]
-        const round=endless?30:5
+        const round=5
         run.round=round; run.events=[]; run.hunts=[]; run.rifts=[]; queue=[]; run.incomingBoss=null
         makeAssault(round,0)
         // Prefer cells covering the most samples across all four entrances.
@@ -44,7 +44,7 @@ async function run(){
               step:0,value:600,lvl:isHero(id)?1:5})
           })
         }
-        place(buildCells,endless?30:18,[79,80,82,91,90,81,87,92,83,86])
+        place(buildCells,returning?30:18,[79,80,82,91,90,81,87,92,83,86])
         place(roadCells,4,[78,75,74,99])
         state='live'
         let boss
@@ -59,7 +59,7 @@ async function run(){
           path:+(100*boss.d/lanes[boss.lane].length).toFixed(1)}
       }
       return [battle(false,5),battle(false,5,0,true),battle(false,15),battle(false,15,0,true),
-        battle(true,5),battle(true,15),battle(true,30),battle(true,30,4)]
+        battle(true,5),battle(true,24),battle(true,30),battle(true,30,4)]
     })
     console.table(rows)
     const [idle,active,mid,focused,early,advanced,master,forged]=rows

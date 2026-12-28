@@ -21,7 +21,7 @@ async function check() {
       gameFrame(.01)
     }, seconds)
     await page.evaluate(() => {
-      setup(1, false, 1)
+      setup(1)
       switchView(true)
       run.options = [1, 4, 6]
       const cell = buildCells[2]
@@ -54,7 +54,7 @@ async function check() {
     assert.equal(await page.isVisible('#pGallery'), false)
     assert.equal(await page.isVisible('#switch'), false)
     assert.equal(await page.isVisible('#show'), true)
-    assert.match(await page.textContent('#infinity #record'), /스테이지 12/)
+    assert.equal(await page.textContent('#journey #record'),'1회차 · '+await page.evaluate(()=>exploredCount())+' / 60 탐사')
     assert.equal(await page.textContent('#pAuto'), '자동 강화 꺼짐')
     await advance(10)
     assert.deepEqual(await snapshot(), before)
