@@ -62,7 +62,7 @@ function stride(q){
  const phase=(q/PI%2+2)%2
  return phase>1?3-2*phase:-1+2*phase-2*sin(phase*TAU)/PI
 }
-const cols=('77cf16 f56a23 c37a3c 9e43cb 885526 8391b8 f7a334 8b573b e31552 b39d94 ff642b ffa30a 22beff fa64bf 18b7aa 16d6ac 9b32c9 147593 ebd8ab 4185c7 f24717 6c466a f98a18 c44b22 7c3840 b67538 423b53 81849a 73a82c 6f647c 9e38ff 2287ff 7944ad 585088 922cde f5b72d bf4332 ad763b db8e27 aa7337 25bb74 0fba88 34d693 06a370 80c325 f8bc39 f6b836 fff1b4 fffbdf e99232 e9faff 4ac6fb 5a95e1 569ffa cceaff 49417a 592886 733673 593478 42385e 915632 917968 ea375f 166079 b32627 c1471e 5c2899 c28835 19ad87 f2b532 a9e7fc 43345f').split(' ').map(x=>'#'+x)
+const cols=('77cf16 f56a23 c37a3c 9e43cb 885526 8391b8 f7a334 8b573b e31552 b39d94 ff642b ffa30a 22beff fa64bf 18b7aa 16d6ac 9b32c9 147593 ebd8ab 4185c7 f24717 6c466a f98a18 c44b22 7c3840 b67538 423b53 81849a 73a82c 6f647c 9e38ff 2287ff 7944ad 585088 922cde f5b72d bf4332 ad763b db8e27 aa7337 25bb74 0fba88 34d693 ee530c 80c325 f8bc39 f6b836 fff1b4 fffbdf e99232 e9faff 4ac6fb 5a95e1 569ffa cceaff 49417a 592886 733673 593478 42385e 915632 917968 ea375f 166079 b32627 c1471e 5c2899 c28835 19ad87 f2b532 a9e7fc 43345f').split(' ').map(x=>'#'+x)
 const ids=(i,...a)=>a.includes(i)
 // Arms accelerate through release and settle more slowly than the wind-up.
 // The release apex (~.42) tracks the hero projectile's .31s delay at 1.3×.

@@ -29,6 +29,29 @@ test('All seven heroes draw, strike at projectile release, and settle', () => {
   }
 })
 
+test('Flame Slime lifts only the nearest two monsters in range for its first six seconds', () => {
+  const game = load('campaign', 'rig', 'monsters', 'powers', 'magic')
+  assert.equal(vm.runInContext('DATA.waves[43].newEnemy.name', game), '화염 슬라임')
+  assert.equal(vm.runInContext('parts[44][0]', game), 'flameSlime')
+  assert.equal(vm.runInContext('motifs[44]', game), 'updraft')
+  const unit = (id, x) => ({ id, x, y: 0, t: 0, hp: 10, lines: [] })
+  const slime = unit(44, 0), a = unit(1, 20), b = unit(2, 70), c = unit(3, 125)
+  Object.assign(game, { foes: [slime, c, b, a], bursts: [], gap: (u,v) => Math.abs(u.x-v.x) })
+  game.auras()
+  assert.deepEqual(slime.lines, [a,b])
+  assert.equal(game.airborne(a), true)
+  a.x = 150
+  slime.t = 5.99
+  game.auras()
+  assert.deepEqual(slime.lines, [b,c])
+  assert.equal(game.airborne(a), false)
+  slime.t = 6
+  game.auras()
+  assert.equal(slime.lines.length, 0)
+  assert.equal(game.airborne(b) || game.airborne(c), false)
+  assert.equal(game.airborne(slime), true)
+})
+
 test('Thunder gargoyle stays on its cloud after the four-second barrier bypass', () => {
   const game = load('rig', 'monsters', 'powers', 'magic')
   const preview = vm.runInContext('gargoylePreviewTime', game)

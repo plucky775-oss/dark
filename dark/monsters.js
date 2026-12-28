@@ -2,10 +2,12 @@
 const parts={}
 for(const [key,order] of Object.entries({
  troops:[3,4,5,6,8,19,20,24,25,28,29,40],beasts:[2,7,10,15,21,30,38,49,53,59,65,71],
- guards:[11,26,35,45,54,27,37,58,48,50,55,60],aerial:[9,23,33,36,43,44,46,56,32,42,14,18],
+ guards:[11,26,35,45,54,27,37,58,48,50,55,60],aerial:[9,23,33,36,43,null,46,56,32,42,14,18],
+ flameSlime:[44],
  spirits:[1,12,13,16,17,22,31,34,39,41,52,57],titans:[61,62,63,64,66,67,68,69,70,72,51,47]
-}))order.forEach((id,j)=>parts[id]=[key,j])
+}))order.forEach((id,j)=>{if(id)parts[id]=[key,j]})
 function cell(k,j){
+ if(k==='flameSlime')return [0,0,sheets[k].naturalWidth,sheets[k].naturalHeight]
  let row=j>>2,col=j%4,x=362*col,y=362*row,w=362,h=362
  if(k=='beasts'){y=[19,350,673][row];h=322}
  if(k=='arsenal'){y=[0,342,705][row];h=[342,363,379][row];if(j===0){x+=18;w=362}if(j===1){x+=30;w=327}}
@@ -31,7 +33,7 @@ function cadence(i){
 function monsterScale(i){
  if(i===72)return 4.32
  if(ids(i,1,52,22))return 5.6
- if(ids(i,9,23,36,42,43,44,46,49,56,67,68,70))return 4.45
+ if(ids(i,9,23,36,42,43,46,49,56,67,68,70))return 4.45
  if(ids(i,61,62,63,64,65,66,69,71,40,48,60))return 4.85
  return 5.15
 }
@@ -617,6 +619,57 @@ function thunderGargoyle({t,m,u,e,near}){
  }
  end()
 }
+// The slime rides its own heat. Only its lift for nearby units expires.
+function flameSlime({t,m,w,a,e,near}){
+ const heat=e?stepEase((slimeUpdraftTime-e.t)/.42):sat(w+a)
+ const drift=sin(t*2.9),pulse=.5+.32*sin(t*6)+.18*sin(t*11)
+ const x=1.7*sin(t*2.1)+3*m+2*a
+ const y=-40+3*drift-3*heat+2*w-2*a
+ begin(0,0,0,1,.26)
+ halo(0,0,32,'#ff5b12',.28+.18*heat-.08*drift)
+ end()
+ begin(x,y,.035*sin(t*2.9-.7)+.06*m-.06*w+.08*a)
+ halo(0,6,37,'#ff5014',.26+.19*heat)
+ body(44,0,0,62)
+ begin();c.globalCompositeOperation='lighter'
+ // The inner flame and the crown have different flicker rhythms.
+ halo(-3,16,10+3*pulse,'#ff8b12',.25+.31*pulse)
+ halo(-3,-14,14,'#ff6112',.3+.15*sin(8*t)+.24*heat)
+ if(near){
+  // Hot filaments break free of the painted flame as the slime glides.
+  for(let j=0;j<3;j++){
+   const q=(t*1.14+j/3)%1,z=t*5+j*2.1
+   const h=6+9*q,lean=3*sin(z)-7*m
+   begin(4-j*6-5*m*q,-13-j*2-13*q,-.35-.19*sin(z))
+   c.globalAlpha*=.7*sin(PI*q)
+   c.beginPath();c.moveTo(-1,0)
+   c.bezierCurveTo(-4,-h*.42,4,-h*.73,lean,-h)
+   c.bezierCurveTo(5,-h*.78,1,-h*.47,1,0)
+   paint(grad('#ff401400','#ffae28',-h,0),null)
+   end()
+  }
+  for(let j=0;j<6;j++){
+   const q=(t*.63+j*.381)%1
+   const bx=-20+j*3.6+sin(q*5+j),by=17-q*19
+   el(bx,by,(.47+.23*sin(j))*sin(PI*q),.74*sin(PI*q),'#fff4ae',null)
+   halo(bx,by,2,'#ff8913',.44*sin(PI*q))
+  }
+ }
+ end()
+ // Embers rise and drift behind the body as it moves.
+ for(let j=0;j<(near?21:5);j++){
+  const q=(t*(.52+.075*(j%5))+j*.618)%1
+  const sx=sin(j*37)*(j%3?26:14)-m*q*21+3*cos(6*q+j)
+  const sy=(j%3?14:-18)-q*(36+12*heat)
+  if(sy>-14&&abs(sx)<24)continue
+  begin(sx,sy,-.42*m+.33*sin(q*7+j))
+  c.globalAlpha*=sin(PI*q)
+  halo(0,0,2.9,'#ff620a',.9)
+  el(0,0,.42,.85+.62*heat,cream,null)
+  end()
+ }
+ end()
+}
 // The long toe of each bird faces the direction of travel. Feet tuck
 // on the upstroke and reach forward when striking.
 const flyingFeet={
@@ -633,7 +686,7 @@ function flightClaws(i,side,q,m,w,a){
  end()
 }
 function fly({i,t,p,m,w,a,b,col,u,near,e,guardian}){
- let owl=i===68,ray=i===67,tiny=ids(i,36,43),kite=i===44
+ let owl=i===68,ray=i===67,tiny=ids(i,36,43)
  let n=owl?9:ray?8:parts[i][1]
  let f=[9,7.7,5.2,29,36,3.85,6.4,7.3,4.2,4.5][n],q=t*f+.45*m
  let height=tiny?1.7:owl?4:ray?5:3.46
@@ -649,16 +702,11 @@ function fly({i,t,p,m,w,a,b,col,u,near,e,guardian}){
    ln('#7933c6',3-k*.23,xx,yy,nx,ny);ln('#f5baff',.64,xx,yy,nx,ny);xx=nx;yy=ny
   }
  }
- if(kite)for(let k of [-1,1]){
-  begin(k*7,14,.18*k+.15*sin(q+k)-.43*m+.35*a)
-  monsterPart(35,-5,-4,11,19)
-  end()
- }
  for(let k of [1,-1]){
-  let angle=(kite?-.4:ray?-.57:-.48)+(kite?.17:tiny?.58:ray?.4:.49)*sin(q-.09*k)+.18*w-.28*a
-  let size=ray?51:owl?48:kite?46:tiny?37:43
+  let angle=(ray?-.57:-.48)+(tiny?.58:ray?.4:.49)*sin(q-.09*k)+.18*w-.28*a
+  let size=ray?51:owl?48:tiny?37:43
   if(tiny||owl||ray||i===23)pinion(n,k,k*9,2,angle-.35-.18*cos(q),size*.77,true)
-  pinion(n,k,k*11,kite?-12:0,angle,size)
+  pinion(n,k,k*11,0,angle,size)
   if(owl&&guardian)guardianTalons(k,q,m,w,a)
   else if(flyingFeet[i])flightClaws(i,k,q,m,w,a)
   if(ray&&(w+a>.07||!e||e.t%13<5))shock(k*15,-3,k*(48+5*cos(q)),-19-21*sin(q),t,col)
@@ -667,13 +715,6 @@ function fly({i,t,p,m,w,a,b,col,u,near,e,guardian}){
  begin(0,0,-.044*sin(q-.56))
  body(i,0,0,owl?59:ray?65:tiny?42:50)
  if(owl)clockHand(6,6.2,11,t,u)
- if(kite)for(let k of [-1,1]){
-  const grip=17*k+1.5*sin(q),height=13+2*cos(q+k)-6*w
-  ln('#d8b97a',.6,grip,height,37*k,-15+7*sin(q))
-  begin(grip,height,-.44*k-.25*w)
-  monsterPart(34,-5,-12,10,16)
-  end()
- }
  if(i===36)halo(-12,12,10+5*a,gold,.5+.4*sin(t*6))
  end();end()
 }
@@ -803,15 +844,16 @@ function monster(i,t,p,m,w,a,u,e,guardian=false){
  if(i===16&&e?.t<3)c.globalAlpha*=.51
  if(i===72)nox(pose)
  else if(i===33)thunderGargoyle(pose)
+ else if(i===44)flameSlime(pose)
  else if(walkerArt[i])sentinel(pose)
  else if(animalLegs[i])beast(pose)
  else if(shellLegs[i])crawler(pose)
  else if(ids(i,32,42,69,14))serpent(pose)
  else if(ids(i,13,17,64))jelly(pose)
- else if(flyingFeet[i]||i===44||i===67)fly(pose)
+ else if(flyingFeet[i]||i===67)fly(pose)
  else oddity(pose)
  end()
- if(i===33||!near&&!a&&!w)return
+ if(i===33||i===44||!near&&!a&&!w)return
  begin()
  c.globalCompositeOperation='lighter'
  if(near){
