@@ -63,7 +63,7 @@ function portrait(id){
   try{
    c=icon.getContext('2d');c.lineJoin=c.lineCap='round';c.imageSmoothingQuality='high'
    const guardian=guardianOf(id)
-   const [x,y,size]=id===72?[97,435,3.42]:guardian?[94,196,2.55]:
+   const [x,y,size]=id===33?[101,198,2.5]:id===72?[97,435,3.42]:guardian?[94,196,2.55]:
     id===99?[96,379,3.36]:id===73?[95,350,3.62]:[94,372,3.52]
    unit(id,x,y,size,.3,0,0,-1,1,0,1)
   }finally{c=prev}
@@ -78,7 +78,7 @@ function pic(id){
  const col=isHero(id)?hcols[heroIndex(id)]:cols[id-1]
  el.style.background='radial-gradient(ellipse at center bottom,'+shade(col,-54)+',#171833 78%)'
  im.alt=''
- if(isHero(id)||id===72){
+ if(isHero(id)||id===72||id===33){
   im.src=portrait(id)
   im.style.cssText='position:absolute;inset:0;width:100%;height:100%'
  }else{
@@ -317,7 +317,7 @@ function drawScene(dt){
  // Frame the taller king with his feet on the same point of the dais.
  if(selected===72&&group===2)c.drawImage(court,-50,0,1100,734)
  else c.drawImage(court,0,0,1000,667)
- time+=dt;let clock=time%6.6,id=selected
+ time+=dt;let id=selected,clock=time%(id===33?3.6+gargoylePreviewTime:6.6)
  if(group===4)return fusionBook.draw(time,dt,mode)
  if(isTower(id)){
   forgeTime+=dt
@@ -372,9 +372,9 @@ function drawScene(dt){
  }
  const basic=mode===6
  let motion=mode==0?(clock<1.1?1:clock<3.6?2:3):basic?3:mode
- const period=basic?1.9:1.5
+ const period=basic?1.9:id===33?gargoylePreviewTime:1.5
  let action=(mode===0?clock-3.6:time)%period
- let trigger=motion===3?(isHero(id)?action*1.3:action/.97):-1
+ let trigger=motion===3?(isHero(id)?action*1.3:action/(id===33?period:.97)):-1
  if(trigger>1)trigger=-1
  const gait=humanHero(id)?humanSteps[heroIndex(id)]:id===72?noxStep:marchSteps[id]
  walk+=((motion===2?1:0)-walk)*(1-exp(-dt*9))
@@ -426,7 +426,7 @@ function boot(){
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.
-const artwork='court troops beasts guards aerial spirits titans plumes hides arsenal anatomy monsterLimbs noxRegalia noxRelics noxArmor heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
+const artwork='court troops beasts guards aerial thunderGargoyle spirits titans plumes hides arsenal anatomy monsterLimbs noxRegalia noxRelics noxArmor heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
 async function loadGame(){
  let next=0,done=0
  const retry=$('retry')

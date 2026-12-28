@@ -654,7 +654,8 @@ function paintField(){
  if(framing||projection>1.01)end()
  if(enemy){
  const size=bossSize(u),w=u.boss?68*bossMagnification:31
- const y=max(10,u.y-(framing?.bar??(u.boss?112*size:59))),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
+ const clearance=u.id===33?max(59,88*s):59
+ const y=max(10,u.y-(framing?.bar??(u.boss?112*size:clearance))),barX=u.boss?min(957-w/2,max(3+w/2,u.x)):u.x
  if(u.fromRift)gem(u.x-22,y,5,'#de90ff',1.35)
  if(u.elite)gem(u.x-38,y,4,'#ffb246',1.5)
  if(u.armor>0){

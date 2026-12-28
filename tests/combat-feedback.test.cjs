@@ -5,7 +5,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 function load(...files) {
-  const game = vm.createContext()
+  const game = vm.createContext({ groupIds: () => [] })
   for (const name of files) {
     const file = path.join(__dirname, '..', 'dark', name + '.js')
     vm.runInContext(fs.readFileSync(file, 'utf8'), game, { filename: file })
@@ -27,6 +27,28 @@ test('All seven heroes draw, strike at projectile release, and settle', () => {
       if (i > 46) assert.ok(a[1] <= pose((i - 1) / 100)[1])
     }
   }
+})
+
+test('Thunder gargoyle stays on its cloud after the four-second barrier bypass', () => {
+  const game = load('rig', 'monsters', 'powers', 'magic')
+  const preview = vm.runInContext('gargoylePreviewTime', game)
+  assert.equal(vm.runInContext('motifs[33]', game), 'levitate')
+  assert.equal(vm.runInContext('flyingFeet[33]', game), undefined)
+  const enemy = { id: 33, t: 0 }
+  const idle = game.gargoyleMotion(null, -1, 0)
+  assert.equal(idle.charge, 0)
+  assert.ok(game.gargoyleMotion(enemy, -1, 0).height > idle.height)
+  for (const t of [1, 3.8, 4, 4.09, 4.5]) {
+    enemy.t = t
+    const pose = game.gargoyleMotion(enemy, -1, t)
+    assert.equal(game.airborne(enemy), t < 4)
+    assert.equal(pose.charge > 0, game.airborne(enemy))
+    const gallery = game.gargoyleMotion(null, (t + .32) / preview, t)
+    assert.ok(Math.abs(pose.height - gallery.height) < 1e-6)
+    assert.ok(pose.height > 14, 'even the underside of the cloud clears the ground')
+  }
+  enemy.wing = 1
+  assert.equal(game.gargoyleMotion(enemy, -1, 5).charge, 1)
 })
 
 test('Impact leans away from the shot without moving the target or persisting through a reset', () => {
