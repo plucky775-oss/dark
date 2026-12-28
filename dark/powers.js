@@ -1,5 +1,6 @@
 // All distances are in world pixels. Timers use simulation seconds.
 const gargoyleLiftTime=4,gargoylePreviewTime=gargoyleLiftTime+1
+const slimeUpdraftTime=6
 const powerNames=['',
  '새싹 행진','잎새 질주','도토리 방패','회복 포자','뿌리 결속',
  '돌가죽','가시 구르기','굴 파기','홍옥 비행','바위뿔 돌진',
@@ -9,7 +10,7 @@ const powerNames=['',
  '톱니 분열','시한 폭발','삼중 방패','긴급 수리','성벽 분쇄',
  '전류 가속','전광 탈출','뇌전 부양','차단 구름','봉쇄 침',
  '벌떼 비행','정화의 종','태엽 질주','시간 간섭','시간 역행',
- '역풍','날개 질주','잔상 회피','하늘 연','바위 절단',
+ '역풍','날개 질주','잔상 회피','화염 상승류','바위 절단',
  '활공','햇무리 방패','햇살 기도','천마 비상','수호의 맹세',
  '눈밭 도약','빙판 길','무리의 분노','프로스트 아머','한파',
  '흑월 비행','그림자 장막','탐욕의 자물쇠','추월의 가호','공허의 결계',
@@ -275,7 +276,7 @@ function auras(){
    e.together=together
   }
   if(!ids(e.id,24,34,44,47,50))continue
-  if(e.id===44&&e.t>=6)continue
+  if(e.id===44&&e.t>=slimeUpdraftTime)continue
   let group=friends(e,144)
   if(e.id===44)group=group.sort((a,b)=>gap(a,e)-gap(b,e)).slice(0,2)
   for(let f of group){

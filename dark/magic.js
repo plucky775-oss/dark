@@ -5,7 +5,7 @@ const motifs=['',
  'shell','spike','bubble','tide','shell','mist','ink','lantern','ghost','speed',
  'fire','fire','egg','torch','magma','gear','blast','shield','gear','rock',
  'bolt','bolt','levitate','cloud','sting','hive','bell','gear','clock','clock',
- 'wind','wings','wind','kite','cut','feather','sun','sun','feather','guard',
+ 'wind','wings','wind','updraft','cut','feather','sun','sun','feather','guard',
  'ice','snow','claw','ice','ice','moon','mist','coin','shadow','void',
  'vine','shield','bubble','ink','magma','fire','bolt','clock','wind','sun','ice','void',
  'rock','tide','fire','bolt','wind','ice']
@@ -15,7 +15,7 @@ const hues={leaf:'#94f977',speed:'#ffde7a',guard:'#ffee85',bloom:'#d789fc',vine:
  wheel:'#ffb36b',burrow:'#d9a566',wings:'#b9cbff',shell:'#73ffaa',spike:'#ff8064',bubble:'#75edff',tide:'#42caff',
  mist:'#a4bbff',ink:'#9758f5',lantern:'#7affd4',ghost:'#75e6ff',fire:'#ff6c26',egg:'#ffb23b',torch:'#ffad32',
  magma:'#ff5319',gear:'#ffcf63',blast:'#ff873c',shield:'#95c7ff',bolt:'#c587ff',levitate:'#6cbaff',cloud:'#7d9eff',sting:'#c06aff',
- hive:'#ffba38',bell:'#f4cb5e',clock:'#ffc05e',wind:'#73ffc8',kite:'#64eabf',cut:'#7bffa2',feather:'#fff0c0',
+ hive:'#ffba38',bell:'#f4cb5e',clock:'#ffc05e',wind:'#73ffc8',updraft:'#ff7026',cut:'#7bffa2',feather:'#fff0c0',
  sun:'#ffdf6c',ice:'#94e5ff',snow:'#c7faff',claw:'#c3dcff',moon:'#cb97ff',coin:'#ffdf59',shadow:'#d897ff',void:'#ba71fc'}
 function magicColor(id){return isTower(id)?tcols[id-79]:id>=73?hcols[heroIndex(id)]:id>60?soul(id):hues[motifs[id]]}
 function traced(x,y,xx,yy,t,col,r=2){
@@ -67,7 +67,7 @@ function spellArt(b,preview=false){
  if(type==='guard')color='#ffdb78'
  begin(x,y-5)
  c.globalAlpha=fade
- if(hypot(x-sx,y-sy)>22&&id!==76){
+ if(hypot(x-sx,y-sy)>22&&id!==76&&motif!=='updraft'){
   if(id===71||id===35)shock(sx-x,sy-y-25,0,-20,t,color)
   else traced(sx-x,sy-y-23,0,-17,t*8,color,large?2.3:1)
  }
@@ -79,6 +79,25 @@ function spellArt(b,preview=false){
   for(let k=0;k<3;k++){
    let dx=sin(k*11)*24,h=-p*54-k*8
    ln(cream,2.4,dx-4,h,dx+4,h);ln('#87ffac',2.4,dx,h-4,dx,h+4)
+  }
+ }else if(motif==='updraft'){
+  // Two rising currents wrap around the unit being lifted.
+  for(let k=0;k<2;k++){
+   const a=k*PI+TAU*p
+   const edge=[]
+   c.beginPath()
+   for(let j=0;j<=24;j++){
+    const v=j/24,d=r*(.6+.45*v)*q,theta=a+v*3.1
+    const px=d*cos(theta),py=d*.28*sin(theta)-r*(.19+1.07*p)*v
+    c.lineTo(px,py)
+    edge.push(px,py+scale*2.7*sin(PI*v))
+   }
+   for(let j=edge.length-2;j>=0;j-=2)c.lineTo(edge[j],edge[j+1])
+   paint(grad('#ffda68','#ff581533',-r*p,0),null)
+   for(let j=6;j<edge.length;j+=14){
+    halo(edge[j],edge[j+1],scale*4,color,.56)
+    el(edge[j],edge[j+1],scale*.45,scale*.67,cream,null)
+   }
   }
  }else if(motif==='levitate'){
   for(let k=0;k<6;k++){
@@ -199,7 +218,8 @@ function spellArt(b,preview=false){
  for(let j=0;j<count;j++){
   let a=TAU*j/count+t,dx=r*.91*q*cos(a),dy=r*.37*q*sin(a)-p*(13+j%4*8)-4
   begin(dx,dy,t*4+j)
-  if(['feather','leaf','bloom','wings','kite'].includes(motif))leaf(0,0,0,j%2?color:cream,.25+p*.18)
+  if(['feather','leaf','bloom','wings'].includes(motif))leaf(0,0,0,j%2?color:cream,.25+p*.18)
+  else if(motif==='updraft')el(0,0,1.4,2.6,'#ffce58',null)
   else if(motif==='coin')el(0,0,2+abs(cos(j+t*6))*2,5,'#ffab27',cream,.85)
   else if(['tide','bubble','ink','hive'].includes(motif))el(0,0,1.4+j%4,1.4+j%4,color+'77',white,.82)
   else if(j%3===0)star(0,0,large?3.6:2.6,color,t)
@@ -264,7 +284,7 @@ function statusArt(e,t){
   el(0,-h,r*1.12,r*1.18,col+'29',col,1.32)
   glimmer(r,r*.84,t,col,5)
  }
- if(e.flying&&i!==33){
+ if(e.flying&&i!==33&&i!==44){
   for(let k of [-1,1]){
    begin(k*(r+2),-8,-k*.42,k*.8,.83)
    for(let j=0;j<3;j++)ln('#edfcffcb',1.6,0,j*4,9-2*j,j*4-3)

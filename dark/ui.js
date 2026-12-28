@@ -84,7 +84,7 @@ function pic(id){
  }else{
   const [k,j]=parts[id],[x,y,w,h]=cell(k,j)
   im.src=sheets[k].src
-  im.style.cssText='position:absolute;width:'+144800/w+'%;height:'+108600/h+'%;left:'+(-x*100/w)+'%;top:'+(-y*100/h)+'%'
+  im.style.cssText='position:absolute;width:'+100*sheets[k].naturalWidth/w+'%;height:'+100*sheets[k].naturalHeight/h+'%;left:'+(-x*100/w)+'%;top:'+(-y*100/h)+'%'
  }
  el.append(im);return el
 }
@@ -426,7 +426,7 @@ function boot(){
 }
 
 // Limit simultaneous decodes on tablets. Resolve files relative to the Pages project.
-const artwork='court troops beasts guards aerial thunderGargoyle spirits titans plumes hides arsenal anatomy monsterLimbs noxRegalia noxRelics noxArmor heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
+const artwork='court troops beasts guards aerial thunderGargoyle flameSlime spirits titans plumes hides arsenal anatomy monsterLimbs noxRegalia noxRelics noxArmor heroes locks faces boots suits capes relics engines arcana bastions sanctums finials canopy garrison aurel sunKnight'.split(' ').concat(Array.from({length:15},(_,n)=>'lands/r'+n))
 async function loadGame(){
  let next=0,done=0
  const retry=$('retry')
