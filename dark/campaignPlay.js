@@ -9,7 +9,17 @@ const assaultSeconds=standardSpans.map((span,i)=>{
  if(i<10||i%5===0||i%5===4)return base
  return base*(i<25?.92:i<45?.89:.86)
 })
-function assaultSpan(){return (run.endless?standardSpans:assaultSeconds)[stage.wave-1]}
+// From the second tour, start just above the previous final boss.
+// One life budget for the entire chapter, including waves before the boss.
+function bossHealth(chapter,cycle){
+ if(cycle===1)return waves[chapter*5-1].boss.hp
+ return waves.at(-1).boss.hp+2000*((cycle-2)*chapterCount+chapter)
+}
+const giantHealth=()=>Math.round(bossHealth(chapterOf(stage.wave),run.cycle)/3)
+function startingGold(w,cycle,gates){
+ return cycle===1?w.startGold:5300+1300*gates+160*chapterOf(w.wave)
+}
+function assaultSpan(){return run.cycle>1?36:assaultSeconds[stage.wave-1]}
 const gifts=[
  ['선발대','전투 시작 시 65 G를 받습니다.'],
  ['정밀 조준','모든 방어장치의 사거리가 12% 늘어납니다.'],
@@ -75,15 +85,14 @@ function shuffled(n){
  }
  return order
 }
-function initRun(endless){
- run={endless,blasts:[],perks:[],picks:0,lastPerk:null,draft:null,waiting:0,events:[],earned:0,round:1,done:0,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
+function initRun(cycle=1,replay=false){
+ run={cycle,replay,blasts:[],perks:[],picks:0,lastPerk:null,draft:null,waiting:0,events:[],earned:0,round:1,gift:-1,options:shuffled(gifts.length).slice(0,3),gear:collection.gear,
   ops:newOrders(),unlocked:[],loot:-1,kills:0,combo:0,haste:0,carry:0,fx:[]}
 }
 function planWave(from){
  queue=[];spawned=0
  run.round=1;run.events=[];run.rifts=[];run.incomingBoss=null
- if(run.endless)makeAssault(1,from)
- else for(let r=1;r<=5;r++)makeAssault(r,from+(r-1)*assaultSeconds[stage.wave-1])
+ for(let r=1;r<=5;r++)makeAssault(r,from+(r-1)*assaultSpan())
  planHunts();planHeralds();run.masterFx=null
 }
 // The first two regions alternate shielded vanguards, short rushes
@@ -92,7 +101,7 @@ const openingHealth=[2.50,2.08,1.86,2.15,2.31,1.85,2.11,2.25,2.28,2.18]
 // Apply the reduction after the formation and elite multipliers so that
 // rounding the HP of a basic monster never gets magnified by a captain.
 function enemyHealth(base,entry){
- if(stage.wave>10||run.endless)return base
+ if(stage.wave>10)return base
  let hp=base
  if(entry){
   const captain=entry.rank==='captain'?(entry.round===5?4.2:3.1):1
@@ -113,42 +122,55 @@ function openingEntry(entry,k,j,n){
 }
 function makeAssault(r,from){
  planIncidents(r,from)
- const w=stage,span=assaultSpan(),base=run.endless?(r-1)%5+1:r
- let boss=run.endless?(r%5?0:61+((r/5-1)%12)):r===5&&w.boss?60+w.wave/5:0
+ const w=stage,span=assaultSpan()
+ const boss=r===5&&w.boss?60+w.wave/5:0
  // Preserve the first encounter, alternate formations and compress the middle of each pack.
  let group=[]
  for(let k=0;k<3;k++){
-  let pack=[...w.packs[(k+(base===1?0:r-1))%3]]
+  let pack=[...w.packs[(k+r-1)%3]]
   if(r%2===0)pack.reverse()
-  if(base===3||base===5)pack.sort((a,b)=>DATA.roles[waves[b-1].newEnemy.role].hp-DATA.roles[waves[a-1].newEnemy.role].hp)
+  if(r===3||r===5)pack.sort((a,b)=>DATA.roles[waves[b-1].newEnemy.role].hp-DATA.roles[waves[a-1].newEnemy.role].hp)
   for(let j=0;j<pack.length;j++){
-   let id=pack[j],elite=r>1&&(j===pack.length-1||base>=4&&j===4)
-   let gap=j===pack.length-1?4.2:ids(id,5,36)&&pack[j+1]===id?.51:w.spawnInterval*(base===2&&j%4===0?.6:1)
+   let id=pack[j],elite=r>1&&(j===pack.length-1||r>=4&&j===4)
+   let gap=j===pack.length-1?4.2:ids(id,5,36)&&pack[j+1]===id?.51:w.spawnInterval*(r===2&&j%4===0?.6:1)
    // Start each assault from a different gate. The first volley enters from
    // every side, then short alternating squads keep pack abilities useful.
    const count=lanes.length,lead=(r-1+k)%count
-   const offset=j<count?j:count+Math.floor((j-count)/(base===4?1:3))
+   const offset=j<count?j:count+Math.floor((j-count)/(r===4?1:3))
    const lane=(lead+offset)%count
    const entry={id,round:r,elite,gap,lane}
-   if(w.wave<=10)openingEntry(entry,k,j,pack.length)
+   if(run.cycle===1&&w.wave<=10)openingEntry(entry,k,j,pack.length)
    group.push(entry)
   }
  }
- // Spread out Nibel and the freeze casters so that both cannot lock the line at once.
- const bossArrival=run.endless?(boss===71?.44:.62):(boss===71?.36:.50)
- const last=group.at(-1),duration=span-(r===5&&!run.endless?0:3)
- const factor=duration/(group.reduce((v,e)=>v+e.gap,0)-last.gap)
- let at=from
- for(let j=0;j<group.length;j++){
-  const entry=group[j]
-  if(boss&&j===Math.floor(group.length*bossArrival)){
-   run.incomingBoss={id:boss,at:at-(w.wave<=10?.14:.38),round:r,lane:((boss-61)+Math.floor((r-1)/5))%lanes.length}
-   queue.push(run.incomingBoss)
+ // Keep the species of this wave, but send a few large enemies instead
+ // of a tightly packed crowd. Every gate still opens on the first volley.
+ if(run.cycle>1){
+  const size=max(2,lanes.length)+waveOf(w.wave)-1+(r>=4?1:0)
+  const pack=group
+  group=Array.from({length:size},(_,j)=>{
+   const pick=pack[(Math.floor(j*pack.length/size)+r-1)%pack.length]
+   const at=from+max(0,j-lanes.length+1)*span/(size-lanes.length+1)
+   return {id:pick.id,round:r,lane:(r-1+j)%lanes.length,at,elite:pick.elite}
+  })
+ }else{
+  const duration=span-(r===5?0:3)
+  const factor=duration/(group.reduce((v,e)=>v+e.gap,0)-group.at(-1).gap)
+  let at=from
+  for(let j=0;j<group.length;j++){
+   const q=group[j]
+   q.at=j<lanes.length?from:at
+   at+=q.gap*factor
   }
-  entry.at=j<lanes.length?from:at
-  queue.push(entry);at+=entry.gap*factor
  }
- if(!run.endless&&waveOf(w.wave)>=3&&(r===3||r===5))planRift(group,from,span)
+ // A boss can share its arrival time with a giant.
+ if(boss){
+  const index=Math.floor(group.length*(boss===71?.36:.50))
+  const arrival=run.cycle>1?from+span*.5:group[index].at-(w.wave<=10?.14:.38)
+  run.incomingBoss={id:boss,at:arrival,round:r,lane:(boss-61)%lanes.length}
+  queue.push(...[...group,run.incomingBoss].sort((a,b)=>a.at-b.at))
+ }else queue.push(...group)
+ if(waveOf(w.wave)>=3&&(r===3||r===5))planRift(group,from,span)
 }
 function openingStrength(n,r){
  const late=n/60
@@ -157,17 +179,7 @@ function openingStrength(n,r){
  const pressure=n===1?1:1+(r-1)*(.054+.06*sat((49-n)/34))
  return pressure*(local+(r-1)*.075*late)
 }
-// The opening five assaults teach the formations. Continue from their
-// endpoint, without multiplying an unbounded opening curve by another ramp.
-// Boss durability uses its own budget so escorts don't swallow the duel.
-function endlessStrength(r,boss){
- if(r<=5&&!boss)return openingStrength(60,r)
- const base=boss?2.15:openingStrength(60,5)
- const first=min(15,max(0,r-5)),middle=min(15,max(0,r-20))
- return base*(boss?1.12:1.135)**first*1.095**middle*1.075**max(0,r-35)
-}
 function strength(r,boss){
- if(run.endless)return endlessStrength(r,boss)
  const n=stage.wave,chapter=chapterOf(n),j=waveOf(n)-1
  if(boss)return 1
  const start=chapterStart(chapter)
@@ -186,10 +198,9 @@ function strength(r,boss){
 }
 function beginEntry(q){
  if(run.round!==q.round){
-  if(run.endless)run.loot=-1
   run.round=q.round
   hp=min(10,hp+(run.gift===5?2:0)+(run.gear===1?1:0))
-  if(run.endless||waveOf(stage.wave)===1||q.round===3)offerDraft()
+  if(waveOf(stage.wave)===1||q.round===3)offerDraft()
   sound.cue('start',480,.5)
  }
  const rift=q.rift
@@ -205,7 +216,7 @@ function beginEntry(q){
    sound.cue('rush',enemy.x,.73)
   }
  }
- if(stage.wave<=10&&!enemy.boss){
+ if(stage.wave<=10&&!enemy.boss&&!enemy.giant){
   enemy.rankType=q.rank
   if(q.rank==='guard')enemy.shield=Math.round(enemy.max*.48)
   if(q.rank==='captain')sound.cue('roar',enemy.x,.6)
@@ -216,20 +227,6 @@ function chooseGift(i){
  run.gift=i
  coins+=i===0?65:0
  return true
-}
-function newDepth(){
- if(blastAim)stopBuilding()
- run.done=run.round
- const before=embers()
- recordRepeat(1)
- if(run.done>collection.best){collection.best=run.done;persistLoot()}
- queue=[];spawned=0;run.incomingBoss=null
- makeAssault(run.round+1,clock+4)
- const reward=embers()>before?'용광로의 불씨 +1개 · ':training.mastered?'불씨 '+emberProgress()+' · ':training.tier===2?'특성 +1점 · ':''
- message('무한 '+run.done+'차 방어 성공 · '+reward+'4초 후 다음 공세')
- sound.cue('up')
- if(run.incomingBoss||run.done%5===0)shop()
- hud()
 }
 function dropRelic(e){
  let index=e.id-61
@@ -246,12 +243,12 @@ function reward(e){
  const wave=waveOf(stage.wave)
  // Keep the full bounty for elite kills, including their 40% bonus.
  // Preserve purchasing power against the flying wave in the last regions.
- const rate=run.endless||wave<3||e.elite?1:(stage.wave<=5?[.88,.77,.68]:
+ const rate=e.giant?15:wave<3||e.elite?1:(stage.wave<=5?[.88,.77,.68]:
   stage.wave>45?[1,1,.96]:[.96,.93,.90])[wave-3]
  const amount=e.stats.gold*rate*(e.round>1?.65:1)*(e.elite?1.4:1)*(run.gift===3?1.13:1)+run.carry
  coins+=Math.floor(amount+1e-7);run.carry=amount-Math.floor(amount+1e-7)
  for(let u of allies)if(isHero(u.id)){
-  u.xp=(u.xp||0)+(run.gift===4?2:1)
+  u.xp=(u.xp||0)+(run.gift===4?2:1)*(e.giant?3:1)
   let rank=u.xp>=55?2:u.xp>=20?1:0
   if(rank>(u.rank||0)){
    u.rank=rank

@@ -10,7 +10,7 @@ const fieldGuide=(()=>{
   lesson=null;spendingTip=false
   $('quickUpgrade').classList.remove('guideGlow')
  }
- const firstBattle=()=>state==='ready'&&stage.wave===1&&!run.endless&&!allies.length&&coins>=priceOf(79)+priceOf(75)
+ const firstBattle=()=>state==='ready'&&stage.wave===1&&run.cycle===1&&!allies.length&&coins>=priceOf(79)+priceOf(75)
  const find=selector=>document.querySelector(selector)
  function spotlight(target,title,body,action,apply){
   return {target,title,body,action,apply}
@@ -55,9 +55,9 @@ const fieldGuide=(()=>{
    spotlight('#blessing','이번 스테이지의 능력','세 가지 중 하나를 고르세요. 고르지 않고 시작하면 추천 능력이 적용돼요. 전장 아래 능력 이름을 누르면 효과를 다시 볼 수 있어요.'),
    spotlight('#relic','보스전에서 얻는 장비',()=>allTrained()?'용광로의 망치를 장착하면 기계식 장치가 강해져요. 불씨를 1개, 2개, 3개씩 써서 피해를 10%p씩 더 올릴 수 있어요.':'전투를 준비할 때 보유한 장비를 골라 장착하세요. 장비마다 다른 효과가 있어요.'),
    spotlight('#training','별로 특성을 올려요',()=>allTrained()?'특성을 모두 완성했어요. 50점마다 망치 강화에 쓰는 불씨를 받아요. 특성을 초기화해도 강화한 망치와 불씨는 남아요.':
-    training.tier===2?'레벨 2에서는 다시 얻은 별과 무한 모드에서 막은 공세도 점수가 돼요. 여섯 특성을 모두 30단계로 올리면 망치 강화가 열려요.':
+    training.tier===2?'레벨 2에서는 다시 얻은 별도 점수가 돼요. 2회차부터는 웨이브 승리마다 5점을 더 받아요. 여섯 특성을 모두 30단계로 올리면 망치 강화가 열려요.':
     '별로 여섯 특성을 모두 5단계까지 올리면 레벨 2가 열려요. 이후 30단계까지 올릴 수 있고 전투 전에 무료로 다시 배분할 수 있어요.'),
-   spotlight('#infinity','무한 모드에서 전장 선택','스테이지 12를 깨면 미탐사 전장도 직접 고를 수 있어요. 입장한 전장은 도감에서 열려요. 다섯 공세마다 보스의 잔상이 나와요.'),
+   spotlight('#journey','다섯 회차로 60개 전장 정복','스테이지 12를 깨면 새 전장에서 스테이지 1로 돌아가요. 2회차부터 길에 나오는 큰 몬스터는 보스 체력의 3분의 1을 갖고 있어요.'),
    spotlight('#pAuto','정신없을 땐 자동 강화','끄면 시간 제한 없이 직접 골라요. 다음 공세가 와도 선택 기회가 쌓여요. 켜면 대기 중인 강화까지 금색 추천으로 바로 적용돼요. 장치 레벨은 직접 올려요.'),
    spotlight(()=>mobile.enabled?'#pMenu':'#shop .stageBrief summary','적 정보와 다음 보상',()=>mobile.enabled?'전투 메뉴 아래에서 적의 특징과 다음 보상을 확인해요. 새 게임도 전투 메뉴에 있어요.':'전장 정보를 펼치면 새로 등장하는 적의 특징과 다음 보상이 보여요. 새 게임은 전투 메뉴에서 시작해요.')
   ]]
@@ -102,7 +102,7 @@ const fieldGuide=(()=>{
   // Also reach players who skipped the guided mortar placement or closed
   // the lesson. Never cover an aim preview or interrupt a purchase.
   if(!lesson||(!lesson.upgrade&&!lesson.cannon&&choice!==79)){
-   if(spendingTip||stage.wave!==1||run.endless||coins<priceOf(80)||clock<8||
+   if(spendingTip||stage.wave!==1||run.cycle>1||coins<priceOf(80)||clock<8||
       anchor||focus||fusion||blastAim||handAim||castHero||run.ops.armed>=0||
       !$('soundPanel').hidden||$('msg').textContent)return
    const towers=towerList()

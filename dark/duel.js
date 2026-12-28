@@ -60,7 +60,7 @@ function landBlow(e){
  sound.cue('rush',e.x,.77,.85)
 }
 function duelStep(e){
- if(run.endless||e.id<63||stage.wave!==(e.id-60)*5||state!=='live')return
+ if(e.id<63||stage.wave!==(e.id-60)*5||state!=='live')return
  if(e.omen){
   if(clock>=e.omen.end)landBlow(e)
   else if(goldWindow(e)&&!e.omen.rang){
@@ -91,7 +91,7 @@ function strikePoint(p){
 function planHunts(){
  run.hunts=[]
  const j=chapterOf(stage.wave),w=waveOf(stage.wave),tier=duelTier(j)
- if(run.endless||!tier||w===1)return
+ if(!tier||w===1)return
  const rounds=tier===1?[(w+j)%2?2:4]:[2,4]
  for(const round of rounds){
   const pack=queue.filter(q=>q.round===round)
@@ -134,7 +134,7 @@ function joinHunt(e,h){
  e.hunt=h
  // Difficulty is localized to a named squad. No global HP or speed increase.
  const scale=(h.swift?.07:.20)+.055*h.tier
- e.hp=e.max=Math.round(e.max*(1+scale))
+ if(!e.giant)e.hp=e.max=Math.round(e.max*(1+scale))
  e.pace=1+(h.swift?.09+.04*h.tier:0)+(h.choice==='bounty'?.14:0)
  effect(e,h.choice==='bind'?'#88ecff':'#ffbb64',39)
 }
@@ -185,7 +185,7 @@ function recordForge(u){
 }
 function awakenMaster(u,e,near){
  const i=masterIndex(u),m=masterworks[i]
- if(!m||stage.wave<=10||run.endless)return
+ if(!m||stage.wave<=10)return
  const targets=[e,...near.filter(f=>f!==e&&nearBy(f,e,145))].slice(0,5)
  run.ops.masterCasts=(run.ops.masterCasts||0)+1
  run.masterFx={x:e.x,y:e.y,sx:u.x,sy:u.y,index:i,start:clock}

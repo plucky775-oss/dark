@@ -68,67 +68,28 @@ function drawUpgradeBar(){
   if($('pickClock').textContent!==text)$('pickClock').textContent=text
  }
 }
-// Preview just the roads. Browsing the picker never registers a discovery
-// or replaces the live battlefield with a preview.
-function routePreview(w){
- const roads=roadsFor(w),[x,y]=w.route.at(-1)
- return '<svg viewBox="-20 -18 1000 576" aria-hidden="true">'+
-  roads.map(r=>'<polyline points="'+r.points.join(' ')+'" fill="none" stroke="#b9a687" stroke-width="26" stroke-linejoin="round"/>').join('')+
-  roads.map(({points:[[a,b]]})=>'<circle cx="'+a+'" cy="'+b+'" r="38" fill="#ff8868"/>').join('')+
-  '<path transform="translate('+x+' '+y+')" d="M0 -65 52 0 0 65 -52 0Z" fill="#7bebff"/></svg>'
-}
-function endlessPicker(box,footer,mapId){
- const unseen=w=>!discoveries.has('maps',w.wave),remaining=waves.filter(unseen)
- let selected=waves[mapId-1]||remaining[0]||battleMap
- $('kicker').textContent='무한 모드　·　최고 '+collection.best+'차 방어'
- $('cTitle').textContent='전장 선택'
- $('lead').textContent=(state==='live'||state==='pause'||state==='ready'&&allies.length?
-  '입장하면 현재 전투를 떠나 1차 공세부터 시작합니다.':'미탐사 전장은 입장하면 도감에 등록됩니다.')+' 다섯 공세마다 결정이 기억하는 보스의 잔상이 등장합니다.'
- const tabs=document.createElement('nav'),list=document.createElement('section')
- const fresh=button('미탐사 '+remaining.length,()=>filter(true))
- const all=button('전체 '+waves.length,()=>filter(false))
- fresh.disabled=!remaining.length
- tabs.setAttribute('aria-label','전장 필터')
- tabs.append(fresh,all);box.append(tabs,list)
- function leaveAtlas(){
-  if(!touring)return
-  if($('showcase').classList.contains('expand'))expandView()
-  switchView(true)
+// Browse the twelve regions without changing the active battle or revealing a map.
+function journeyPanel(box,footer){
+ const current=chapterOf(stage.wave)
+ $('kicker').textContent=run.finished?'모든 전장 정복':run.cycle+'회차 / '+cycleCount+'회차　·　'+chapterName(current)
+ $('cTitle').textContent='전장 일지　'+exploredCount()+' / '+waves.length
+ $('lead').textContent=run.finished?'열두 지역의 모든 전장을 지켜냈습니다. 전투 메뉴에서 최고 난이도로 다시 도전할 수 있습니다.':
+  run.cycle===1?'스테이지 12를 깨면 미탐사 전장에서 스테이지 1로 돌아갑니다. 2회차부터는 중간보스급 몬스터가 등장합니다.':
+  '대형 몬스터의 체력은 보스의 1/3('+giantHealth().toLocaleString('ko-KR')+')입니다. 등장 60초 후에는 반복 회복과 보호막 충전이 멈춥니다.'
+ for(let j=1;j<=chapterCount;j++){
+  const maps=chapterMaps(j),count=maps.length-unknownMaps(j).length
+  const row=button('',()=>{
+   book.close()
+   openAtlas(j===current?battleMap.wave:(maps.find(w=>discoveries.has('maps',w.wave))||maps[0]).wave)
+  },j===current?'chosen':'')
+  row.innerHTML='<b>'+padded(j)+'</b><span><strong>'+maps[0].region+'</strong><span class="mapGems" aria-hidden="true">'+
+   maps.map(w=>'<i class="'+(w===battleMap?'here':discoveries.has('maps',w.wave)?'seen':'')+'"></i>').join('')+'</span></span>'+
+   '<em>'+count+' / '+maps.length+'</em>'
+  row.setAttribute('aria-label',chapterName(j)+' '+maps[0].region+' · '+count+'개 탐사 · 도감 보기')
+  if(j===current)row.setAttribute('aria-current','step')
+  box.append(row)
  }
- const enter=button('',()=>{
-  if(setup(60,true,selected.wave))leaveAtlas()
- },'prime')
- if(run.endless)footer.append(button('일반 전장으로',()=>{
-  resumeCampaign();leaveAtlas()
- }))
- footer.append(enter)
- function select(w){
-  selected=w
-  for(const b of list.children){
-   const chosen=Number(b.dataset.map)===w.wave
-   b.classList.toggle('chosen',chosen)
-   b.setAttribute('aria-pressed',String(chosen))
-  }
-  enter.textContent=padded(w.wave)+' · '+w.map+' 입장'
- }
- function filter(onlyNew){
-  for(const tab of [fresh,all])tab.setAttribute('aria-pressed',String(tab===(onlyNew?fresh:all)))
-  const maps=onlyNew?remaining:waves
-  list.replaceChildren(...maps.map(w=>{
-   const b=button('',()=>select(w))
-   b.dataset.map=w.wave
-   b.innerHTML=routePreview(w)+'<span><strong>'+padded(w.wave)+' · '+w.map+'</strong><small>'+gateLabel(w)+' · 영웅 '+heroLimit(w)+'명'+(unseen(w)?' · <em>미탐사</em>':'')+'</small></span>'
-   return b
-  }))
-  select(maps.includes(selected)?selected:maps[0])
-  if(book.open)centerSelection()
- }
- function centerSelection(){
-  const row=list.querySelector('.chosen')
-  list.scrollTop=row.offsetTop-(list.clientHeight-row.offsetHeight)/2
- }
- filter(unseen(selected))
- return centerSelection
+ footer.textContent='지역을 누르면 전장 도감이 열립니다. 현재 전투는 유지됩니다.'
 }
 function hammerPanel(tab){
  const panel=document.createElement('section'),rank=hammerRank(),count=embers()
@@ -152,14 +113,12 @@ function hammerPanel(tab){
  panel.append(upgrade)
  return panel
 }
-function openCouncil(tab,{mapId,batch=1}={}){
- if(tab==='infinite'&&!clears[60])return
+function openCouncil(tab,{batch=1}={}){
  if(blastAim||handAim)stopBuilding()
  const box=$('choices'),footer=$('after')
  box.replaceChildren();footer.replaceChildren()
  book.scrollTop=0
  box.className=tab;footer.className=''
- let onShown
  function card(i,title,desc,status,callback,locked=false){
   let b=button('',callback)
   b.disabled=locked
@@ -167,10 +126,10 @@ function openCouncil(tab,{mapId,batch=1}={}){
   box.append(b)
   return b
  }
- $('kicker').textContent=(run.endless?'∞ 무한 방어':waveLabel(stage.wave))+'　·　'+battleMap.map
+ $('kicker').textContent=waveLabel(stage.wave)+'　·　'+battleMap.map
  if(tab==='bonuses'){
   $('cTitle').textContent='공세 강화'
-  $('lead').textContent=(run.endless?'2차 공세부터 매 공세마다': '첫 웨이브에서는 2~5차 공세에, 이후에는 3차 공세에')+' 강화 기회를 얻습니다. 자동 강화가 꺼져 있으면 시간 제한 없이 직접 고릅니다. 켜면 대기 중인 강화까지 금색 추천으로 즉시 적용합니다.'
+  $('lead').textContent='첫 웨이브에서는 2~5차 공세에, 이후에는 3차 공세에 강화 기회를 얻습니다. 자동 강화가 꺼져 있으면 시간 제한 없이 직접 고릅니다. 켜면 대기 중인 강화까지 금색 추천으로 즉시 적용합니다.'
   const list=run.perks.length?run.perks:perks.map((_,i)=>i)
   box.className='codex'
   for(const i of list){
@@ -182,8 +141,8 @@ function openCouncil(tab,{mapId,batch=1}={}){
  }else if(tab==='training'){
   const ready=state==='ready',limit=rankLimit(),balance=freePoints()
   $('cTitle').innerHTML='영구 특성 · 레벨 '+training.tier+' <span class="traitBalance">'+(allTrained()?'모두 완성':sparkIcon+balance+'점')+'</span>'
-  $('lead').textContent=allTrained()?'다시 얻은 별과 무한 모드에서 막은 공세도 1점씩 쌓입니다. 50점마다 불씨 1개를 받습니다. 특성을 초기화해도 불씨와 망치 강화는 유지됩니다.':
-   training.tier===2?'6단계부터 한 단계에 '+advancedPrice+'점입니다. 다시 얻은 별과 무한 모드에서 막은 공세도 1점씩 쌓입니다. 여섯 특성을 모두 30단계로 올리면 망치 강화가 열립니다.':
+  $('lead').textContent=allTrained()?'다시 얻은 별마다 1점, 2회차부터는 웨이브 승리마다 5점을 더 받습니다. 50점마다 불씨 1개를 받습니다. 특성을 초기화해도 불씨와 망치 강화는 유지됩니다.':
+   training.tier===2?'6단계부터 한 단계에 '+advancedPrice+'점입니다. 다시 얻은 별마다 1점, 2회차부터는 웨이브 승리마다 5점을 더 받습니다. 여섯 특성을 모두 30단계로 올리면 망치 강화가 열립니다.':
    '웨이브별 최고 별 1개당 1점, 2차 공세 이후 첫 패배에 1점을 더 받습니다. 여섯 특성을 모두 5단계로 올리면 레벨 2가 열려 각각 30단계까지 강화할 수 있습니다.'
   if(!allTrained()&&embers())$('lead').append(' 불씨 '+embers()+'개를 보관 중입니다.')
   if(ready&&training.tier===2&&!allTrained()){
@@ -229,12 +188,12 @@ function openCouncil(tab,{mapId,batch=1}={}){
    row.innerHTML=crest([6,9,4][i],color)+'<span><strong>'+title+'</strong><small>'+desc+'</small></span>'
    box.append(row)
   }
-  if(!run.endless){
+  {
    const row=document.createElement('div')
    row.innerHTML=crest(7,'#edacff')+'<span><strong>균열 · 3~5웨이브</strong><small>3·5차 공세에 길 중간에서 적이 나옵니다. 열리기 8초 전부터 신의 손길로 봉인할 수 있습니다.</small></span>'
    box.append(row)
   }
-  if(!run.endless){
+  {
    const row=document.createElement('div')
    row.innerHTML=crest(11,'#ffa178')+'<span><strong>전령 · 스테이지 3부터</strong><small>WAVE 2부터 깃발이나 전령 조준을 누르면 전령이 받는 피해가 35% 늘어납니다. 나팔을 불기 전에 잡으면 지휘력 0.5칸을 회복하고 주변 일반 적을 기절시킵니다. 놓치면 주변 적이 가속하거나 보호막을 얻습니다.</small></span>'
    box.append(row)
@@ -307,10 +266,9 @@ function openCouncil(tab,{mapId,batch=1}={}){
   }
   footer.innerHTML='같은 적을 4초 안에 맞히면 연계합니다. 장치 연계는 3초, 원소 조합은 2.4초 후 다시 발동합니다.<br>땅　지진 토템 · 성운 관측소　 /　물　해일 제단<br>불　용염포 · 태양 신전　 /　번개　전격탑<br>바람　질풍 칼날　 /　냉기　프로스트 스파이어'
   footer.innerHTML+='<div class="matchChart"><b>영웅 상성 · 보스는 비행 중에도 보스로 판정</b>'+[...needs.keys()].filter(isHero).map(id=>'<div><strong>'+info(id)[0]+' · '+heroes[heroIndex(id)][1]+'</strong> '+affinityText(id)+'</div>').join('')+'</div>'
- }else if(tab==='infinite')onShown=endlessPicker(box,footer,mapId)
+ }else if(tab==='journey')journeyPanel(box,footer)
  if((tab==='training'||tab==='relic')&&allTrained())box.prepend(hammerPanel(tab))
  if(!book.open){sound.stop();book.showModal();book.scrollTop=0}
- onShown?.()
 }
 $('training').onclick=()=>openCouncil('training')
 $('bonuses').onclick=()=>openCouncil('bonuses')
@@ -320,7 +278,7 @@ $('dismiss').onclick=()=>book.close()
 $('blessing').onclick=()=>openCouncil('gift')
 $('relic').onclick=()=>openCouncil('relic')
 $('codex').onclick=()=>openCouncil('codex')
-$('infinity').onclick=()=>{if(clears[60])openCouncil('infinite')}
+$('journey').onclick=()=>openCouncil('journey')
 function updateTime(){
  let t=run.interlude>clock?'준비 '+Math.ceil(run.interlude-clock)+'초':clockText(clock)
  if($('elapsed').textContent!==t)$('elapsed').textContent=t
@@ -331,20 +289,18 @@ function battleInfo(){
  $('training').classList.toggle('bright',state==='ready'&&(unspent>0||hasEmbers))
  $('bonuses').textContent='공세 강화 '+run.perks.length
  updateDeck()
- $('infinity').disabled=!clears[60]
  showGift()
- $('infinity').firstElementChild.textContent=run.endless?'∞ 전장 변경':'∞ 무한 모드'
- $('record').textContent=clears[60]?'최고 기록　'+collection.best+'차 방어':'스테이지 12 승리 후 개방'
+ $('record').textContent=run.cycle+'회차 · '+exploredCount()+' / '+waves.length+' 탐사'
  $('blessing').innerHTML=run.gift<0?sparkIcon+'능력 선택':'능력 · '+gifts[run.gift][0]
  $('blessing').classList.toggle('bright',run.gift<0)
  $('relic').textContent=run.gear<0?'전설 장비 '+collection.owned.length:'장비 · '+relics[run.gear][0]
- $('roundLabel').textContent=run.endless?'∞ '+run.round+'차 공세':'WAVE '+waveOf(stage.wave)+'/5 · '+run.round+'차 공세'
- $('waveTicks').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<=(run.endless?(run.round-1)%5:waveOf(stage.wave)-1)?'hot':'')+'"></i>').join('')
+ $('roundLabel').textContent='WAVE '+waveOf(stage.wave)+'/5 · '+run.round+'차 공세'
+ $('waveTicks').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<=(waveOf(stage.wave)-1)?'hot':'')+'"></i>').join('')
  updateTime()
  const box=$('results'),ended=complete()
  box.hidden=!ended&&run.loot<0
  const loot=run.loot<0?'':(run.fresh?'전설 획득　':'중복 +80 G　')+relics[run.loot][0]
- box.innerHTML=(ended?'<b>'+(run.endless?'무한 '+run.done+'차 방어':state==='won'?chapterName(chapterOf(stage.wave))+' 클리어':'패배 · 결정 파괴')+'</b><span>처치 '+run.kills+'　조합 '+run.combo+'　'+clockText(clock)+'</span>':'')+(loot?'<strong>'+loot+'</strong>':'')
+ box.innerHTML=(ended?'<b>'+(run.finished?'60개 전장 정복':state==='won'?stageTitle()+' 클리어':'패배 · 결정 파괴')+'</b>'+(run.finished?'<span>전장 일지에서 모든 지도를 확인하세요.</span>':'<span>처치 '+run.kills+'　조합 '+run.combo+'　'+clockText(clock)+'</span>'):'')+(loot?'<strong>'+loot+'</strong>':'')
 }
 function drawEvolved(u){
  let t=u.t,col=hcols[heroIndex(u.id)]
@@ -387,10 +343,10 @@ function presentResult(won,stars){
  const box=$('outcome'),seal=$('seal'),prizes=$('rewards')
  chronicle.result(won)
  box.className=won?'victory':'defeat'
- $('resultMap').textContent=(run.endless?'무한 모드 · '+run.round+'차 공세':waveLabel(stage.wave))+'　/　'+battleMap.map+(run.bossSlain?' · '+stage.boss.name+(stage.wave===60?' 저지':' 해방'):'')
- $('verdict').textContent=won?chapterName(chapterOf(stage.wave))+' 클리어!':'패배'
+ $('resultMap').textContent=(run.cycle>1?run.cycle+'회차 · ':'')+waveLabel(stage.wave)+'　/　'+battleMap.map+(run.bossSlain?' · '+stage.boss.name+(run.cycle>1?' 잔상 격파':stage.wave===60?' 저지':' 해방'):'')
+ $('verdict').textContent=run.finished?'60개 전장 정복!':won?chapterName(chapterOf(stage.wave))+' 클리어!':'패배'
  $('resultStars').innerHTML=won?'<span aria-label="별 '+stars+'개">'+'★'.repeat(stars)+'<i>'+'★'.repeat(3-stars)+'</i></span>':'수호 결정이 파괴되었습니다'
- $('report').textContent=(run.endless?run.done+'차 방어 성공':won?'스테이지 최고 기록 ★ '+chapterStars(chapterOf(stage.wave))+' / 15':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
+ $('report').textContent=(won?'스테이지 최고 기록 ★ '+chapterStars(chapterOf(stage.wave))+' / 15':run.round+'차 공세')+'　·　처치 '+run.kills+'　·　'+clockText(clock)
  const ops=run.ops,stats=ops.links.map((n,i)=>n?crossfire[i].name+' '+n+'회':'').filter(Boolean)
  stats.push('지휘 '+ops.casts.reduce((a,b)=>a+b,0)+'회')
  if(ops.seals)stats.push('균열 봉인 '+ops.seals+'회')
@@ -438,8 +394,12 @@ function presentResult(won,stars){
   $('report').append(loot)
  }
  $('pathAhead').textContent=run.unsaved?'기록을 저장하지 못했습니다. 브라우저 저장 설정을 확인하세요.':
-  won?nextUnlock():run.endless?'최고 기록　'+collection.best+'차 방어':checkpoint?'이 웨이브 시작 시점의 배치와 골드로 재도전합니다.':'길이 꺾이는 곳에 사거리가 겹치도록 배치해 보세요.'
- $('advance').textContent=won?stage.wave===60?'무한 모드 ▸':'다음 스테이지 ▸':checkpoint?'WAVE '+waveOf(stage.wave)+' 재도전':'재도전'
+  run.finished?'열두 지역의 마지막 전장까지 지켜냈습니다. 전장 도감에 60개의 지도가 모두 열렸습니다.':
+  won&&run.replay?'최고 난이도 재도전 · 다음은 '+chapterName(chapterOf(run.destination.next))+'입니다.':
+  won&&run.destination.cycle>run.cycle?'전장 '+exploredCount()+' / 60 탐사 · '+run.destination.cycle+'회차는 '+chapterName(chapterOf(run.destination.next))+'의 미탐사 전장에서 시작합니다. 몬스터 체력은 보스의 1/3입니다.':
+  won&&run.cycle>1?'전장 '+exploredCount()+' / 60 탐사 · 다음은 '+chapterName(chapterOf(run.destination.next))+'의 미탐사 전장입니다.':
+  won?nextUnlock():checkpoint?'이 웨이브 시작 시점의 배치와 골드로 재도전합니다.':'길이 꺾이는 곳에 사거리가 겹치도록 배치해 보세요.'
+ $('advance').textContent=won?advanceLabel()+' ▸':checkpoint?'WAVE '+waveOf(stage.wave)+' 재도전':'재도전'
  box.showModal();box.scrollTop=0
 }
 $('inspect').onclick=()=>$('outcome').close()

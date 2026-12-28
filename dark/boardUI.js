@@ -447,10 +447,10 @@ function syncSupport(){
  }
  const support=$('supportKey'),box=$('supportDock')
  const available=supportTier()
- support.toggleAttribute('data-wave',!available&&!run.endless)
+ support.toggleAttribute('data-wave',!available)
  const disabled=!available||state!=='live'
  if(support.disabled!==disabled)support.disabled=disabled
- const title=available?'전투 지원 · 결전탄 장전'+(stage.wave>10?' / 서리 폭풍':''):run.endless?'일반 전투 전용':'WAVE 3부터 지원 가능'
+ const title=available?'전투 지원 · 결전탄 장전'+(stage.wave>10?' / 서리 폭풍':''):'WAVE 3부터 지원 가능'
  if(support.title!==title)support.title=title
  if(disabled){if(!box.hidden)closeSupport();support.classList.remove('lit');return}
  const canChill=canFrost()

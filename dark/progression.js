@@ -64,14 +64,15 @@ function affinityText(id){
 let recentPrizes=[]
 function recordVictory(stars){
  const j=chapterOf(stage.wave)
- run.unlocked=stage.boss&&!run.endless&&waveOf(stage.wave)===5&&!clears[stage.wave]?rewardsFor(j):[]
+ run.unlocked=stage.boss&&waveOf(stage.wave)===5&&!clears[stage.wave]?rewardsFor(j):[]
  if(stage.boss)recentPrizes=run.unlocked.slice()
  const previous=clears[stage.wave]||0
  run.earned+=max(0,stars-previous)
  clears[stage.wave]=max(stars,previous)
  try{localStorage.setItem('dark-defense-stars',JSON.stringify(clears))}catch{run.unsaved=true}
  // New best stars already count in points(). Only add repeat credit in tier 2.
- recordRepeat(min(stars,previous))
+ // Each return wave also replaces five former survival-round credits.
+ recordRepeat(min(stars,previous)+(run.cycle>1?5:0))
  refreshChapter()
 }
 
@@ -97,6 +98,29 @@ const discoveries=(()=>{
  }
  return {add,has}
 })()
+// One chapter uses one of its five terrains for the whole battle. Route the
+// next victory from visits, never from stars (the same waves recur each lap).
+const cycleCount=waves.length/chapterCount
+const chapterMaps=j=>waves.slice(chapterStart(j)-1,j*5)
+const unknownMaps=j=>chapterMaps(j).filter(w=>!discoveries.has('maps',w.wave))
+const exploredCount=()=>waves.filter(w=>discoveries.has('maps',w.wave)).length
+const stageTitle=()=> (run.cycle>1?run.cycle+'회차 · ':'')+chapterName(chapterOf(stage.wave))
+function nextStop(n,cycle,replay=false){
+ const j=chapterOf(n)
+ // After conquest the player can explicitly replay the twelve stages once
+ // at maximum difficulty. No sixth lap or automatic restart.
+ if(replay)return j<chapterCount?{next:chapterStart(j+1),cycle,replay:true}:null
+ if(cycle===1&&j<chapterCount)return {next:chapterStart(j+1),cycle}
+ // Old saves can have explored more than one map in a region. Skip a full
+ // region, but only wrap to stage 1 after checking the end of the route.
+ for(let i=1;i<=chapterCount;i++){
+  const next=(j+i-1)%chapterCount+1
+  if(unknownMaps(next).length)return {
+   next:chapterStart(next),cycle:min(cycleCount,cycle+(next<=j?1:0))
+  }
+ }
+ return null
+}
 function discovered(group,id){
  if(group===4){
   // Partial or older saves can retain a recipe without its two schools.

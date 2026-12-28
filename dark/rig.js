@@ -47,7 +47,7 @@ const heroIndex=id=>id>=99?id-93:id-73
 const bossMagnification=1.30
 const bossSize=e=>e.boss?bossMagnification*(e.ascended?1.13:1):1
 const bossArtScale=e=>1.18*bossSize(e)
-const aimHeight=e=>e.boss?35*bossSize(e):19
+const aimHeight=e=>e.boss?35*bossSize(e):e.giant?30:19
 function insideEnemy(e,p){
  const scale=bossSize(e)
  if(e.id===72){

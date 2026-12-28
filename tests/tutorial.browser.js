@@ -64,7 +64,7 @@ async function run() {
       await tap('#guideKey')
       await tap('#guideTopics button:last-of-type')
       // Walk from the field into the menu and back without activating a control.
-      for (const selector of ['#pMenu', '#blessing', '#relic', '#training', '#infinity', '#pAuto',
+      for (const selector of ['#pMenu', '#blessing', '#relic', '#training', '#journey', '#pAuto',
         width === 1280 ? '#shop .stageBrief summary' : '#pMenu']) {
         const clear = await page.evaluate(selector => {
           const target = document.querySelector(selector).getBoundingClientRect()

@@ -16,9 +16,9 @@ async function run() {
     const ready = () => page.waitForSelector('#loading', { state: 'hidden', timeout: 45000 })
     await ready()
     await page.evaluate(() => {
-      window.encounter = (id,endless=false) => {
+      window.encounter = (id,cycle=1) => {
         const n = (id-60)*5
-        setup(n,endless,n)
+        setup(n,cycle,n)
         switchView(true)
         state='live'
         run.gift=1
@@ -75,11 +75,14 @@ async function run() {
     }))
     await page.emulateMedia({reducedMotion:'no-preference'})
     assert.ok(await page.evaluate(() => {
-      const boss=encounter(61,true)
-      spawn(2)
+      const boss=encounter(61,2)
+      const guard=spawn(2)
+      if(guard.boss||!guard.giant||guard.max!==Math.round(boss.max/3))return false
+      perish(guard)
+      if(state!=='live'||bossArt.finishing())return false
       perish(boss)
       gameFrame(.08)
-      return state==='live' && !$('outcome').open && !bossArt.finishing()
+      return state==='won' && !$('outcome').open && bossArt.finishing() && !run.unlocked.length
     }))
     // Compare the three adjacent relics at the frame of a real attack.
     const intervals=await page.evaluate(() => {
@@ -94,7 +97,7 @@ async function run() {
     })
     assert.deepEqual(intervals,[[100,82,1],[84,100,1],[100,100,1]])
     await page.evaluate(() => {
-      setup(60,false,60)
+      setup(60)
       switchView(false)
       catalog(0,75)
       for(const id of groupIds(0)){
@@ -103,7 +106,7 @@ async function run() {
       }
     })
     assert.deepEqual(errors,[])
-    console.log('Boss sequences, saves, skip, reduced motion, endless, relics and hero attacks passed.')
+    console.log('Boss sequences, saves, skip, reduced motion, return waves, relics and hero attacks passed.')
   } finally {
     await browser.close()
   }

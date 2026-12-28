@@ -1,5 +1,5 @@
 // Presentation clock only. A campaign victory is already committed before
-// the last shot begins. An endless defeat never interrupts the next pack.
+// the last shot begins.
 const bossArt=(()=>{
  let scene=null
  function reset(){scene=null}
@@ -9,7 +9,6 @@ const bossArt=(()=>{
  }
  function fall(e){
   reset()
-  if(run.endless&&!reducedMotion())scene={e,age:0,slain:true,duration:1}
  }
  function finish(e,done){
   if(reducedMotion())return done()
@@ -26,7 +25,7 @@ const bossArt=(()=>{
   if(!scene)return
   const f=scene
   f.age+=dt
-  if(f.age>=f.duration||reducedMotion()||!f.done&&!f.slain&&f.e.hp<=0){
+  if(f.age>=f.duration||reducedMotion()||!f.done&&f.e.hp<=0){
    if(!skip())reset()
   }else if(f.done&&f.age-dt<.47&&f.age>=.47)sound.cue('shield',480,.82,.68)
  }
@@ -70,14 +69,14 @@ const bossArt=(()=>{
  }
  function ground(){
   if(!scene||scene.done)return
-  const {e,age,awake,slain}=scene,col=forms[e.id-61][2],z=mobile.projection
-  const p=sat(age/(slain?1:1.48)),bloom=1-(1-p)**4
+  const {e,age,awake}=scene,col=forms[e.id-61][2],z=mobile.projection
+  const p=sat(age/1.48),bloom=1-(1-p)**4
   if(p===1)return
   begin(e.x,e.y-aimHeight(e)/z,0,1,1/z)
   c.globalAlpha*=sat(age*8)*sat((1-p)*2.3)
   halo(0,0,148,col,.36)
   seal(e.id,age,(awake?125:97)*bloom,col)
-  if(awake||slain)debris(24,p,145,col)
+  if(awake)debris(24,p,145,col)
   begin(0,aimHeight(e)-1,0,1,.29)
   el(0,0,140*bloom,140*bloom,null,col,4*(1-p));end()
   for(let i=-3;i<=3;i++){
@@ -213,7 +212,7 @@ const bossArt=(()=>{
  function overlay(){
   if(!scene)return
   if(scene.done)finale(scene)
-  else if(!scene.slain&&scene.e.hp>0)panel(scene)
+  else if(scene.e.hp>0)panel(scene)
  }
  return {reset,enter,advance,fall,finish,finishing,skip,ground,overlay,seal,binding}
 })()

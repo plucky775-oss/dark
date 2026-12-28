@@ -190,7 +190,7 @@ const chronicle=(()=>{
   '빛의 영웅들과 푸른 결정을 사수하고 공허왕의 왕관을 깨뜨려 열두 땅에 새벽을 되찾으세요.'
  ]
  const echo='푸른 결정이 지난 전투를 비춥니다. 길 위의 적은 그날의 잔상입니다. 구해 낸 수호자와 함께 맞서세요.'
- const reenacting=()=>run.endless||!!clears[chapterOf(stage.wave)*5]
+ const reenacting=()=>run.cycle>1||!!clears[chapterOf(stage.wave)*5]
  const briefing=()=>reenacting()?echo:missions[chapterOf(stage.wave)-1]
  function bossCaption(id){
   return reenacting()?'결정 속 잔상':id===72?'타락한 공허왕':'공허에 잠식된 수호자'
@@ -202,7 +202,7 @@ const chronicle=(()=>{
  // Use earned wave stars, even after starting a new campaign. Do not unlock by map roll.
  function accessible(j){
   if(j===0||clears[j*5])return books[j].length
-  const here=!run.endless&&chapterOf(stage.wave)===j
+  const here=chapterOf(stage.wave)===j
   if(clears[j*5-1]||(here&&stage.boss))return 2
   return j===1||here||clears[(j-1)*5]||chapterStars(j)?1:0
  }
@@ -301,7 +301,7 @@ const chronicle=(()=>{
  }
  $('archiveClose').onclick=()=>$('archive').close()
  $('readStory').onclick=$('storyShelf').onclick=()=>archive(0)
- $('chapterStory').onclick=()=>open(true,run.endless?chapterCount:chapterOf(stage.wave))
+ $('chapterStory').onclick=()=>open(true,chapterOf(stage.wave))
  $('epilogue').onclick=()=>open(true,chapterOf(stage.wave))
  picker.onchange=()=>location(0,Number(picker.value))
  $('skipStory').onclick=close
@@ -316,18 +316,19 @@ const chronicle=(()=>{
  function intro(){
   const hash=window.location.hash
   if(hash==='#story')return open(false)
-  if(hash==='#play'||run.continuing||stage.wave!==1)return
+  if(hash==='#play'||run.cycle>1||run.continuing||stage.wave!==1)return
   try{if(localStorage.getItem(key)==='1')return}catch{}
   open(false)
  }
  function result(won){
   const line=$('epilogue')
-  line.hidden=!won||run.endless||!stage.boss
+  line.hidden=!won||!stage.boss
   line.replaceChildren()
   if(line.hidden)return
   const link=document.createElement('span')
   link.textContent=stage.wave===waves.length?'결말 읽기　›':'이야기 읽기　›'
-  line.append(endings[chapterOf(stage.wave)-1],' ',link)
+  const ending=run.cycle>1?battleMap.map+'에 드리운 공허의 잔상이 사라졌다.':endings[chapterOf(stage.wave)-1]
+  line.append(ending,' ',link)
  }
  function heart(x,y,s,t){
   begin(x,y,0,s)

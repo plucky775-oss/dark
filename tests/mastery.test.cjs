@@ -21,7 +21,7 @@ function load(saved) {
     localStorage:{getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)},
     clears:JSON.parse(saved.get('dark-defense-stars')),state:'ready',clock:0,blastAim:null,
     sound:{cue(){}},hud(){},shop(){},message(){},refreshChapter(){},newOrders:()=>({}),
-    groupIds:()=>[],planIncidents(){},queue:[],spawned:0
+    groupIds:()=>[],planIncidents(){},planRift(){},queue:[],spawned:0
   })
   const play = code => vm.runInContext(code,game)
   for (const file of ['campaign','rig','arsenals','campaignPlay','routes','advancement','progression','fire']) {
@@ -29,7 +29,7 @@ function load(saved) {
     vm.runInContext(fs.readFileSync(name,'utf8'),game,{filename:name})
     if (file==='campaign') play('const waves=DATA.waves')
   }
-  play('let stage=waves[0],lanes=roadsFor(stage); initRun(false); loadTraining()')
+  play('let stage=waves[0],lanes=roadsFor(stage); initRun(1); loadTraining()')
   return play
 }
 
@@ -98,11 +98,11 @@ test('The former 5-rank mastery keeps spent and unspent embers without granting 
   assert.equal(load(saved)('hammerRank()'),3)
 })
 
-test('Endless points can actually buy advanced ranks before forging unlocks',()=>{
+test('Return waves fund advanced ranks before forging unlocks',()=>{
   const saved=savedGame()
   const play=load(saved)
-  assert.equal(play('stage=waves[59];run.endless=true;newDepth();freePoints()'),31)
-  assert.equal(play('study(1,3);freePoints()'),1)
+  assert.equal(play('stage=waves[0];run.cycle=2;recordVictory(1);freePoints()'),36)
+  assert.equal(play('study(1,3);freePoints()'),6)
   assert.equal(load(saved)('training.levels[1]'),8)
   assert.equal(play('embers()'),0)
 })
@@ -123,16 +123,16 @@ test('A 49-point balance rolls over once, carrying the remainder and each new st
   assert.equal(load(saved)('forgePoints()'),54)
 })
 
-test('Every successful endless defense grants one point after mastery, including repeat runs',()=>{
+test('Return waves pay five extra points on victory, preserving legacy records',()=>{
   const saved = finishedGame(19)
   const play = load(saved)
-  play('stage=waves[59];run.endless=true;collection.best=90;newDepth()')
+  play('stage=waves[1];run.cycle=2;collection.best=90;recordVictory(1)')
   assert.equal(play('embers()'),1)
-  assert.equal(play('run.earned'),1)
+  assert.equal(play('run.earned'),6)
   assert.equal(play('collection.best'),90)
-  assert.equal(play('grantEffort();forgePoints()'),50)
-  assert.equal(load(saved)('forgePoints()'),50)
-  assert.equal(load(savedGame([0,0,0,0,0,0]))('run.endless=true;newDepth();training.repeat'),0)
+  assert.equal(play('grantEffort();forgePoints()'),55)
+  assert.equal(load(saved)('forgePoints()'),55)
+  assert.equal(load(savedGame([0,0,0,0,0,0]))('run.cycle=2;recordVictory(1);training.repeat'),0)
 })
 
 test('Hammer ranks consume 1, 2, 3, 4 embers and persist through resets and reloads',()=>{
@@ -174,13 +174,14 @@ test('Hammer applies once to mechanical hits and display only when equipped',()=
   assert.equal(play('shownShotPower({id:79,lvl:1})'),8)
 })
 
-test('All terrains supply valid lanes to the final roster and rotating endless boss',()=>{
+test('All 60 terrains keep their party limits and boss lanes on the second tour',()=>{
   const play=load(savedGame())
-  assert.equal(play(`stage=waves[59];initRun(true);waves.every(w=>{
+  assert.equal(play(`initRun(2);waves.every(w=>{
+    stage=waves[chapterOf(w.wave)*5-1]
     lanes=roadsFor(w);queue=[];makeAssault(5,0)
     if(heroLimit(w)!==Math.max(2,lanes.length))return false
     return queue.every(e=>!!lanes[e.lane]) && lanes.every(l=>queue.some(e=>e.lane===l.index))
-      && queue.filter(e=>e.id===61).length===1
+      && queue.filter(e=>e.id===60+chapterOf(w.wave)).length===1 && queue.every((q,i)=>!i||q.at>=queue[i-1].at)
   })`),true)
 })
 
@@ -205,19 +206,41 @@ test('The last regions share wave boundaries, preserve boss HP and taper the esc
   }
 })
 
-test('Endless growth starts at the fifth assault, slows at 20 and 35 and ignores player levels',()=>{
+test('Exactly five tours discover the 60 terrains and boss health rises across every wrap',()=>{
   const play=load(savedGame())
-  play('const sat=x=>min(1,max(0,x));run.endless=true')
-  for(let r=1;r<=5;r++)assert.ok(play('strength('+r+',false)===openingStrength(60,'+r+')'))
-  for(const boss of [true,false]){
-    const values=Array.from({length:61},(_,i)=>play('strength('+(i+5)+','+boss+')'))
-    for(let i=1;i<values.length;i++){
-      const ratio=values[i]/values[i-1]
-      const growth=i<=15?(boss?1.12:1.135):i<=30?1.095:1.075
-      assert.ok(Math.abs(ratio-growth)<1e-9)
+  const rows=play(`let route={next:1,cycle:1},toured=[]
+    while(route&&toured.length<61){
+     const j=chapterOf(route.next)
+     const w=unknownMaps(j)[0]
+     discoveries.add('maps',w.wave)
+     run.cycle=route.cycle;stage=waves[route.next-1]
+     toured.push([run.cycle,j,w.wave,bossHealth(j,run.cycle),giantHealth()])
+     route=nextStop(j*5,run.cycle)
     }
-    play('training.levels.fill(30);training.hammer=4')
-    assert.equal(play('strength(30,'+boss+')'),values[25])
-    play('training.levels.fill(5);training.hammer=0')
-  }
+    toured`)
+  assert.equal(rows.length,60)
+  assert.equal(new Set(rows.map(r=>r[2])).size,60)
+  rows.forEach(([cycle,j,map,hp,giant],i)=>{
+    assert.equal(cycle,1+Math.floor(i/12))
+    assert.equal(j,1+i%12)
+    assert.equal(j,Math.ceil(map/5))
+    if(i)assert.ok(hp>rows[i-1][3])
+    if(cycle>1)assert.equal(giant,Math.round(hp/3))
+  })
+  assert.equal(play('route'),null)
+})
+
+test('Former map selections skip exhausted regions without losing any hidden maps',()=>{
+ const play=load(savedGame())
+ play("for(const w of waves)if(![9,10,56].includes(w.wave))discoveries.add('maps',w.wave)")
+ assert.equal(play("nextStop(60,1).next"),6)
+ assert.equal(play("discoveries.add('maps',10);nextStop(10,2).next"),56)
+ assert.equal(play("discoveries.add('maps',56);nextStop(60,2).cycle"),3)
+ assert.equal(play("discoveries.add('maps',9);nextStop(10,3)"),null)
+})
+
+test('Optional post-conquest replay stays at max difficulty for exactly 12 stages',()=>{
+ const play=load(savedGame(base,20))
+ assert.equal(play('let dest={next:1,cycle:5,replay:true},visits=0; while(dest&&dest.replay&&dest.cycle===5&&visits<13){visits++;dest=nextStop(dest.next+4,dest.cycle,dest.replay)};visits'),12)
+ assert.equal(play('dest'),null)
 })
