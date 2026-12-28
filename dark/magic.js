@@ -4,7 +4,7 @@ const motifs=['',
  'leaf','speed','guard','bloom','vine','rock','wheel','burrow','wings','speed',
  'shell','spike','bubble','tide','shell','mist','ink','lantern','ghost','speed',
  'fire','fire','egg','torch','magma','gear','blast','shield','gear','rock',
- 'bolt','bolt','wings','cloud','sting','hive','bell','gear','clock','clock',
+ 'bolt','bolt','levitate','cloud','sting','hive','bell','gear','clock','clock',
  'wind','wings','wind','kite','cut','feather','sun','sun','feather','guard',
  'ice','snow','claw','ice','ice','moon','mist','coin','shadow','void',
  'vine','shield','bubble','ink','magma','fire','bolt','clock','wind','sun','ice','void',
@@ -14,7 +14,7 @@ guardians.forEach((g,i)=>motifs[100+i]=motifs[g.boss])
 const hues={leaf:'#94f977',speed:'#ffde7a',guard:'#ffee85',bloom:'#d789fc',vine:'#a1ff65',rock:'#ffc477',
  wheel:'#ffb36b',burrow:'#d9a566',wings:'#b9cbff',shell:'#73ffaa',spike:'#ff8064',bubble:'#75edff',tide:'#42caff',
  mist:'#a4bbff',ink:'#9758f5',lantern:'#7affd4',ghost:'#75e6ff',fire:'#ff6c26',egg:'#ffb23b',torch:'#ffad32',
- magma:'#ff5319',gear:'#ffcf63',blast:'#ff873c',shield:'#95c7ff',bolt:'#c587ff',cloud:'#7d9eff',sting:'#c06aff',
+ magma:'#ff5319',gear:'#ffcf63',blast:'#ff873c',shield:'#95c7ff',bolt:'#c587ff',levitate:'#6cbaff',cloud:'#7d9eff',sting:'#c06aff',
  hive:'#ffba38',bell:'#f4cb5e',clock:'#ffc05e',wind:'#73ffc8',kite:'#64eabf',cut:'#7bffa2',feather:'#fff0c0',
  sun:'#ffdf6c',ice:'#94e5ff',snow:'#c7faff',claw:'#c3dcff',moon:'#cb97ff',coin:'#ffdf59',shadow:'#d897ff',void:'#ba71fc'}
 function magicColor(id){return isTower(id)?tcols[id-79]:id>=73?hcols[heroIndex(id)]:id>60?soul(id):hues[motifs[id]]}
@@ -79,6 +79,11 @@ function spellArt(b,preview=false){
   for(let k=0;k<3;k++){
    let dx=sin(k*11)*24,h=-p*54-k*8
    ln(cream,2.4,dx-4,h,dx+4,h);ln('#87ffac',2.4,dx,h-4,dx,h+4)
+  }
+ }else if(motif==='levitate'){
+  for(let k=0;k<6;k++){
+   const a=k*PI/3+p*.65
+   shock(0,0,r*q*cos(a),r*q*.34*sin(a),t+k,color)
   }
  }else if(motif==='bolt'){
   let count=id===76&&type!=='strike'?5:2
@@ -259,7 +264,7 @@ function statusArt(e,t){
   el(0,-h,r*1.12,r*1.18,col+'29',col,1.32)
   glimmer(r,r*.84,t,col,5)
  }
- if(e.flying){
+ if(e.flying&&i!==33){
   for(let k of [-1,1]){
    begin(k*(r+2),-8,-k*.42,k*.8,.83)
    for(let j=0;j<3;j++)ln('#edfcffcb',1.6,0,j*4,9-2*j,j*4-3)

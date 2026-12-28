@@ -1,4 +1,5 @@
 // All distances are in world pixels. Timers use simulation seconds.
+const gargoyleLiftTime=4,gargoylePreviewTime=gargoyleLiftTime+1
 const powerNames=['',
  '새싹 행진','잎새 질주','도토리 방패','회복 포자','뿌리 결속',
  '돌가죽','가시 구르기','굴 파기','홍옥 비행','바위뿔 돌진',
@@ -6,7 +7,7 @@ const powerNames=['',
  '안개 장막','먹물 세례','유인등','갈고리 부활','피 냄새',
  '불씨 가속','화상 흡수','잿불 부화','횃불 행진','용암 갑주',
  '톱니 분열','시한 폭발','삼중 방패','긴급 수리','성벽 분쇄',
- '전류 가속','전광 탈출','폭풍 비행','차단 구름','봉쇄 침',
+ '전류 가속','전광 탈출','뇌전 부양','차단 구름','봉쇄 침',
  '벌떼 비행','정화의 종','태엽 질주','시간 간섭','시간 역행',
  '역풍','날개 질주','잔상 회피','하늘 연','바위 절단',
  '활공','햇무리 방패','햇살 기도','천마 비상','수호의 맹세',
@@ -294,7 +295,7 @@ function auras(){
 }
 function airborne(e){
  let i=e.id
- return !!(e.wing||ids(i,9,36,43,44)||i===33&&e.t<4||i===42&&e.t<5||
+ return !!(e.wing||ids(i,9,36,43,44)||i===33&&e.t<gargoyleLiftTime||i===42&&e.t<5||
   i===46&&e.first||i===49&&e.hp<=e.max*.5||i===56&&e.d<roadOf(e).length*.3||i===67&&e.t%13<5)
 }
 function activeMob(e){

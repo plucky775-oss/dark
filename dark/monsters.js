@@ -31,7 +31,7 @@ function cadence(i){
 function monsterScale(i){
  if(i===72)return 4.32
  if(ids(i,1,52,22))return 5.6
- if(ids(i,9,23,33,36,42,43,44,46,49,56,67,68,70))return 4.45
+ if(ids(i,9,23,36,42,43,44,46,49,56,67,68,70))return 4.45
  if(ids(i,61,62,63,64,65,66,69,71,40,48,60))return 4.85
  return 5.15
 }
@@ -546,18 +546,89 @@ function crawler({i,t,p,m,b,w,a,col,near}){
  if(queen&&a>.1){halo(0,-17,30,col,a);star(0,-17,9*a,cream,t)}
  end()
 }
+// The cloud always carries the gargoyle. Only the high, charged glide can
+// cross barriers. The gallery adds a short wind-up before the spawn clock.
+function gargoyleMotion(e,u,t){
+ const age=e?e.t:u*gargoylePreviewTime-.32
+ const charge=e?.wing?1:(e?1:stepEase(age/.36))*stepEase((gargoyleLiftTime-age)/.55)
+ const height=18+9*charge+1.4*sin(2.3*t)+.5*sin(3.8*t)
+ return {charge,height}
+}
+function thunderGargoyle({t,m,u,e,near}){
+ const {charge,height}=gargoyleMotion(e,u,t)
+ const blue=magicColor(33),art=sheets.thunderGargoyle
+ const drift=sin(t*1.75),pulse=.5+.5*sin(5*t)
+ // The sheet has a waist-up figure and a bank of storm clouds below it.
+ // The wake follows the direction of travel, not the walking animation.
+ function cloud(x,y,w){
+  const h=w*392/1199
+  c.drawImage(art,0,920,1199,392,x-w/2,y-h/2,w,h)
+ }
+ if(charge>0){
+  begin(0,0,0,1,.26)
+  halo(0,0,34,blue,charge*(.42+.16*pulse));end()
+ }
+ begin(0,-height)
+ if(near&&m>.01){
+  for(let j=0;j<2;j++){
+   const q=(t*.58+j*.5)%1
+   begin();c.globalAlpha*=m*.56*sin(PI*q)
+   cloud(-18-31*q,2+3*sin(5*q+j),46-14*q)
+   end()
+  }
+ }
+ cloud(-3-4*m+1.8*drift,0,84)
+ // Move the whole torso with its outstretched hands as a single rigid
+ // layer. The mist in front and behind overlaps the bottom of the chest.
+ begin(2*m+.8*drift,.9*sin(2.3*t-.9),.035*m+.018*sin(2*t))
+ const scale=76/1199
+ begin(0,-53,0,scale)
+ c.drawImage(art,0,0,1199,900,-599.5,0,1199,900)
+ begin();c.globalCompositeOperation='lighter'
+ halo(93,284,45,blue,.23+.24*pulse+.3*charge)
+ halo(-372,291,131,blue,.13+.15*pulse+.23*charge)
+ if(charge>0){
+  // The spark hovers in the space between the raised thumb and fingers.
+  c.globalAlpha*=charge
+  halo(437,339,116,blue,.48+.21*pulse)
+  star(437,339,16+9*pulse,'#c7faff',t)
+  if(near){
+   begin(437,339,0,5)
+   c.globalAlpha*=.5+.31*cos(t*12)
+   shock(-16,0,0,0,t,blue)
+   shock(0,0,14,-12,t+.35,blue)
+   end()
+  }
+ }
+ end();end();end()
+ begin();c.globalAlpha*=.89
+ cloud(1-3*sin(t*1.47),6+.65*sin(t*2),37)
+ end()
+ if(charge>0){
+  begin();c.globalCompositeOperation='lighter'
+  halo(2+11*drift,5,16,blue,charge*(.27+.24*pulse))
+  if(near){
+   begin(11*drift,4,0,.43)
+   c.globalAlpha*=charge*(.17+.52*pulse)
+   shock(-29,5,24,-6,t,blue)
+   end()
+  }
+  end()
+ }
+ end()
+}
 // The long toe of each bird faces the direction of travel. Feet tuck
 // on the upstroke and reach forward when striking.
 const flyingFeet={
  // tile, spacing, attachment height, width, length
-  9:[68,6,12,10,18],23:[69,6,13,10,18],33:[43,7,10,13,17],
+  9:[68,6,12,10,18],23:[69,6,13,10,18],
  36:[73,4, 7, 6,15],43:[74,4, 8, 6,13],46:[70,7,12,12,18],
  56:[71,6,12,10,18],68:[72,8,16,13,21]
 }
 function flightClaws(i,side,q,m,w,a){
  const [tile,spread,y,width,height]=flyingFeet[i]
  const flex=sin(q-.68+side*.28)
- begin(side*spread,y+flex-2*w,.13*flex+.24*m-.42*a+.14*side,tile===43?1:-1,1)
+ begin(side*spread,y+flex-2*w,.13*flex+.24*m-.42*a+.14*side,-1,1)
  monsterPart(tile,-width*.5,-2,width,height+3*a)
  end()
 }
@@ -590,7 +661,7 @@ function fly({i,t,p,m,w,a,b,col,u,near,e,guardian}){
   pinion(n,k,k*11,kite?-12:0,angle,size)
   if(owl&&guardian)guardianTalons(k,q,m,w,a)
   else if(flyingFeet[i])flightClaws(i,k,q,m,w,a)
-  if(ray||i===33)if(w+a>.07||ray&&(!e||e.t%13<5))shock(k*15,-3,k*(48+5*cos(q)),-19-21*sin(q),t,col)
+  if(ray&&(w+a>.07||!e||e.t%13<5))shock(k*15,-3,k*(48+5*cos(q)),-19-21*sin(q),t,col)
  }
  if(i===23)for(let j=-2;j<=2;j++)flame(-10+j*3,16,t+.16*j,.49)
  begin(0,0,-.044*sin(q-.56))
@@ -692,7 +763,7 @@ function oddity({i,t,p,m,w,a,u,b,col,near}){
   }
  }
  if(sun)sunDial(-t*.4,0,0,31,col,16)
- if(i===12||i===18)pinion(4,-1,-12,3,-.95+.35*sin(t*9),24)
+ if(i===18)pinion(4,-1,-12,3,-.95+.35*sin(t*9),24)
  if(box){
   let hinge=.045+.07*(1+sin(t*4))+.44*w-.04*a
   for(let k of [0,1]){
@@ -731,6 +802,7 @@ function monster(i,t,p,m,w,a,u,e,guardian=false){
  if(i===8&&e?.hidden){c.beginPath();c.rect(-95,-100,190,103);c.clip();c.translate(0,59*e.hidden)}
  if(i===16&&e?.t<3)c.globalAlpha*=.51
  if(i===72)nox(pose)
+ else if(i===33)thunderGargoyle(pose)
  else if(walkerArt[i])sentinel(pose)
  else if(animalLegs[i])beast(pose)
  else if(shellLegs[i])crawler(pose)
@@ -739,7 +811,7 @@ function monster(i,t,p,m,w,a,u,e,guardian=false){
  else if(flyingFeet[i]||i===44||i===67)fly(pose)
  else oddity(pose)
  end()
- if(!near&&!a&&!w)return
+ if(i===33||!near&&!a&&!w)return
  begin()
  c.globalCompositeOperation='lighter'
  if(near){
