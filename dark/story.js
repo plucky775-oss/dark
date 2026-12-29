@@ -208,6 +208,7 @@ const chronicle=(()=>{
  }
  function location(index,j=book){
   if(!books[j]||index<0||index>=accessible(j))return
+  lighting.transition(art.canvas)
   book=j;page=index;age=0
   const pages=books[j],count=accessible(j)
   const [n,title,line1,line2]=pages[index]

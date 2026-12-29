@@ -120,8 +120,11 @@ const fusionBook=(()=>{
   if(mode===2)shot=p<1.2?p/1.2:-1
   const firing=mode===2||mode===3
   const scale=firing?4.06:4.9
-  begin(firing?325:500,486,0,scale)
-  device(u,t,level,shot)
+  const x=firing?325:500
+  lighting.exhibit(x,486,t,col,()=>{
+   begin(x,486,0,scale);device(u,t,level,shot);end()
+  })
+  begin(x,486,0,scale)
   if(mode===1){
    if(step(1.62)){sound.cue('up',480);sound.cue('build',480)}
    if(p<2.24)levelBurst(0,0,(p-1.62)/.62,col)

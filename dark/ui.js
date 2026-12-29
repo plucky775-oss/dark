@@ -155,6 +155,7 @@ function unknownUnit(id){
 }
 let galleryLocked=false
 function choose(id){
+ if(!active&&!touring&&stage)lighting.transition(ctx.canvas,!galleryLocked&&discovered(group,id))
  sound.stop()
  if(group!==3)growing=false
  if(growing)displayLevel=1
@@ -298,6 +299,7 @@ function switchView(val){
  if(!stage)return
  touring=false;$('switch').disabled=false;$('atlas').hidden=true;$('world').classList.remove('sel')
  if(!val)catalog(group,selected)
+ lighting.transition(val?board:ctx.canvas)
  active=val;$('guideKey').hidden=!val;mobile.view();$('battle').hidden=!val;$('gallery').hidden=val;$('show').classList.toggle('sel',!val);$('fight').classList.toggle('sel',val);$('switch').hidden=val}
 $('show').onclick=()=>switchView(false);$('fight').onclick=()=>switchView(true);$('switch').onclick=()=>switchView(true)
 window.addEventListener('keydown',e=>{if($('story').open||$('archive').open||$('council').open||e.target.closest('#soundBox')||active||e.altKey||e.ctrlKey||!stage||e.target.tagName==='SELECT')return;if(touring)return atlasKeys(e);if(e.key=='ArrowRight')cycle(1);if(e.key=='ArrowLeft')cycle(-1);if(e.code=='Space'&&e.target.tagName!='BUTTON'){if(!paused)sound.stop();paused=!paused;controls();e.preventDefault()}})
@@ -315,8 +317,7 @@ function drawScene(dt){
  if(galleryLocked)return
  c=ctx;c.setTransform(1.5,0,0,1.5,0,0);c.lineCap=c.lineJoin='round'
  // Frame the taller king with his feet on the same point of the dais.
- if(selected===72&&group===2)c.drawImage(court,-50,0,1100,734)
- else c.drawImage(court,0,0,1000,667)
+ lighting.courtLight(selected===72&&group===2,time)
  time+=dt;let id=selected,clock=time%(id===33?3.6+gargoylePreviewTime:6.6)
  if(group===4)return fusionBook.draw(time,dt,mode)
  if(isTower(id)){
@@ -334,11 +335,14 @@ function drawScene(dt){
   if(!mode&&clock>6.25)pos=sat((6.6-clock)/.35)
   let x=497-129*pos
   for(let k=0;k<35;k++)el((167*k+12*sin(k+time))%1000,620-(122*k+25*time)%620,1.5,1.9,'#fada7980',null)
-  begin(x,509,0,4.35)
-  shadow(0,1,32,.69)
-  demonstration(i,displayLevel,time,m,fired,106,dt)
-  if(forgeTime<.62)levelBurst(0,0,forgeTime/.62,tcols[i])
-  end();return
+  lighting.exhibit(x,490,time,tcols[i],()=>{
+   begin(x,490,0,4.35)
+   shadow(0,1,32,lighting.enabled?.13:.53)
+   demonstration(i,displayLevel,time,m,fired,106,dt)
+   if(forgeTime<.62)levelBurst(0,0,forgeTime/.62,tcols[i])
+   end()
+  })
+  return
  }
  if(mode===4&&isHero(id)&&sheets.heroes.naturalWidth){
   const n=id-73
@@ -360,7 +364,8 @@ function drawScene(dt){
   bossArt.seal(id,reducedMotion()?0:p,232+zoom*140,color);end()
   begin(x,id===72?564:508,0,id===72?size:3.73)
   ascendedArt({id,x:0,y:0},time,p);end()
-  unit(id,x,id===72?564:516,size,time,phase,0,trigger,1,-.35,3,0,id===72?{phase:2}:null)
+  lighting.exhibit(x,id===72?564:516,time,color,()=>
+   unit(id,x,id===72?564:516,size,time,phase,0,trigger,1,-.35,3,0,id===72?{phase:2}:null,lighting.enabled?.12:.58))
   if(p>.64&&p<2.56){
    const q=(p-.64)/1.92
    spellArt({id,scale:2.15,x,y:id===72?522:463,sx:x,sy:320,life:1-q,span:1,type:''},true)
@@ -382,7 +387,7 @@ function drawScene(dt){
  if(gait&&walk>.999)walk=1
  const tempo=gait?PI*gait.rate:(id<73?cadence(id):7.3)*(1+id%5*.035)
  phase+=dt*tempo*walk
- let x=(id==75||id==78?448:492)+(gait?0:walk*14*sin(time*1.75)),y=id===72?564:isHero(id)?518:513
+ let x=(id==75||id==78?448:492)+(gait?0:walk*14*sin(time*1.75)),y=id===72?550:493
  let s=id>=73?(id===73?4.72:id===99?4.27:id>=100?5.1:4.31):monsterScale(id)
  for(let j=0;j<68;j++){
  let h=(j*239+time*(26+j%19))%639,px=(j*83+13*sin(time+j))%1000
@@ -390,7 +395,8 @@ function drawScene(dt){
  }c.globalAlpha=1
  let color=info(id)[5]
  halo(x,y-86,200,color,.16)
- unit(id,x,y,s,time,phase,walk,trigger,1,-.4+.38*walk*sin(time*3),3)
+ lighting.exhibit(x,y,time,color,()=>
+  unit(id,x,y,s,time,phase,walk,trigger,1,-.4+.38*walk*sin(time*3),3,0,null,lighting.enabled?.12:.58),id>=61||ids(id,3,8,19,26,27,28,34,35,36,37,38,39,40,47))
  if(basic&&isHero(id))heroArt.gallery(id,x,y,s,trigger,time)
  if(motion===3&&action>=.32&&action-dt<.32){
   if(basic)sound.previewAttack(id,Math.floor(time/period)%3)

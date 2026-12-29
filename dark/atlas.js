@@ -63,6 +63,7 @@ function visit(n){
  const known=discoveries.has('maps',n)
  if(panorama?.j!==j)landList(j)
  if(panorama?.n!==n){
+  lighting.transition(vistaCtx.canvas,known&&!!panorama&&!panorama.shade)
   panorama=!known?{n,j,w:waves[n-1],shade:shadedLand(n)}:battleMap.wave===n?bg:buildLand(waves[n-1])
   atlasClock=battleMap.wave===n?fieldTime:0
  }

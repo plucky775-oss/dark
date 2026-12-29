@@ -202,6 +202,7 @@ function setup(n,cycle=1,mapId=n,saved=null,replay=saved?.replay===true){
  sound.stop()
  handImpact=handAim=blastAim=null;tickDebt=0;serial=0;bursts=[];cursor=anchor=quickUnit=castHero=fusion=null
  resetBoardUI();bossArt.reset();combatArt.reset();ultimateArt.reset();fieldGuide.reset()
+ if(active)lighting.transition(board,!!bg)
  stage=waves[n-1];battleMap=waves[mapId-1];bg=buildLand(battleMap);fieldTime=0
  lanes=roadsFor(battleMap);mapCells()
  foes=[];allies=[];shots=[];fields=[];coins=startingGold(stage,cycle,lanes.length);hp=10;state='ready';clock=spawned=0;queue=[];choice=79;focus=mark=null
@@ -548,7 +549,7 @@ $('restart').onclick=()=>{
 }
 function effect(o,col,r){shots.push({x:o.x,y:o.y,color:col,r,life:.44,span:.44})}
 function battleDialogOpen(){
- return mobile.menuOpen||actionDialog.open||$('council').open||$('guide').open||$('archive').open||$('story').open
+ return mobile.menuOpen||actionDialog.open||!$('soundPanel').hidden||$('council').open||$('guide').open||$('archive').open||$('story').open
 }
 function tick(dt){
  if(state!=='live'||battleDialogOpen())return
@@ -618,6 +619,7 @@ function paintField(){
  c=bc;c.setTransform(1.6,0,0,1.6,0,0);c.lineJoin=c.lineCap='round'
  if(!bg)return
  drawLand(bg,fieldTime,true,allies)
+ lighting.battlefield()
  paintCells();drawIncident()
  drawBlastGround()
  if(focus&&!blastAim&&!handAim){el(focus.x,focus.y,range(focus),range(focus),'#b5ccff29','#ffecaa',1.6)}
@@ -652,6 +654,7 @@ function paintField(){
   c.translate(-u.x,-u.y)
  }
  if(u.veil>0||!enemy&&repairing(u)){begin();c.globalAlpha=.33}
+ if(enemy&&u.rush)lighting.rush(u,s,t,target)
  if(u.treasure)goblinArt(u)
  else unit(u.id,u.x,u.y,s,t,u.step,target,u.anim,u.face,u.ang,u.lvl,u.hit/.16||0,u)
  if(u.veil>0||!enemy&&repairing(u))end()
@@ -718,7 +721,7 @@ function paintField(){
 let glowTime=0
 function gameFrame(dt){
  if(mobile.menuOpen||actionDialog.open)return
- const unblocked=!$('council').open&&!$('guide').open
+ const unblocked=$('soundPanel').hidden&&!$('council').open&&!$('guide').open
  const playingNow=state==='live'&&unblocked
  if(playingNow||complete()&&unblocked){combatArt.advance(dt);ultimateArt.advance(dt);bossArt.advance(dt)}
  if(state==='ready'&&unblocked)fieldTime+=dt
