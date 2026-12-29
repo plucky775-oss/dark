@@ -476,6 +476,15 @@ function hero(id,t,p,move,wind,a,fast,u=-1){
   if(slash>.06){
    c.save()
    if(reverse)c.scale(-1,1)
+   if(lighting.high&&!reducedMotion()){
+    // Accumulate the blade's sweep around its grip, never across the body.
+    for(let j=1;j<=5;j++){
+     begin(0,0,-.085*j*slash)
+     c.globalAlpha*=slash*.24*(1-j/6)
+     sprite('relics',key,0,0,size*.81,size,256,370)
+     end()
+    }
+   }
    c.globalAlpha*=slash*.86
    c.globalCompositeOperation='lighter'
    for(let j=0;j<9;j++){

@@ -392,6 +392,7 @@ const ultimateArt=(()=>{
   begin()
   c.globalAlpha*=min(sat(f.age*9),sat((1.75-f.age)*1.55))
   c.fillStyle=still?'#08081924':'#08081958';c.fillRect(0,0,960,540)
+  lighting.impact(f.x,f.y,col,sin(PI*sat(f.age/1.4)))
   const a=still?0:f.age
   sigilAt(f.source,47,a,col)
   end()
@@ -462,7 +463,7 @@ const ultimateArt=(()=>{
    }
    end()
   }
-  unit(id,x,516,size,time,0,0,still?-1:p*.75,1,-.35,3)
+  lighting.exhibit(x,516,time,col,()=>unit(id,x,516,size,time,0,0,still?-1:p*.75,1,-.35,3,0,null,lighting.enabled?.12:.58))
   if(!still&&p>.44&&p<.95){
    const k=ramp(.44,.95,p)
    begin(0,0);c.globalAlpha*=sin(k*PI)

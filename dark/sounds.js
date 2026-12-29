@@ -88,7 +88,7 @@ const sound=(()=>{
  function refresh(){
   const silent=prefs.muted||!channels.some(id=>prefs[id])
   button.classList.toggle('silent',silent)
-  button.title=silent?'소리 설정 · 음소거':'소리 설정'
+  button.title='화면 및 소리 설정'+(silent?' · 음소거':'')
   button.setAttribute('aria-label',button.title)
   el('mute').setAttribute('aria-pressed',prefs.muted)
   el('mute').textContent=prefs.muted?'음소거 해제':'전체 음소거'

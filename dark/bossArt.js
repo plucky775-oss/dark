@@ -67,6 +67,11 @@ const bossArt=(()=>{
    poly('#25174080',-w,0,3*w,0,0,w);end()
   }
  }
+ function focus(map){
+  if(!scene||scene.done)return
+  const {e,age}=scene
+  lighting.focus(map,e,forms[e.id-61][2],sat(age*5)*sat((1.55-age)*1.6))
+ }
  function ground(){
   if(!scene||scene.done)return
   const {e,age,awake}=scene,col=forms[e.id-61][2],z=mobile.projection
@@ -76,6 +81,14 @@ const bossArt=(()=>{
   c.globalAlpha*=sat(age*8)*sat((1-p)*2.3)
   halo(0,0,148,col,.36)
   seal(e.id,age,(awake?125:97)*bloom,col)
+  if(lighting.enabled&&age>.21){
+   const q=sat((age-.21)/.79),radius=191*(1-(1-q)**3)
+   begin(0,aimHeight(e),0,1,.38)
+   c.globalAlpha*=.74*(1-q)
+   el(0,0,radius,radius,null,col,9-8*q)
+   el(0,0,radius*.92,radius*.92,null,cream,2.2)
+   end()
+  }
   if(awake)debris(24,p,145,col)
   begin(0,aimHeight(e)-1,0,1,.29)
   el(0,0,140*bloom,140*bloom,null,col,4*(1-p));end()
@@ -212,7 +225,15 @@ const bossArt=(()=>{
  function overlay(){
   if(!scene)return
   if(scene.done)finale(scene)
-  else if(scene.e.hp>0)panel(scene)
+  else if(scene.e.hp>0){
+   if(lighting.enabled){
+    const {e,age}=scene,[dx,dy]=portraits[e.id-61],col=forms[e.id-61][2]
+    const size=e.id===72?noxFrame(e).y*enemyScale(e):enemyScale(e)/mobile.projection
+    const pulse=sin(PI*sat(age/1.25))
+    lighting.pool(e.x+e.face*dx*size,e.y-dy*size,33,18,col,.74*pulse)
+   }
+   panel(scene)
+  }
  }
- return {reset,enter,advance,fall,finish,finishing,skip,ground,overlay,seal,binding}
+ return {reset,enter,advance,fall,finish,finishing,skip,focus,ground,overlay,seal,binding}
 })()

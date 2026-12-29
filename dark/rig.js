@@ -88,12 +88,12 @@ function attackPose(id,u){
 function accentBeat(u,start,peak,finish){
  return u<peak?stepEase((u-start)/(peak-start)):1-stepEase((u-peak)/(finish-peak))
 }
-function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=null){
+function unit(id,x,y,size,t,p,m,attack=-1,face=1,ang=0,level=1,hit=0,stateData=null,shadowAlpha=.58){
  let u=attack,wind=u>=0&&u<.4?sin(PI*u/.4):0,a=u>=.28&&u<=1?pow(sin(PI*pow((u-.28)/.72,.58)),2):0
  const action=isHero(id)&&u>=0&&u<1&&!reducedMotion()
  if(action)[wind,a]=attackPose(id,u)
  begin(x,y,0,size)
- shadow(0,1,id>=73?24:30,.58)
+ if(shadowAlpha)shadow(0,1,id>=73?24:30,shadowAlpha)
  const impact=stateData&&(id<=72||isHero(id))&&combatArt.react(stateData,hit)
  if(isTower(id))tower(id,t,ang,level,u)
  else {

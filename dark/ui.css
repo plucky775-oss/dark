@@ -160,14 +160,21 @@ button:disabled{opacity:.53;cursor:default}
 #soundBox+#switch{margin-left:12px}
 #soundButton{display:grid;place-items:center;width:42px;height:42px;padding:0;color:#f4ce89;border:1px solid #655339;background:#211e20}
 #soundButton svg{width:22px;height:22px}
-#soundButton .quiet,#soundButton.silent .waves{display:none}
+#soundButton .quiet{display:none}
 #soundButton.silent{color:#a9b6cf;background:#171e2e;border-color:#344058}
 #soundButton.silent .quiet{display:block}
 #soundButton:hover,#soundButton[aria-expanded=true]{background:#41301d;color:#ffe5b2;border-color:#bc9152}
 #soundPanel{max-height:calc(100dvh - 95px);overflow-y:auto;position:absolute;right:0;top:calc(100% + 8px);width:min(315px,93vw);padding:16px 18px;color:#ede4d7;background:#111929;border:1px solid #96754b;border-radius:12px;box-shadow:0 13px 36px #000b;font-size:14px}
 #soundPanel b{font-size:17px;color:#ffe0a0}
 #soundPanel div{display:flex;align-items:center;justify-content:space-between}
-#soundPanel div:first-child{margin-bottom:8px}
+#graphics{padding-bottom:13px;margin-bottom:13px;border-bottom:1px solid #364158}
+#graphicsHint{display:block;min-height:2.9em;line-height:1.45;font-size:12px;color:#b9c6df;word-break:keep-all}
+#soundPanel #graphics>div{margin:10px 0 8px;padding:3px;gap:3px;background:#080e19;border:1px solid #35415a;border-radius:9px}
+#soundPanel #graphics button{flex:1;min-height:38px;border:1px solid transparent;background:transparent;font-weight:bold;color:#bbc8df}
+#soundPanel #graphics button:hover{background:#1d293e}
+#soundPanel #graphics button[aria-pressed=true]{color:#ffe2a4;background:linear-gradient(#4a3929,#322719);border-color:#be914d}
+#soundPanel>div:first-of-type{margin-bottom:8px}
+.stage .outgoing{position:absolute;inset:0;height:100%;width:100%;pointer-events:none}
 #soundPanel div:last-of-type{margin-top:10px;border-top:1px solid #30394a;padding-top:12px}
 #soundPanel button{border:1px solid #3c4a64;padding:8px 9px;background:#1b2639;color:#d7dfed;font-size:13px}
 #soundPanel #voiceTest{color:#9ce7ed;border-color:#327784;background:#14303c}

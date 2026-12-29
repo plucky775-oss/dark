@@ -126,7 +126,7 @@ function wildfire(x,y,t,s,col='#ff670e'){
 }
 function drift(map,t,flavor){
  const snow=flavor==='snow',ash=flavor==='ash',falling=snow||flavor==='petals'||flavor==='leaves',bubble=flavor==='bubbles'
- const count=snow?135:falling?44:ash?65:40
+ const count=Math.floor((snow?135:falling?44:ash?65:40)*(lighting.enabled?1:.5))
  let breeze=map.theme==='blizzard'?80:map.j===8?40:14
  begin()
  for(let i=0;i<count;i++){
@@ -195,9 +195,10 @@ function squall(t,heavy){
 }
 function lightning(x,y,xx,yy,t,phase){
  let u=(t+phase)%5.7
- if(u>.62)return
+ if(u>.62||reducedMotion())return
  begin()
  c.globalAlpha=(1-u/.62)**2*(.61+.39*cos(u*21))
+ lighting.thunder(xx,yy,c.globalAlpha)
  let prevX=x,prevY=y
  for(let j=1;j<=15;j++){
   let h=j/15,nx=x+(xx-x)*h+sin(j*132.53+Math.floor(u*7))*sin(h*PI)*17,ny=y+(yy-y)*h
@@ -381,7 +382,11 @@ function surfaceWeather(map,t){
 }
 function drawLand(map,t,routeVisible,units){
  c.drawImage(map.back,0,0,960,540)
+ const battle=units===allies
+ lighting.atmosphere(map,t)
+ lighting.water(map,t,battle)
  surfaceWeather(map,t)
+ if(battle)bossArt.focus(map)
  if(routeVisible)roadPulse(map,t,units)
 }
 
