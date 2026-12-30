@@ -199,6 +199,56 @@ const chronicle=(()=>{
  const colors=['#ffc56a','#6cf7ff','#ff7338','#e0a0ff','#7fffaf','#a3baff']
  const books=[opening,...chapters]
  let book=0,page=0,age=0,land=null,replay=false
+ const voice=sound.narration,listen=$('listenStory'),guide=$('listenGuide')
+ const clip=()=>String(book).padStart(2,'0')+'-'+(page+1)
+ // The bonus oath page belongs only to the current written edition.
+ const toAudio=i=>book===12&&i>=3?Math.max(2,i-1):i
+ const toText=i=>book===12&&i>=3?i+1:i
+ let audioBook=false,following=false,timerId
+ const pagesOpen=()=>accessible(book)-(audioBook&&book===12&&accessible(book)===6?1:0)
+ function paintSpeech(){
+  const story=voice.id===clip(),button=story?listen:guide
+  const pos=voice.current
+  const line=story&&['playing','paused'].includes(voice.status)?NARRATION[voice.id].starts.filter(t=>t<=pos).length-1:-1
+  for(const [i,p] of Array.from($('storyLines').children).entries())p.classList.toggle('spoken',line===i)
+  const part=voice.status==='ended'?1:voice.duration?pos/voice.duration:0
+  button.style.setProperty('--read',Math.min(1,part))
+ }
+ function showVoice(){
+  clearInterval(timerId)
+  for(const [btn,id,title] of [[listen,clip(),'이야기 듣기'],[guide,'guide','첫 전투 안내']]){
+   const phase=voice.id===id?voice.status:'idle'
+   btn.dataset.phase=phase
+   btn.textContent=({loading:'불러오는 중',playing:btn===guide?'안내 멈춤':'일시정지',paused:btn===guide?'안내 계속':'계속 듣기',ended:btn===guide?'안내 다시 듣기':'다시 듣기',error:'다시 시도'})[phase]||
+    (voice.muted?'소리 켜고 듣기':title)
+   btn.style.setProperty('--read',0)
+  }
+  guide.hidden=!(stage?.wave===1&&run?.cycle===1&&state==='ready'||sound.guiding)
+  $('menuGuide').textContent=voice.muted?'소리 켜고 첫 전투 안내 듣기':'첫 전투 안내 듣기'
+  $('guideAudio').textContent=voice.muted?'소리 켜고 첫 전투 안내 듣기':'첫 전투 안내 듣기 · 35초'
+  if(voice.status==='playing')timerId=setInterval(paintSpeech,100)
+  paintSpeech()
+ }
+ document.addEventListener('readingchange',showVoice)
+ showVoice()
+ function narrate(){
+  voice.listen(clip(),()=>{
+   if(!dialog.open||voice.id!==clip())return
+   if(page+1<pagesOpen())location(page+1,book,true)
+  })
+ }
+ listen.onclick=()=>{
+  following=!voice.playing
+  if(!audioBook){
+   audioBook=true
+   location(toAudio(page),book,true)
+  }else narrate()
+ }
+ $('writtenStory').onclick=()=>{
+  audioBook=following=false
+  location(toText(page),book,false)
+ }
+ guide.onclick=$('menuGuide').onclick=()=>voice.listen('guide')
  // Use earned wave stars, even after starting a new campaign. Do not unlock by map roll.
  function accessible(j){
   if(j===0||clears[j*5])return books[j].length
@@ -206,19 +256,23 @@ const chronicle=(()=>{
   if(clears[j*5-1]||(here&&stage.boss))return 2
   return j===1||here||clears[(j-1)*5]||chapterStars(j)?1:0
  }
- function location(index,j=book){
+ function location(index,j=book,continueAudio=voice.playing){
   if(!books[j]||index<0||index>=accessible(j))return
+  if(audioBook&&j===12&&index>=5)return
+  voice.stop()
   lighting.transition(art.canvas)
   book=j;page=index;age=0
-  const pages=books[j],count=accessible(j)
-  const [n,title,line1,line2]=pages[index]
+  const pages=books[j],count=pagesOpen()
+  const [n,title,line1,line2]=pages[audioBook?toText(index):index]
+  const recording=audioBook?NARRATION[clip()]:null
+  $('writtenStory').hidden=!audioBook
   const scene=waves[n-1]
   picker.value=String(j)
   if(land?.n!==n)land=buildLand(scene)
   const part=!j?'서막':index===0?'도착':index===1?'대치':index===2?'승리':'종장'
-  $('storyLocation').textContent=part+'　·　'+scene.map
-  $('storyTitle').textContent=title
-  $('storyLines').replaceChildren(...[line1,line2].map(line=>{
+  $('storyLocation').textContent=(audioBook?'낭독판 · ':'')+part+'　·　'+scene.map
+  $('storyTitle').textContent=recording?.title||title
+  $('storyLines').replaceChildren(...(recording?.lines||[line1,line2]).map(line=>{
    const p=document.createElement('p')
    for(const span of line.split(/(“[^”]+”)/)){
     if(span.startsWith('“')){
@@ -229,19 +283,22 @@ const chronicle=(()=>{
   }))
   $('prevStory').disabled=index===0
   $('nextStory').textContent=index<count-1?'다음　›':replay?'돌아가기':'전투 준비'
-  $('storySteps').replaceChildren(...pages.map((_,i)=>{
+  const length=pages.length-(audioBook&&book===12?1:0)
+  $('storySteps').replaceChildren(...pages.slice(0,length).map((_,i)=>{
    const dot=document.createElement('i')
    dot.className=i===index?'now':i>=count?'locked':''
    return dot
   }))
-  $('storySteps').setAttribute('aria-label',(index+1)+' / '+pages.length)
-  $('storyHint').textContent=count===pages.length?'':count===1?'WAVE 5에서 계속':'승리 후 계속'
+  $('storySteps').setAttribute('aria-label',(index+1)+' / '+length)
+  $('storyHint').textContent=count===length?'':count===1?'WAVE 5에서 계속':'승리 후 계속'
   dialog.scrollTop=0
   frame(0)
+  showVoice()
+  if(continueAudio)narrate()
  }
  function open(again,j=0,index=0){
   if(dialog.open||index<0||index>=accessible(j))return
-  replay=again
+  replay=again;audioBook=following=false
   sound.stop()
   $('skipStory').textContent=again?'닫기　×':'건너뛰기  »'
   $('storyBrand').hidden=again
@@ -256,14 +313,17 @@ const chronicle=(()=>{
   location(index,j)
   dialog.showModal()
  }
- function close(){
+ function close(completed=false){
+  const teach=completed&&!replay&&!book&&following&&voice.id===clip()&&!voice.muted&&stage.wave===1&&run.cycle===1&&state==='ready'
+  voice.stop()
   if(!book)try{localStorage.setItem(key,'1')}catch{}
   land=null;dialog.close()
+  if(teach)voice.listen('guide')
  }
  function next(){
-  if(page===accessible(book)-1)return close()
+  if(page===pagesOpen()-1)return close(true)
   location(page+1)
-  sound.cue(page===1?'shield':'up',480,.28,.82)
+  if(!voice.playing)sound.cue(page===1?'shield':'up',480,.28,.82)
  }
  function archive(region){
   const shelf=$('archive'),list=$('volumes')
@@ -305,7 +365,7 @@ const chronicle=(()=>{
  $('chapterStory').onclick=()=>open(true,chapterOf(stage.wave))
  $('epilogue').onclick=()=>open(true,chapterOf(stage.wave))
  picker.onchange=()=>location(0,Number(picker.value))
- $('skipStory').onclick=close
+ $('skipStory').onclick=()=>close()
  $('nextStory').onclick=next
  $('prevStory').onclick=()=>location(page-1)
  dialog.oncancel=e=>{e.preventDefault();close()}
@@ -460,7 +520,7 @@ const chronicle=(()=>{
   end()
  }
  function drawChapter(t){
-  const id=chapters[book-1][page][4],clash=page===1,last=book===12,light=zones[book-1][2]
+  const id=chapters[book-1][audioBook?toText(page):page][4],clash=page===1,last=book===12,light=zones[book-1][2]
   c.fillStyle=clash?'#1a061982':page===0?'#0b122361':'#0b0e2545'
   c.fillRect(0,0,960,540)
   if(last&&id===0){

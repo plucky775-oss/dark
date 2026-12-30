@@ -23,7 +23,7 @@ const mobile=(()=>{
    place('pTop','cash','hp','guideKey','soundBox','pMenu')
    $('pTop').prepend($('pMenu'))
    move(field,frame);move($('msg'),frame)
-   place('pStatus','king','incident','marked','huntPanel','signalPanel')
+   place('pStatus','king','incident','marked','huntPanel','signalPanel','listenGuide')
    move($('discovery'),frame)
    place('pRun','go','speed','gridMode','godHand','supportKey','supportDock')
    place('pModes','forge')

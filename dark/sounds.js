@@ -84,7 +84,7 @@ const sound=(()=>{
  }catch{}
  const Audio=window.AudioContext||window.webkitAudioContext
  const playing=new Set(),next=new Map(),variants=new Map()
- let ctx,master,effects,voices,announcer,duck,bank,loading,encoded,voiceEnd=0,preview=0,priority=0,invocationSerial=0
+ let ctx,master,effects,voices,announcer,duck,bed,bank,loading,encoded,voiceEnd=0,preview=0,priority=0,invocationSerial=0
  function refresh(){
   const silent=prefs.muted||!channels.some(id=>prefs[id])
   button.classList.toggle('silent',silent)
@@ -107,6 +107,7 @@ const sound=(()=>{
  }
  function save(){
   refresh()
+  readingChanged()
   try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}
  }
  // Preload bytes without starting an audio session or delaying the artwork.
@@ -129,7 +130,8 @@ const sound=(()=>{
     compressor.attack.value=.004;compressor.release.value=.18
     master=ctx.createGain();effects=ctx.createGain();voices=ctx.createGain();duck=ctx.createGain()
     scoreBus=ctx.createGain();scoreBus.connect(duck)
-    effects.connect(duck);duck.connect(compressor);voices.connect(compressor)
+    bed=ctx.createGain()
+    effects.connect(duck);duck.connect(bed);voices.connect(bed);bed.connect(compressor)
     announcer=ctx.createGain();announcer.connect(compressor)
     compressor.connect(master);master.connect(ctx.destination)
     refresh()
@@ -149,6 +151,89 @@ const sound=(()=>{
     encoded=null;note.textContent='소리를 불러오지 못했습니다. 소리 듣기를 다시 눌러 주세요.'
    }).finally(()=>{loading=null})
   }catch{note.textContent='소리를 켜지 못했습니다. 브라우저에서 소리를 허용해 주세요.'}
+ }
+ // One voice at a time. A paused clip retains only its own buffer. Both fetch
+ // and asynchronous decode may finish after a skip, even on the offline build.
+ let reading=null
+ function readingChanged(){document.dispatchEvent(new Event('readingchange'))}
+ function cancelReading(){
+  const r=reading
+  if(!r)return
+  reading=null
+  r.request.abort()
+  if(r.src){
+   r.src.onended=null;r.src.stop();r.src.disconnect()
+  }
+  if(ctx)bed.gain.setTargetAtTime(1,ctx.currentTime,.07)
+  readingChanged()
+ }
+ function playReading(r){
+  if(reading!==r)return
+  const src=ctx.createBufferSource()
+  src.buffer=r.buffer;src.connect(announcer)
+  src.onended=()=>{
+   if(reading!==r||r.src!==src)return
+   src.disconnect();r.src=null;r.status='ended'
+   bed.gain.setTargetAtTime(1,ctx.currentTime,.07)
+   readingChanged()
+   if(!document.hidden)r.done?.()
+  }
+  invocationSerial++
+  releaseHeroVoices(ctx.currentTime)
+  bed.gain.setTargetAtTime(.24,ctx.currentTime,.035)
+  r.src=src;r.status='playing';r.started=ctx.currentTime-r.offset
+  src.start(0,r.offset)
+  readingChanged()
+ }
+ async function read(id,done){
+  if(document.hidden||prefs.muted||!prefs.announcer)return
+  unlock()
+  if(reading?.id===id){
+   const r=reading
+   if(r.status==='playing'){
+    r.offset=ctx.currentTime-r.started
+    r.src.onended=null;r.src.stop();r.src.disconnect();r.src=null
+    r.status='paused';bed.gain.setTargetAtTime(1,ctx.currentTime,.07)
+    readingChanged()
+    return
+   }
+   if(r.status==='paused')return playReading(r)
+   if(r.status==='loading')return cancelReading()
+  }
+  cancelReading()
+  const r=reading={id,done,status:'loading',offset:0,request:new AbortController()}
+  readingChanged()
+  try{
+   if(!ctx)throw Error('No audio context')
+   const res=await fetch(NARRATION[id].src,{signal:r.request.signal})
+   if(!res.ok)throw Error('Narration '+res.status)
+   const data=await res.arrayBuffer()
+   if(reading!==r)return
+   r.buffer=await ctx.decodeAudioData(data)
+   if(reading!==r)return
+   if(ctx.state!=='running')await ctx.resume()
+   playReading(r)
+  }catch{
+   if(reading!==r)return
+   r.status='error';readingChanged()
+  }
+ }
+ const narration={
+  get muted(){return prefs.muted||!prefs.announcer},
+  get id(){return reading?.id},
+  get status(){return reading?.status},
+  get current(){return reading?.src?ctx.currentTime-reading.started:reading?.offset||0},
+  get duration(){return reading?.buffer?.duration||0},
+  get playing(){return reading?.status==='loading'||reading?.status==='playing'},
+  listen(id,done){
+   if(this.muted){
+    prefs.muted=false
+    if(!prefs.announcer)prefs.announcer=90
+    save()
+   }
+   read(id,done)
+  },
+  stop:cancelReading
  }
  // Each battlefield combines a regional orchestral theme with a local soundscape.
  // Only two source buffers and the special boss theme are needed at any time.
@@ -284,6 +369,7 @@ const sound=(()=>{
   }
  }
  function stop(){
+  cancelReading()
   silence(.065)
   preview++;invocationSerial++;priority=0
   if(!ctx)return
@@ -359,7 +445,7 @@ const sound=(()=>{
   voiceEnd=now
  }
  function call(id,x,skill){
-  if(!ready()||!prefs.voices)return
+  if(!ready()||!prefs.voices||narration.playing)return
   const now=ctx.currentTime
   if(skill){
    if(!limit('cast'+id,1.8))return
@@ -440,7 +526,7 @@ const sound=(()=>{
   const g=guardianOf(id)
   if(g){creature(g.boss,x);cue(g.cue,x,.86,.83);return}
   cue(id===99?'up':'k'+id,x,.68)
-  if(!ctx||prefs.muted||!prefs.voices||document.hidden)return
+  if(!ctx||prefs.muted||!prefs.voices||document.hidden||narration.playing)return
   if(priority===4&&ctx.currentTime<voiceEnd)return
   const stamp=++invocationSerial,now=ctx.currentTime
   releaseHeroVoices(now)
@@ -466,7 +552,7 @@ const sound=(()=>{
  }
  // The seven impact layers and one isolated call occupy separate 2.5s slots.
  function blastLayer(slot,x,vol,rate,delay,spoken=false){
-  if(!ctx||prefs.muted||document.hidden||!(spoken?prefs.announcer:prefs.effects))return
+  if(!ctx||prefs.muted||document.hidden||!(spoken?prefs.announcer&&!narration.playing:prefs.effects))return
   const stamp=preview,when=ctx.currentTime+delay
   loadTrack('detonation').then(buffer=>{
    if(preview!==stamp||prefs.muted||document.hidden)return
@@ -541,6 +627,7 @@ const sound=(()=>{
   el(id).oninput=()=>{
    prefs[id]=Number(el(id).value)
    if(prefs[id]>0)prefs.muted=false
+   if(!prefs.announcer)cancelReading()
    save();unlock()
   }
  }
@@ -582,5 +669,6 @@ const sound=(()=>{
  })
  window.addEventListener('pagehide',stop)
  refresh()
- return {score,stop,outcome,hand,blast,lastStrike,cue,fire,hit,accent,skill,creature,invocation,previewAttack}
+ return {score,stop,outcome,hand,blast,lastStrike,cue,fire,hit,accent,skill,creature,invocation,previewAttack,narration,
+  get guiding(){return reading?.id==='guide'&&reading.status!=='ended'}}
 })()

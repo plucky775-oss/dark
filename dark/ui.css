@@ -1654,3 +1654,40 @@ html:not(.playingPhone) #pNav #pAtlas{grid-column:1/-1}
 #pBook #journey #record{margin:0;color:#c1cbdd;word-break:keep-all;white-space:normal;font-size:11px}
 #pBook #journey:disabled{opacity:1;color:#a9b3c7;border-color:#404a61;background:#182135}
 #pBook #restart{align-self:center}
+
+/* Narration uses the existing artwork margin and phone status strip. */
+button.reader,#gbar #listenGuide{
+ --read:0;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;
+ gap:.55em;border:1px solid #cfad74aa;white-space:nowrap;letter-spacing:.015em;line-height:1.2;
+ color:#ffe3a6;background:linear-gradient(115deg,#282237f2,#0c172bee);font-size:13px;padding:0 14px;height:41px
+}
+.reader:before{content:"";width:12px;height:14px;background:currentColor;clip-path:polygon(12% 6%,100% 50%,12% 94%)}
+.reader:is([data-phase=playing],[data-phase=loading]):before{clip-path:polygon(5% 6%,36% 6%,36% 94%,5% 94%,5% 6%,64% 6%,95% 6%,95% 94%,64% 94%,64% 6%)}
+.reader:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:#ffda96;transform:scaleX(var(--read));transform-origin:left}
+.reader:hover{border-color:#ffe7bd;color:white}
+#storyPlayer{position:absolute;left:4%;bottom:10%;z-index:2;display:flex;gap:6px;align-items:center}
+#listenStory{border-radius:22px;padding:0 16px;min-width:120px;box-shadow:0 3px 14px #0406116b}
+#storyLines p{transition:color .3s}
+#storyLines p.spoken,#storyLines p.spoken span{color:#ffe0a2;text-shadow:0 0 18px #e8ad472a}
+#menuGuide{width:100%;margin-top:10px}
+#listenGuide{flex:none}
+#pStatus #listenGuide{height:100%;padding:0 8px;font-size:11px;border-radius:4px;min-width:85px}
+#pStatus #listenGuide:only-child{width:100%}
+#pStatus:has(#king:not([hidden]),#incident:not([hidden]),#huntPanel:not([hidden]),#signalPanel:not([hidden])) #listenGuide{display:none}
+@media(max-width:1100px){
+ #gbar #listenGuide{font-size:12px;padding:0 8px;height:36px}
+ #gbar:has(#listenGuide:not([hidden])) #progress{display:none}
+}
+@media(max-width:700px),(max-height:610px){
+ #storyPlayer{bottom:6%}
+ #listenStory{font-size:12px;height:38px;min-width:110px;padding:0 11px}
+}
+@media(max-width:530px) and (orientation:portrait){
+ #storyPlayer{bottom:5%}
+}
+
+#writtenStory{border:1px solid #a69982aa;color:#f2e6cd;background:#0d1529e6;border-radius:22px;font-size:12px;padding:8px 11px;min-height:38px}
+#guide #guideAudio{margin:14px 5% 0;width:90%}
+#battle #gbar:has(#listenGuide:not([hidden])) #progress{display:none}
+@media(max-width:1200px){#battle #gbar #listenGuide{font-size:12px;padding-inline:7px}}
+@media(max-height:360px){#storyPlayer{bottom:4%}}

@@ -231,6 +231,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberPre
 function gap(a,b){return hypot(a.x-b.x,a.y-b.y)}
 function message(s,stay=false,ms=2200){$('msg').textContent=s;clearTimeout(timer);if(!stay&&s)timer=setTimeout(()=>$('msg').textContent='',ms)}
 function hud(){
+ $('listenGuide').hidden=!(state==='ready'&&stage.wave===1&&run.cycle===1||sound.guiding)
  if(state==='ready'&&run.canRemember)rememberPreparation()
  refreshTowerStats()
  if(anchor||quickUnit)refreshPlacement()

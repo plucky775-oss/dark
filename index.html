@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>다크 디펜스 · The Last Light</title>
-<meta name="version" content="1.42.0">
+<meta name="version" content="1.43.0">
 <meta name="theme-color" content="#0b101d">
 <meta name="apple-mobile-web-app-title" content="다크 디펜스">
 <link rel="icon" type="image/png" sizes="48x48" href="./dark/icons/nox-48.png?v=278b3e4df525">
@@ -7,7 +7,7 @@
 <meta name="description" content="영웅 13명과 방어장치 20종으로 60개 전장을 지키는 판타지 타워 디펜스 게임입니다.">
 <link rel="manifest" href="./manifest.webmanifest?v=3a755675e640">
 <link rel="preload" as="image" href="./assets/court.webp">
-<link rel="stylesheet" href="./dark/ui.css?v=d43d553d628a">
+<link rel="stylesheet" href="./dark/ui.css?v=f5436aedda05">
 <link rel="stylesheet" href="./dark/guide.css?v=06d8d3018019">
 <body>
 <header><div class="bar">
@@ -146,6 +146,7 @@
   <button id="frostTeam"><b>서리 폭풍</b><small></small></button>
   <button id="endSupport" aria-label="지원 닫기">×</button>
  </div>
+ <button class="reader" id="listenGuide" hidden>첫 전투 안내</button>
  <span id="placeNote" role="status" hidden></span>
  <button id="marked" hidden></button>
  <div id="tactics">
@@ -209,6 +210,7 @@
  <section class="menuGroup"><h3>도감과 이야기</h3>
   <div id="pNav"><button id="pAtlas">전장 도감</button><button id="pGallery">유닛 도감</button><button id="readStory" aria-haspopup="dialog">이야기 모음</button><button id="chapterStory">스테이지 이야기</button></div>
  </section>
+ <button class="reader" id="menuGuide">첫 전투 안내 듣기</button>
  <div id="pSelect"><button id="journey"><span>전장 일지</span><small id="record"></small></button><button id="restart" aria-haspopup="dialog" aria-controls="confirmAction" title="스테이지 1부터 새로 시작">새 게임</button></div>
  <div id="results" hidden></div><div id="pIntel"></div>
 </dialog>
@@ -218,6 +220,7 @@
    <div><small>다크 디펜스</small><h2>전투 튜토리얼</h2></div>
    <button class="guideExit" aria-label="튜토리얼 닫기">×</button>
   </div>
+  <button class="reader" id="guideAudio">첫 전투 안내 듣기 · 35초</button>
   <div id="guideIntro">
    <h3>첫 전투, 함께 해 볼까요?</h3>
    <p>반짝이는 곳을 따라 쇠뇌 한 대와 영웅 한 명을 배치해요. 지금 가진 300 G면 충분해요.</p>
@@ -255,6 +258,7 @@
 <dialog id="story" aria-labelledby="storyTitle" aria-describedby="storyLines">
  <div id="painting">
   <canvas width="1440" height="810" id="storyArt" aria-hidden="true"></canvas>
+  <div id="storyPlayer"><button class="reader" id="listenStory" title="낭독판으로 듣기">이야기 듣기</button><button id="writtenStory" hidden>본문 보기</button></div>
   <div id="storyBar"><span id="storyBrand">다크 디펜스 · The Last Light</span><select id="storyBook" aria-label="읽을 이야기 선택" hidden></select><button id="skipStory">건너뛰기  »</button></div>
  </div>
  <div id="storyBody">
@@ -289,7 +293,8 @@
 <script defer src="./dark/arsenals.js?v=4585fec836f1"></script>
 <script defer src="./dark/terrain.js?v=69320c3269ce"></script>
 <script defer src="./dark/weather.js?v=aab62fecba87"></script>
-<script defer src="./dark/sounds.js?v=42994c11903d"></script>
+<script defer src="./dark/narration.js?v=23daea889f94"></script>
+<script defer src="./dark/sounds.js?v=1ef9a5ac58b1"></script>
 <script defer src="./dark/ui.js?v=9dac97f1d220"></script>
 <script defer src="./dark/campaignPlay.js?v=a4e81111285c"></script>
 <script defer src="./dark/progression.js?v=beabedf82426"></script>
@@ -309,7 +314,7 @@
 <script defer src="./dark/bossArt.js?v=75fe91aa8fec"></script>
 <script defer src="./dark/combatArt.js?v=f9b4102badf5"></script>
 <script defer src="./dark/ultimateArt.js?v=aca43470dfa5"></script>
-<script defer src="./dark/game.js?v=ee52d4050420"></script>
+<script defer src="./dark/game.js?v=c7ef9f8c7dc3"></script>
 <script defer src="./dark/tactics.js?v=e602bea5dd03"></script>
 <script defer src="./dark/atlas.js?v=bce5c34ed413"></script>
 <script defer src="./dark/council.js?v=ab60da14bb1b"></script>
@@ -317,8 +322,8 @@
 <script defer src="./dark/boardUI.js?v=dfe33dd35a14"></script>
 <script defer src="./dark/blastArt.js?v=ca907abd0c96"></script>
 <script defer src="./dark/divineArt.js?v=f6443b172c76"></script>
-<script defer src="./dark/mobile.js?v=3f6616f743a1"></script>
+<script defer src="./dark/mobile.js?v=00b2229b0183"></script>
 <script defer src="./dark/fusionBook.js?v=423ae90f2b75"></script>
-<script defer src="./dark/story.js?v=fcd5ef4ea819"></script>
-<script defer src="./dark/guide.js?v=1dcafa6c64c2"></script>
+<script defer src="./dark/story.js?v=6d010ca5e561"></script>
+<script defer src="./dark/guide.js?v=9fa1a7c9dc1f"></script>
 </body></html>

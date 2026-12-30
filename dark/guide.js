@@ -258,6 +258,7 @@ const fieldGuide=(()=>{
  spot.onclick=next.onclick=advance
  back.onclick=()=>{if(index&&!playing){index--;render()}}
  $('guideKey').onclick=$('guideList').onclick=()=>showHome()
+ $('guideAudio').onclick=()=>{close();sound.narration.listen('guide')}
  $('guideStart').onclick=practice
  dialog.querySelectorAll('.guideExit').forEach(b=>b.onclick=close)
  dialog.oncancel=e=>{e.preventDefault();close()}
@@ -279,7 +280,7 @@ const fieldGuide=(()=>{
   const offer=()=>{
    if(!active||!firstBattle())return
    try{localStorage.setItem(seen,'1')}catch{}
-   showHome(true)
+   if(!sound.guiding)showHome(true)
   }
   if($('story').open)$('story').addEventListener('close',offer,{once:true})
   else offer()
